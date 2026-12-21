@@ -118,6 +118,28 @@ To query only streams in the MP4 format::
     <Stream: itag="394" mime_type="video/mp4" res="None" fps="30fps" vcodec="av01.0.00M.08" progressive="False" type="video">,
     <Stream: itag="140" mime_type="audio/mp4" abr="128kbps" acodec="mp4a.40.2" progressive="False" type="audio">]
 
+InnerTube Client Selection and Fallback Order
+---------------------------------------------
+
+By default, pytube uses the ``VISION_OS`` InnerTube client, which returns
+adaptive streams with direct URLs that download without a PO token.
+
+Live testing of all 16 built-in clients (December 2026) shows the following
+recommended order (also recorded as
+``pytube.innertube.RECOMMENDED_FALLBACK_ORDER``):
+
+1. ``VISION_OS``: returns ``OK`` with direct adaptive URLs (downloads ``HTTP 200``).
+2. ``ANDROID_VR``: returns ``OK`` with direct URLs including progressive streams,
+   but downloads return ``HTTP 403`` without a PO token.
+3. ``IOS``: returns ``OK`` with SABR-only metadata (no direct format URLs).
+
+To opt into fallback clients per ``YouTube`` instance, set
+``yt.fallback_clients`` (and pass ``po_token_verifier`` if your fallback
+client requires a PO token)::
+
+    >>> yt = YouTube(url, po_token_verifier=my_po_token_verifier)
+    >>> yt.fallback_clients = ['ANDROID_VR']
+
 Downloading Streams
 ===================
 

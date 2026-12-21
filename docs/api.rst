@@ -61,6 +61,18 @@ CaptionQuery Object
    :members:
    :inherited-members:
 
+Chapters and Key Moments
+------------------------
+
+.. automodule:: pytube.chapters
+    :members:
+
+SABR / UMP Framing
+------------------
+
+.. automodule:: pytube.sabr
+    :members:
+
 Search Object
 -------------
 
