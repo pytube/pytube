@@ -1,6 +1,11 @@
 name: CI tests
 
 on:
+  push:
+    branches: [ master ]
+    paths-ignore:
+      - '**/README.md'
+      - 'docs/**'
   pull_request:
     branches: [ master ]
     paths-ignore:
@@ -12,23 +17,21 @@ jobs:
     runs-on: ubuntu-latest
 
     strategy:
+      fail-fast: false
       matrix:
-        python: [3.7, 3.8, 3.9, 3.11]
+        python: ["3.10", "3.11", "3.12", "3.13", "3.14", "3.15"]
 
     steps:
       - name: Checkout repo
-        uses: actions/checkout@v2
+        uses: actions/checkout@v4
 
       - name: Setup python
-        uses: actions/setup-python@v2
+        uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python }}
 
-      - name: Upgrade pip
-        run: pip install --upgrade pip pipenv
+      - name: Install test dependencies
+        run: python -m pip install --upgrade pip pytest pytest-mock coverage
 
-      - name: Install pipenv
-        run: pipenv install --dev --skip-lock --python ${{ matrix.python }}
-
-      - name: Run make ci
-        run: make ci
+      - name: Run pytest with coverage
+        run: python -m coverage run -m pytest
