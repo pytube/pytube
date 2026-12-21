@@ -29,7 +29,7 @@ _api_keys = [
     'AIzaSyDHQ9ipnphqTzDqZsbtd8_Ru4_kiKVQe2k'
 ]
 
-# Client settings for WEB, IOS and VISION_OS follow pytubefix
+# Client settings for WEB, IOS, VISION_OS and ANDROID_VR follow pytubefix
 # (https://github.com/JuanBindez/pytubefix), which is under the MIT License:
 #
 #   Copyright (c) 2023 - 2026 Juan Bindez <juanbindez780@gmail.com>
@@ -131,6 +131,29 @@ _default_clients = {
             'X-Youtube-Client-Name': '101'
         },
         'api_key': 'AIzaSyB-63vPrdThhKuerbB2N_l7Kwwcxj6yUAc',
+        'require_js_player': False
+    },
+    'ANDROID_VR': {
+        'context': {
+            'client': {
+                'clientName': 'ANDROID_VR',
+                'clientVersion': '1.65.10',
+                'deviceMake': 'Oculus',
+                'deviceModel': 'Quest 3',
+                'osName': 'Android',
+                'osVersion': '12L',
+                'androidSdkVersion': '32'
+            }
+        },
+        'header': {
+            'User-Agent': (
+                'com.google.android.apps.youtube.vr.oculus/1.65.10 '
+                '(Linux; U; Android 12L; eureka-user Build/SQ3A.220605.009.A1) '
+                'gzip'
+            ),
+            'X-Youtube-Client-Name': '28'
+        },
+        'api_key': 'AIzaSyAO_FJ2SlqU8Q4STEHLGCilw_Y9_11qcW8',
         'require_js_player': False
     },
 
@@ -281,8 +304,14 @@ _default_clients = {
 }
 # Client used for video playback by default, and the clients tried in turn
 # when YouTube says the video is not available to the one before.
-DEFAULT_CLIENT = 'VISION_OS'
-FALLBACK_CLIENTS = ('IOS',)
+#
+# pytubefix defaults to VISION_OS and falls back to TV and IOS. VISION_OS
+# returns adaptive formats only, so get_highest_resolution() would find no
+# progressive stream; ANDROID_VR returns progressive itag 18 as well, so it
+# goes first. TV needs base.js deciphering, and IOS now returns only server
+# ABR formats, which pytube can't download, so neither is a fallback here.
+DEFAULT_CLIENT = 'ANDROID_VR'
+FALLBACK_CLIENTS = ('VISION_OS',)
 
 # playabilityStatus reasons that mean "try another client" rather than
 # "this video can't be played".
@@ -302,7 +331,7 @@ class InnerTube:
         """Initialize an InnerTube object.
 
         :param str client:
-            Client to use for the object. Defaults to VISION_OS, which
+            Client to use for the object. Defaults to ANDROID_VR, which
             YouTube still serves stream urls to without a PO token or
             deciphering.
         :param bool use_oauth:

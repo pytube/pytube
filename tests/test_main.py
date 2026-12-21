@@ -4,7 +4,7 @@ import pytest
 
 import pytube
 from pytube import YouTube
-from pytube.exceptions import RegexMatchError
+from pytube.exceptions import VideoUnavailable
 
 
 @mock.patch("urllib.request.install_opener")
@@ -17,11 +17,13 @@ def test_install_proxy(opener):
     opener.assert_called()
 
 
-@mock.patch("pytube.request.get")
-def test_video_unavailable(get):
-    get.return_value = ""
+@mock.patch("pytube.innertube.InnerTube.player")
+def test_video_unavailable(player):
+    player.return_value = {
+        'playabilityStatus': {'status': 'ERROR', 'reason': 'Video unavailable'}
+    }
     youtube = YouTube("https://www.youtube.com/watch?v=9bZkp7q19f0")
-    with pytest.raises(RegexMatchError):
+    with pytest.raises(VideoUnavailable):
         youtube.check_availability()
 
 

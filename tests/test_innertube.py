@@ -5,9 +5,20 @@ from unittest import mock
 import pytest
 
 from pytube import YouTube, extract, innertube
-from pytube.exceptions import RegexMatchError
+from pytube.exceptions import (
+    AgeRestrictedError,
+    RegexMatchError,
+    VideoPrivate,
+    VideoUnavailable,
+)
 from pytube.innertube import InnerTube
 from tests.conftest import load_playback_file
+
+ANDROID_VR = '28'
+VISION_OS = '101'
+WEB = '1'
+VIDEO_URL = 'https://www.youtube.com/watch?v=QRS8MkLhQmM'
+VISITOR_DATA = 'CgtWSVNJVE9SREFUQQ%3D%3D'
 
 
 def _response(body):
@@ -16,11 +27,51 @@ def _response(body):
     return response
 
 
+def _web_response(visitor_data=VISITOR_DATA):
+    """A WEB player response, which YouTube now answers as unplayable."""
+    context = {'visitorData': visitor_data} if visitor_data else {}
+    return {
+        'responseContext': context,
+        'playabilityStatus': {
+            'status': 'UNPLAYABLE', 'reason': 'The page needs to be reloaded.'
+        },
+    }
+
+
+def _status(status, reason=None):
+    body = {'playabilityStatus': {'status': status}}
+    if reason:
+        body['playabilityStatus']['reason'] = reason
+    return body
+
+
+def _unplayable(reason):
+    return _status('UNPLAYABLE', reason)
+
+
+def _sent(execute):
+    """(client name header, request body) for each innertube call made."""
+    return [
+        (c[1]['headers'].get('X-Youtube-Client-Name'), c[1]['data'])
+        for c in execute.call_args_list
+    ]
+
+
+@pytest.fixture
+def recorded_player_response():
+    """A recorded player response with presigned stream urls."""
+    return load_playback_file('yt-video-QRS8MkLhQmM-html.json.gz')['vid_info']
+
+
+# InnerTube
+
+
 def test_default_client_needs_no_js_player():
     it = InnerTube()
-    assert it.client_name == 'VISION_OS'
-    assert it.context['client']['clientName'] == 'VISIONOS'
+    assert it.client_name == 'ANDROID_VR'
+    assert it.context['client']['clientName'] == 'ANDROID_VR'
     assert it.require_js_player is False
+    assert InnerTube(client='VISION_OS').require_js_player is False
     assert InnerTube(client='IOS').require_js_player is False
 
 
@@ -29,13 +80,18 @@ def test_clients_without_flag_need_js_player():
     assert InnerTube(client='ANDROID_MUSIC').require_js_player is True
 
 
+def test_fallback_clients_need_no_js_player():
+    for client in innertube.FALLBACK_CLIENTS:
+        assert InnerTube(client=client).require_js_player is False
+
+
 def test_insert_visitor_data_does_not_leak_between_instances():
-    first = InnerTube(client='VISION_OS')
+    first = InnerTube()
     first.insert_visitor_data('abc123')
     assert first.context['client']['visitorData'] == 'abc123'
-    assert 'visitorData' not in InnerTube(client='VISION_OS').context['client']
+    assert 'visitorData' not in InnerTube().context['client']
     assert 'visitorData' not in (
-        innertube._default_clients['VISION_OS']['context']['client']
+        innertube._default_clients['ANDROID_VR']['context']['client']
     )
 
 
@@ -47,8 +103,8 @@ def test_insert_visitor_data_ignores_empty_value():
 
 @mock.patch('pytube.innertube.request._execute_request')
 def test_player_request_shape(execute):
-    execute.return_value = _response({'playabilityStatus': {'status': 'OK'}})
-    it = InnerTube(client='VISION_OS')
+    execute.return_value = _response(_status('OK'))
+    it = InnerTube()
     it.insert_visitor_data('vd')
     it.player('2lAe1cqCOXo')
 
@@ -57,11 +113,15 @@ def test_player_request_shape(execute):
     data = execute.call_args[1]['data']
     assert url == 'https://www.youtube.com/youtubei/v1/player?prettyPrint=false'
     assert method == 'POST'
-    assert headers['X-Youtube-Client-Name'] == '101'
+    assert headers['X-Youtube-Client-Name'] == ANDROID_VR
+    assert headers['User-Agent'].startswith('com.google.android.apps.youtube.vr')
     assert data['videoId'] == '2lAe1cqCOXo'
     assert data['contentCheckOk'] is True
-    assert data['context']['client']['clientName'] == 'VISIONOS'
+    assert data['context']['client']['clientName'] == 'ANDROID_VR'
     assert data['context']['client']['visitorData'] == 'vd'
+
+
+# extract
 
 
 def test_extract_visitor_data_top_level_key():
@@ -83,20 +143,32 @@ def test_extract_visitor_data_missing():
         extract.visitor_data({'serviceTrackingParams': []})
 
 
-def _unplayable(reason):
-    return {'playabilityStatus': {'status': 'UNPLAYABLE', 'reason': reason}}
+def test_playability_status_from_player_response():
+    # A status with no reason reads as no status, as it did for the watch page
+    assert extract.playability_status(_status('OK')) == (None, [None])
+    assert extract.playability_status(
+        _status('LOGIN_REQUIRED', 'Sign in to confirm your age')
+    ) == ('LOGIN_REQUIRED', ['Sign in to confirm your age'])
+    live = dict(_status('OK'), videoDetails={'isLive': True})
+    assert extract.playability_status(live)[0] == 'LIVE_STREAM'
+    # liveStreamability alone doesn't make a player response live
+    not_live = {'playabilityStatus': {'status': 'OK', 'liveStreamability': {}}}
+    assert extract.playability_status(not_live)[0] != 'LIVE_STREAM'
+
+
+# YouTube.vid_info
 
 
 @mock.patch.object(YouTube, 'visitor_data', new_callable=mock.PropertyMock)
 @mock.patch('pytube.innertube.InnerTube.player')
-def test_vid_info_falls_back_to_ios(player, visitor_data):
+def test_vid_info_falls_back_to_vision_os(player, visitor_data):
     visitor_data.return_value = 'vd'
     ok = {'playabilityStatus': {'status': 'OK'}, 'streamingData': {}}
-    player.side_effect = [_unplayable('The page needs to be reloaded.'), ok]
+    player.side_effect = [_unplayable('This video is not available'), ok]
 
     yt = YouTube('https://www.youtube.com/watch?v=2lAe1cqCOXo')
     assert yt.vid_info is ok
-    assert yt._vid_info_client == 'IOS'
+    assert yt._vid_info_client == 'VISION_OS'
     assert player.call_count == 2
 
 
@@ -109,35 +181,205 @@ def test_vid_info_keeps_other_unplayable_reasons(player, visitor_data):
 
     yt = YouTube('https://www.youtube.com/watch?v=2lAe1cqCOXo')
     assert yt.vid_info is members_only
-    assert yt._vid_info_client == 'VISION_OS'
+    assert yt._vid_info_client == 'ANDROID_VR'
     assert player.call_count == 1
 
 
+# YouTube.visitor_data
+
+
 @mock.patch('pytube.innertube.InnerTube.player')
-def test_visitor_data_falls_back_to_web_player(player):
-    player.return_value = {'responseContext': {'visitorData': 'from-web'}}
+def test_visitor_data_from_web_player_response(player):
+    player.return_value = _web_response('from-web')
     yt = YouTube('https://www.youtube.com/watch?v=2lAe1cqCOXo')
-    yt._initial_data = {'responseContext': {}}
     assert yt.visitor_data == 'from-web'
 
 
-def test_visitor_data_from_watch_page():
+@mock.patch('pytube.innertube.InnerTube.player')
+def test_visitor_data_from_watch_page_when_web_has_none(player):
+    player.return_value = _web_response(None)
     yt = YouTube('https://www.youtube.com/watch?v=2lAe1cqCOXo')
     yt._initial_data = {'responseContext': {'visitorData': 'from-page'}}
     assert yt.visitor_data == 'from-page'
 
 
 @mock.patch('pytube.request.get')
+@mock.patch('pytube.innertube.InnerTube.player')
+def test_visitor_data_none_when_both_fail(player, get):
+    player.side_effect = OSError('connection reset')
+    get.side_effect = OSError('blocked')
+    yt = YouTube('https://www.youtube.com/watch?v=2lAe1cqCOXo')
+    assert yt.visitor_data is None
+
+
+# YouTube.fmt_streams
+
+
+@mock.patch('pytube.request.get')
 @mock.patch.object(YouTube, 'check_availability')
-def test_fmt_streams_skips_js_for_clients_without_js_player(check, get):
+def test_fmt_streams_skips_js_for_clients_without_js_player(
+    check, get, recorded_player_response
+):
     get.side_effect = AssertionError('base.js should not be fetched')
-    pb = load_playback_file('yt-video-QRS8MkLhQmM-html.json.gz')
-    yt = YouTube(pb['url'])
-    yt._vid_info = pb['vid_info']
-    yt._vid_info_client = 'VISION_OS'
-    yt._title = 'title'
+    yt = YouTube(VIDEO_URL)
+    yt._vid_info = recorded_player_response
+    yt._vid_info_client = 'ANDROID_VR'
 
     streams = yt.fmt_streams
     assert streams
     assert all(s.url.startswith('https://') for s in streams)
     get.assert_not_called()
+
+
+@mock.patch.object(YouTube, 'check_availability')
+def test_fmt_streams_skips_formats_without_url(check):
+    yt = YouTube(VIDEO_URL)
+    yt._vid_info = {
+        'videoDetails': {'title': 't', 'lengthSeconds': '1'},
+        'streamingData': {
+            'serverAbrStreamingUrl': 'https://example.invalid/sabr',
+            'adaptiveFormats': [
+                {'itag': 140, 'mimeType': 'audio/mp4; codecs="mp4a.40.2"',
+                 'bitrate': 1},
+                {'itag': 251, 'mimeType': 'audio/webm; codecs="opus"',
+                 'bitrate': 1, 'url': 'https://example.invalid/251'},
+            ],
+        },
+    }
+    yt._vid_info_client = 'ANDROID_VR'
+    assert [s.itag for s in yt.fmt_streams] == [251]
+
+
+# End to end: the innertube responses are mocked at the network layer, and
+# the player response is a recorded one with presigned urls.
+
+
+@mock.patch('pytube.request.get')
+@mock.patch('pytube.innertube.request._execute_request')
+def test_streams_end_to_end(execute, get, recorded_player_response):
+    execute.side_effect = [
+        _response(_web_response()),
+        _response(recorded_player_response),
+    ]
+
+    yt = YouTube(VIDEO_URL)
+    streams = yt.streams
+
+    data = recorded_player_response['streamingData']
+    assert len(streams) == len(data['formats'] + data['adaptiveFormats'])
+    assert streams.get_highest_resolution() is not None
+    assert yt.title == recorded_player_response['videoDetails']['title']
+    # Neither the watch page nor base.js is fetched
+    get.assert_not_called()
+    sent = _sent(execute)
+    assert [c for c, _ in sent] == [WEB, ANDROID_VR]
+    assert sent[1][1]['videoId'] == 'QRS8MkLhQmM'
+    assert sent[1][1]['context']['client']['visitorData'] == VISITOR_DATA
+
+
+@mock.patch('pytube.request.get')
+@mock.patch('pytube.innertube.request._execute_request')
+def test_streams_end_to_end_falls_back_to_vision_os(
+    execute, get, recorded_player_response
+):
+    execute.side_effect = [
+        _response(_web_response()),
+        _response(_unplayable('This video is not available')),
+        _response(recorded_player_response),
+    ]
+
+    yt = YouTube(VIDEO_URL)
+    assert len(yt.streams) > 0
+    sent = _sent(execute)
+    assert [c for c, _ in sent] == [WEB, ANDROID_VR, VISION_OS]
+    # The fallback request carries the same visitorData
+    assert sent[2][1]['context']['client']['visitorData'] == VISITOR_DATA
+
+
+@mock.patch('pytube.request.get')
+@mock.patch('pytube.innertube.request._execute_request')
+def test_streams_unavailable_to_every_client(execute, get):
+    execute.side_effect = [
+        _response(_web_response()),
+        _response(_unplayable('The page needs to be reloaded.')),
+        _response(_unplayable('The page needs to be reloaded.')),
+    ]
+
+    yt = YouTube(VIDEO_URL)
+    with pytest.raises(VideoUnavailable):
+        yt.streams
+    # No age-gate client after the fallback
+    assert [c for c, _ in _sent(execute)] == [WEB, ANDROID_VR, VISION_OS]
+
+
+@mock.patch('pytube.request.get')
+@mock.patch('pytube.innertube.request._execute_request')
+def test_player_request_sent_without_visitor_data_if_none_found(
+    execute, get, recorded_player_response
+):
+    get.return_value = '<html>no initial data</html>'
+    execute.side_effect = [
+        _response(_web_response(None)),
+        _response(recorded_player_response),
+    ]
+
+    yt = YouTube(VIDEO_URL)
+    assert len(yt.streams) > 0
+    client_name, body = _sent(execute)[1]
+    assert client_name == ANDROID_VR
+    assert 'visitorData' not in body['context']['client']
+
+
+@mock.patch('pytube.innertube.request._execute_request')
+def test_client_argument_is_used_without_repeating_it_as_fallback(execute):
+    execute.side_effect = [
+        _response(_web_response()),
+        _response(_unplayable('This video is not available')),
+    ]
+
+    yt = YouTube(VIDEO_URL, client='VISION_OS')
+    assert yt.fallback_clients == []
+    with pytest.raises(VideoUnavailable):
+        yt.streams
+    assert [c for c, _ in _sent(execute)] == [WEB, VISION_OS]
+
+
+@pytest.mark.parametrize('body, error', [
+    (_status('LOGIN_REQUIRED', 'Sign in to confirm your age'), AgeRestrictedError),
+    (_status('LOGIN_REQUIRED', 'This video may be inappropriate for some users.'),
+     AgeRestrictedError),
+    (_status('LOGIN_REQUIRED', 'This video is private.'), VideoPrivate),
+    (_status('ERROR', 'Video unavailable'), VideoUnavailable),
+    (_status('ERROR', 'This video is unavailable'), VideoUnavailable),
+])
+@mock.patch('pytube.request.get')
+@mock.patch('pytube.innertube.request._execute_request')
+def test_unavailable_videos_raise_from_player_response(execute, get, body, error):
+    execute.side_effect = [_response(_web_response()), _response(body)]
+
+    yt = YouTube(VIDEO_URL)
+    with pytest.raises(error):
+        yt.streams
+    get.assert_not_called()
+
+
+@mock.patch('pytube.request.stream')
+@mock.patch('pytube.innertube.request._execute_request')
+def test_download_end_to_end(execute, stream, tmp_path, recorded_player_response):
+    execute.side_effect = [
+        _response(_web_response()),
+        _response(recorded_player_response),
+    ]
+    stream.return_value = iter([b'abc', b'def'])
+
+    yt = YouTube(VIDEO_URL)
+    path = yt.streams.get_highest_resolution().download(
+        output_path=str(tmp_path), filename='video.mp4'
+    )
+    with open(path, 'rb') as fh:
+        assert fh.read() == b'abcdef'
+    # The stream url is the one YouTube returned, unchanged
+    expected = {
+        f['url'] for f in recorded_player_response['streamingData']['formats']
+    }
+    assert stream.call_args[0][0] in expected

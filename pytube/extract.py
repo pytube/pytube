@@ -89,7 +89,7 @@ def is_age_restricted(watch_html: str) -> bool:
     return True
 
 
-def playability_status(watch_html: str) -> (str, str):
+def playability_status(watch_html) -> (str, str):
     """Return the playability status and status explanation of a video.
 
     For example, a video may have a status of LOGIN_REQUIRED, and an explanation
@@ -97,15 +97,22 @@ def playability_status(watch_html: str) -> (str, str):
 
     This explanation is what gets incorporated into the media player overlay.
 
-    :param str watch_html:
-        The html contents of the watch page.
+    :param watch_html:
+        The html contents of the watch page, or an innertube player response.
     :rtype: bool
     :returns:
         Playability status and reason of the video.
     """
-    player_response = initial_player_response(watch_html)
+    if isinstance(watch_html, dict):
+        player_response = watch_html
+        # Some clients send liveStreamability for videos that aren't live,
+        # so a player response is checked with videoDetails.isLive.
+        if player_response.get('videoDetails', {}).get('isLive'):
+            return 'LIVE_STREAM', ['Video is a live stream.']
+    else:
+        player_response = initial_player_response(watch_html)
     status_dict = player_response.get('playabilityStatus', {})
-    if 'liveStreamability' in status_dict:
+    if 'liveStreamability' in status_dict and not isinstance(watch_html, dict):
         return 'LIVE_STREAM', 'Video is a live stream.'
     if 'status' in status_dict:
         if 'reason' in status_dict:
