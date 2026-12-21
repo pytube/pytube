@@ -10,6 +10,7 @@ import logging
 import os
 import copy
 import errno
+import hashlib
 import shutil
 import subprocess  # nosec
 import tempfile
@@ -48,6 +49,23 @@ def _part(stream: Stream) -> Stream:
     part = copy.copy(stream)
     part._monostate = _PartMonostate(stream._monostate)
     return part
+
+
+def _check_replaceable(file_path: str) -> None:
+    """Refuse to replace an existing file that isn't writable.
+
+    Stream.download writes into the file, which a read-only file refuses;
+    a merge replaces it, which only the directory's permissions govern, so
+    the check is made here. Files with no write bit count as read-only even
+    for root, which os.access lets through.
+    """
+    if not os.path.exists(file_path):
+        return
+    if (
+        not os.access(file_path, os.W_OK)
+        or not os.stat(file_path).st_mode & 0o222
+    ):
+        raise PermissionError(errno.EACCES, os.strerror(errno.EACCES), file_path)
 
 
 def ffmpeg_path() -> Optional[str]:
@@ -176,14 +194,16 @@ class MergedStream:
 
     @property
     def _merge_tag(self) -> str:
-        """Identifies this merge: the video and the two streams' itags."""
+        """Identifies this merge: the video and the two streams' itags.
+
+        Hashed, so the file doesn't carry the video id itself.
+        """
         video = getattr(self.video_stream._monostate, 'video_id', None)
         if not video:
             video = safe_filename(self.title)
-        return (
-            f'{_TAG_PREFIX}{video}:{self.video_stream.itag}'
-            f'+{self.audio_stream.itag}'
-        )
+        source = f'{video}:{self.video_stream.itag}+{self.audio_stream.itag}'
+        digest = hashlib.sha256(source.encode('utf-8')).hexdigest()[:32]
+        return f'{_TAG_PREFIX}{digest}'
 
     @property
     def default_filename(self) -> str:
@@ -283,8 +303,7 @@ class MergedStream:
         An existing file at file_path is replaced only if it is writable,
         as Stream.download would need, and the new file takes its mode.
         """
-        if os.path.exists(file_path) and not os.access(file_path, os.W_OK):
-            raise PermissionError(errno.EACCES, os.strerror(errno.EACCES), file_path)
+        _check_replaceable(file_path)
         staging = tempfile.mkdtemp(
             prefix='.pytube-merge-', dir=os.path.dirname(file_path)
         )
@@ -318,6 +337,8 @@ class MergedStream:
                 raise exceptions.FFmpegError(
                     result.returncode, result.stderr.strip()
                 )
+            # Checked again: the downloads can take a while.
+            _check_replaceable(file_path)
             if os.path.exists(file_path):
                 shutil.copymode(file_path, merged)
             os.replace(merged, file_path)

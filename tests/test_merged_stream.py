@@ -259,13 +259,69 @@ def test_replacing_a_file_keeps_its_mode(which, run, merged, tmp_path):
     existing = tmp_path / 'out.mp4'
     existing.write_bytes(b'old')
     existing.chmod(0o600)
+    mode = existing.stat().st_mode  # what the platform actually applied
 
     merged.download(
         output_path=str(tmp_path), filename='out.mp4', skip_existing=False
     )
 
     assert existing.read_bytes() == b'merged'
-    assert existing.stat().st_mode & 0o777 == 0o600
+    assert existing.stat().st_mode == mode
+    if os.name == 'posix':
+        assert existing.stat().st_mode & 0o777 == 0o600
+
+
+@mock.patch('pytube.merged_stream.subprocess.run')
+@FFMPEG
+@mock.patch('pytube.streams.Stream.download')
+def test_file_without_write_bits_is_not_replaced_even_for_root(
+    download, which, run, merged, tmp_path
+):
+    existing = tmp_path / 'out.mp4'
+    existing.write_bytes(b'keep me')
+    existing.chmod(0o444)
+    try:
+        # os.access says yes for root; the missing write bits still count
+        with mock.patch('pytube.merged_stream.os.access', return_value=True):
+            with pytest.raises(PermissionError):
+                merged.download(
+                    output_path=str(tmp_path), filename='out.mp4',
+                    skip_existing=False,
+                )
+    finally:
+        existing.chmod(0o644)
+    assert existing.read_bytes() == b'keep me'
+    download.assert_not_called()
+
+
+@mock.patch('pytube.merged_stream.subprocess.run')
+@FFMPEG
+@mock.patch('pytube.streams.Stream.download')
+def test_destination_made_read_only_during_download_is_kept(
+    download, which, run, merged, tmp_path
+):
+    existing = tmp_path / 'out.mp4'
+    existing.write_bytes(b'keep me')
+
+    def part(output_path=None, filename=None, **kwargs):
+        existing.chmod(0o444)  # another process locks it meanwhile
+        path = os.path.join(output_path, filename)
+        with open(path, 'wb') as fh:
+            fh.write(b'part')
+        return path
+    download.side_effect = part
+    run.side_effect = _fake_ffmpeg()
+
+    try:
+        with pytest.raises(PermissionError):
+            merged.download(
+                output_path=str(tmp_path), filename='out.mp4',
+                skip_existing=False,
+            )
+    finally:
+        existing.chmod(0o644)
+    assert existing.read_bytes() == b'keep me'
+    assert os.listdir(tmp_path) == ['out.mp4']
 
 
 @mock.patch('pytube.merged_stream.subprocess.run')
@@ -323,8 +379,7 @@ def test_download_skips_the_same_merge(
 
 @pytest.mark.parametrize('tag', [
     '',  # an audio-only download, or any file pytube didn't merge
-    'pytube-merge someothervideo:137+140',
-    'pytube-merge {video}:136+140',  # another resolution
+    'pytube-merge 0123456789abcdef0123456789abcdef',  # another merge
 ])
 @mock.patch('pytube.merged_stream.subprocess.run')
 @FFPROBE
@@ -335,10 +390,9 @@ def test_download_replaces_a_different_file(
 ):
     existing = tmp_path / 'out.mp4'
     existing.write_bytes(b'something else')
-    video = merged._merge_tag.split(' ')[1].split(':')[0]
     merge = _fake_ffmpeg()
     run.side_effect = lambda command, **kw: (
-        _ffprobe(tag.format(video=video))
+        _ffprobe(tag)
         if command[0].endswith('ffprobe') else merge(command, **kw)
     )
 
@@ -370,7 +424,9 @@ def test_merge_tags_the_file(which, run, merged, tmp_path):
     assert command[command.index('-metadata') + 1] == (
         f'comment={merged._merge_tag}'
     )
-    assert merged._merge_tag.endswith(':137+140')
+    # A hash, so the file doesn't carry the video id
+    assert merged._merge_tag.startswith('pytube-merge ')
+    assert '2lAe1cqCOXo' not in merged._merge_tag
 
 
 @mock.patch('pytube.merged_stream.subprocess.run')
