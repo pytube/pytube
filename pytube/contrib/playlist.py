@@ -311,6 +311,13 @@ class Playlist(Sequence):
         :rtype: List[str]
         :returns: List of video URLs
         """
+        # Check before the list is cached, so every call on an unavailable
+        # playlist raises rather than only the first.
+        if 'sidebar' not in self.initial_data:
+            error = self._page_error()
+            if error is not None:
+                raise exceptions.PlaylistUnavailable(
+                    self._unavailable_id(), error or 'YouTube reported an error')
         return DeferredGeneratorList(self.url_generator())
 
     def videos_generator(self):
