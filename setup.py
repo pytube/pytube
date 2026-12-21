@@ -31,7 +31,6 @@ setup(
         "License :: OSI Approved :: The Unlicense (Unlicense)",
         "Natural Language :: English",
         "Operating System :: OS Independent",
-        "Programming Language :: Python :: 3.10",
         "Programming Language :: Python :: 3.11",
         "Programming Language :: Python :: 3.12",
         "Programming Language :: Python :: 3.13",
@@ -49,7 +48,7 @@ setup(
     long_description_content_type="text/markdown",
     long_description=long_description,
     zip_safe=True,
-    python_requires=">=3.10",
+    python_requires=">=3.11",
     project_urls={
         "Bug Reports": "https://github.com/pytube/pytube/issues",
         "Documentation": "https://pytube.github.io/pytube/",
