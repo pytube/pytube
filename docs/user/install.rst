@@ -23,7 +23,7 @@ pytube is actively developed on GitHub, where the source is `available <https://
 
 You can either clone the public repository::
 
-    $ git clone git://github.com/pytube/pytube.git
+    $ git clone https://github.com/pytube/pytube.git
 
 Or, download the `tarball <https://github.com/pytube/pytube/tarball/master>`_::
 

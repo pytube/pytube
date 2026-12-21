@@ -157,3 +157,21 @@ msgid ""
 "different media streams for the video, which is discussed in the next "
 "section."
 msgstr "设置好 YouTube 对象后，就可以开始查看视频的不同媒体流了，这将在下一节讨论。"
+
+#: ../../user/quickstart.rst
+msgid "Heatmap, Thumbnails, and Storyboards"
+msgstr "热力图、缩略图和故事板"
+
+#: ../../user/quickstart.rst
+msgid ""
+"You can also read the \"Most Replayed\" heatmap, all available thumbnail "
+"sizes, and scrubbing preview storyboard sprite sheets::"
+msgstr ""
+"你还可以读取“最常重播”热力图、所有可用的缩略图尺寸以及拖动预览故事板雪碧图： ::"
+
+#: ../../user/quickstart.rst
+msgid ""
+"Each property returns ``[]`` when the video does not include that "
+"metadata."
+msgstr ""
+"如果视频不包含对应元数据，每个属性都会返回 ``[]``。"

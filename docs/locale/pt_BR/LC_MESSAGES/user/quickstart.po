@@ -183,3 +183,23 @@ msgid ""
 msgstr ""
 "Depois de configurar um objeto YouTube, você está pronto para começar a "
 "explorar os diferentes streams de mídia do vídeo, assunto da próxima seção."
+
+#: ../../user/quickstart.rst
+msgid "Heatmap, Thumbnails, and Storyboards"
+msgstr "Mapa de calor, miniaturas e storyboards"
+
+#: ../../user/quickstart.rst
+msgid ""
+"You can also read the \"Most Replayed\" heatmap, all available thumbnail "
+"sizes, and scrubbing preview storyboard sprite sheets::"
+msgstr ""
+"Você também pode ler o mapa de calor \"Mais reproduzido\", todos os "
+"tamanhos de miniatura disponíveis e as folhas de sprites de storyboard de "
+"pré-visualização::"
+
+#: ../../user/quickstart.rst
+msgid ""
+"Each property returns ``[]`` when the video does not include that "
+"metadata."
+msgstr ""
+"Cada propriedade retorna ``[]`` quando o vídeo não inclui esses metadados."

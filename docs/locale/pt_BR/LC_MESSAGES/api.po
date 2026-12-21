@@ -1449,8 +1449,8 @@ msgstr ""
 "None se não existir."
 
 #: ../../api.rst:65 c502edb4b0e34c82957a4446d6eec631
-msgid "Chapters and Key Moments"
-msgstr "Capítulos e momentos-chave"
+msgid "Chapters, Key Moments, Heatmaps, and Storyboards"
+msgstr "Capítulos, momentos-chave, mapas de calor e storyboards"
 
 #: 2f7164b76ccd41c887d8f979ad7e6c1e of pytube.chapters:1
 msgid "Containers for YouTube video chapters and key moments."

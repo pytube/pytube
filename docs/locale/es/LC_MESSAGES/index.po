@@ -73,8 +73,8 @@ msgid "Caption Track Support"
 msgstr "Soporte para pistas de subtítulos"
 
 #: ../../index.rst:43 246ff37a73a84bc5a7499e87c345b5df
-msgid "Outputs Caption Tracks to .srt format (SubRip Subtitle)"
-msgstr "Exporta subtítulos en formato .srt (SubRip Subtitle)"
+msgid "Outputs Caption Tracks to ``.srt``, WebVTT (``.vtt``), plain text, and JSON"
+msgstr "Exporta subtítulos en formato ``.srt``, WebVTT (``.vtt``), texto plano y JSON"
 
 #: ../../index.rst:44 0c8c7408b11440e1aaab198546f55e11
 msgid "Ability to Capture Thumbnail URL."

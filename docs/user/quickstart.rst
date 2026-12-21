@@ -98,5 +98,20 @@ object::
 Each item exposes ``title``, ``start_seconds``, ``start_label``, ``duration``,
 and ``thumbnails``. Both return ``[]`` when a video has none.
 
+Heatmap, Thumbnails, and Storyboards
+------------------------------------
+
+You can also read the "Most Replayed" heatmap, all available thumbnail sizes,
+and scrubbing preview storyboard sprite sheets::
+
+    >>> yt.heatmap
+    [HeatmapMarker(start_seconds=0.0, duration_seconds=3.37, value=0.12), ...]
+    >>> yt.thumbnails
+    [ChapterThumbnail(url='https://i.ytimg.com/...', width=168, height=94), ...]
+    >>> yt.storyboards
+    [StoryboardLevel(level=0, width=48, height=27, count=100, cols=10, rows=10, interval_ms=2000, sheet_urls=['https://...']), ...]
+
+Each property returns ``[]`` when the video does not include that metadata.
+
 Once you have a YouTube object set up, you're ready to start looking at
 different media streams for the video, which is discussed in the next section.

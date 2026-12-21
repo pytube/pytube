@@ -61,8 +61,8 @@ CaptionQuery Object
    :members:
    :inherited-members:
 
-Chapters and Key Moments
-------------------------
+Chapters, Key Moments, Heatmaps, and Storyboards
+-------------------------------------------------
 
 .. automodule:: pytube.chapters
     :members:

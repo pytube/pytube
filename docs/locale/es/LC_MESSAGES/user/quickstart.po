@@ -187,3 +187,23 @@ msgstr ""
 "Una vez que tengas configurado un objeto YouTube, estás listo para explorar "
 "las diferentes transmisiones multimedia del video, lo que se explica en la "
 "siguiente sección."
+
+#: ../../user/quickstart.rst
+msgid "Heatmap, Thumbnails, and Storyboards"
+msgstr "Mapa de calor, miniaturas y guiones gráficos"
+
+#: ../../user/quickstart.rst
+msgid ""
+"You can also read the \"Most Replayed\" heatmap, all available thumbnail "
+"sizes, and scrubbing preview storyboard sprite sheets::"
+msgstr ""
+"También puedes leer el mapa de calor \"Más reproducido\", todos los "
+"tamaños de miniatura disponibles y las hojas de sprites del guion gráfico "
+"de vista previa::"
+
+#: ../../user/quickstart.rst
+msgid ""
+"Each property returns ``[]`` when the video does not include that "
+"metadata."
+msgstr ""
+"Cada propiedad devuelve ``[]`` cuando el video no incluye esos metadatos."
