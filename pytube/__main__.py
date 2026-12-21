@@ -490,12 +490,16 @@ class YouTube:
         return self.vid_info.get("videoDetails", {}).get("averageRating")
 
     @property
-    def length(self) -> int:
+    def length(self) -> Optional[int]:
         """Get the video length in seconds.
 
-        :rtype: int
+        :rtype: Optional[int]
         """
-        return int(self.vid_info.get('videoDetails', {}).get('lengthSeconds'))
+        video_details = (self.vid_info or {}).get('videoDetails') or {}
+        length_seconds = video_details.get('lengthSeconds')
+        if length_seconds is None or length_seconds == '':
+            return None
+        return int(length_seconds)
 
     @property
     def views(self) -> int:

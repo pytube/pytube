@@ -86,10 +86,10 @@ YouTube now often serves a video's picture and sound as separate streams, with n
 
 Using the CLI is remarkably straightforward as well. To download a video at the highest quality with both video and audio, you can use the following command (it uses ffmpeg to merge separate video and audio streams):
 ```bash
-$ pytube https://youtube.com/watch?v=2lAe1cqCOXo
+$ pytube "https://youtube.com/watch?v=2lAe1cqCOXo"
 ```
 
 You can also do the same for a playlist:
 ```bash
-$ pytube https://www.youtube.com/playlist?list=PLS1QulWo1RIaJECMeUT4LFwJ-ghgoSH6n
+$ pytube "https://www.youtube.com/playlist?list=PLS1QulWo1RIaJECMeUT4LFwJ-ghgoSH6n"
 ```

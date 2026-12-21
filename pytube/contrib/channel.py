@@ -148,12 +148,9 @@ class Channel(Playlist):
         # this is the json tree structure, if the json was extracted from
         # html
         try:
-            videos = initial_data["contents"][
-                "twoColumnBrowseResultsRenderer"][
-                "tabs"][1]["tabRenderer"]["content"][
-                "sectionListRenderer"]["contents"][0][
-                "itemSectionRenderer"]["contents"][0][
-                "gridRenderer"]["items"]
+            tabs = initial_data["contents"][
+                "twoColumnBrowseResultsRenderer"]["tabs"]
+            videos = Channel._videos_from_tabs(tabs)
         except (KeyError, IndexError, TypeError):
             try:
                 # this is the json tree structure, if the json was directly sent
@@ -183,19 +180,102 @@ class Channel(Playlist):
             # if there is an error, no continuation is available
             continuation = None
 
+        # only extract the video ids from the video data, and
         # remove duplicates
+        video_ids = (Channel._video_id(item) for item in videos)
         return (
             uniqueify(
-                list(
-                    # only extract the video ids from the video data
-                    map(
-                        lambda x: (
-                            f"/watch?v="
-                            f"{x['gridVideoRenderer']['videoId']}"
-                        ),
-                        videos
-                    )
-                ),
+                [f"/watch?v={video_id}" for video_id in video_ids if video_id]
             ),
             continuation,
         )
+
+    @staticmethod
+    def _videos_from_tabs(tabs: List[Dict]) -> List[Dict]:
+        """Find the video items on a channel page's tabs.
+
+        Reads the tab YouTube marks as selected (the page that was
+        requested) first, in either the current ``richGridRenderer`` layout
+        or the older ``gridRenderer`` layout. Without a usable selected tab,
+        falls back to the older layout at the usual videos tab position, then
+        to the first tab with a non-empty ``richGridRenderer``.
+
+        :param list tabs: The tabs of the channel page's initial data.
+        :rtype: List[Dict]
+        :raises KeyError: If no tab holds a video grid.
+        """
+        def selected(tab: Dict) -> bool:
+            try:
+                return bool(tab["tabRenderer"].get("selected"))
+            except (KeyError, TypeError, AttributeError):
+                return False
+
+        for tab in tabs:
+            if selected(tab):
+                items = Channel._tab_items(tab)
+                if items is not None:
+                    return items
+
+        # older layout: the videos tab holds a gridRenderer
+        try:
+            return Channel._legacy_grid_items(tabs[1])
+        except (KeyError, IndexError, TypeError):
+            pass
+
+        for tab in tabs:
+            items = Channel._rich_grid_items(tab)
+            if items:
+                return items
+        raise KeyError("no video grid found on the channel page")
+
+    @staticmethod
+    def _tab_items(tab: Dict) -> Optional[List[Dict]]:
+        """Get a tab's video items in either layout, or None."""
+        items = Channel._rich_grid_items(tab)
+        if items is not None:
+            return items
+        try:
+            return Channel._legacy_grid_items(tab)
+        except (KeyError, IndexError, TypeError):
+            return None
+
+    @staticmethod
+    def _rich_grid_items(tab: Dict) -> Optional[List[Dict]]:
+        """Get a tab's richGridRenderer contents, or None."""
+        try:
+            return tab["tabRenderer"]["content"][
+                "richGridRenderer"]["contents"]
+        except (KeyError, TypeError):
+            return None
+
+    @staticmethod
+    def _legacy_grid_items(tab: Dict) -> List[Dict]:
+        """Get a tab's gridRenderer items from the older layout.
+
+        :raises KeyError: If the tab doesn't use the older layout.
+        """
+        return tab["tabRenderer"]["content"][
+            "sectionListRenderer"]["contents"][0][
+            "itemSectionRenderer"]["contents"][0][
+            "gridRenderer"]["items"]
+
+    @staticmethod
+    def _video_id(item: Dict) -> Optional[str]:
+        """Get the video id from a video item of either layout.
+
+        Supports ``richItemRenderer`` (current layout) and
+        ``gridVideoRenderer`` (older layout). Returns None for items that
+        are not videos.
+
+        :param dict item: A single item from the videos list.
+        :rtype: Optional[str]
+        """
+        try:
+            return item["richItemRenderer"]["content"][
+                "videoRenderer"]["videoId"]
+        except (KeyError, TypeError):
+            pass
+        try:
+            return item["gridVideoRenderer"]["videoId"]
+        except (KeyError, TypeError):
+            return None

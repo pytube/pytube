@@ -234,13 +234,23 @@ class Playlist(Sequence):
                 return [], None
 
         try:
+            # When querying the first page this seems to be the json tree structure
             continuation = videos[-1]['continuationItemRenderer'][
                 'continuationEndpoint'
-            ]['continuationCommand']['token']
+            ]['commandExecutorCommand']['commands'][-1][
+                'continuationCommand'
+            ]['token']
             videos = videos[:-1]
         except (KeyError, IndexError):
-            # if there is an error, no continuation is available
-            continuation = None
+            # All pages following the first seem to have the json tree structure
+            try:
+                continuation = videos[-1]['continuationItemRenderer'][
+                    'continuationEndpoint'
+                ]['continuationCommand']['token']
+                videos = videos[:-1]
+            except (KeyError, IndexError):
+                # if there is an error, no continuation is available
+                continuation = None
 
         # remove duplicates
         return (
@@ -353,8 +363,12 @@ class Playlist(Sequence):
 
     @property
     def description(self) -> str:
-        return self.sidebar_info[0]['playlistSidebarPrimaryInfoRenderer'][
-            'description']['simpleText']
+        description = self.sidebar_info[0]['playlistSidebarPrimaryInfoRenderer'][
+            'description']
+        if len(description) == 0:
+            return ""
+
+        return description['simpleText']
 
     @property
     def length(self):
@@ -375,9 +389,11 @@ class Playlist(Sequence):
         :return: Playlist view count
         :rtype: int
         """
-        # "1,234,567 views"
+        # "1,234,567 views" or "No views"
         views_text = self.sidebar_info[0]['playlistSidebarPrimaryInfoRenderer'][
             'stats'][1]['simpleText']
+        if views_text == "No views":
+            return 0
         # "1,234,567"
         count_text = views_text.split()[0]
         # "1234567"

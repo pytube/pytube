@@ -10,7 +10,7 @@ import logging
 import os
 from math import ceil
 
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import BinaryIO, Dict, Optional, Tuple
 from urllib.error import HTTPError
 from urllib.parse import parse_qs
@@ -21,6 +21,11 @@ from pytube.itags import get_format_profile
 from pytube.monostate import Monostate
 
 logger = logging.getLogger(__name__)
+
+
+def _size_in_units(size_bytes, power: int) -> float:
+    """Convert a size in bytes to KB (power=1), MB (2) or GB (3), rounded up to 3 places."""
+    return float(ceil(float(size_bytes) / 1024 ** power * 1000) / 1000)
 
 
 class Stream:
@@ -63,15 +68,11 @@ class Stream:
 
         # filesize in bytes
         self._filesize: Optional[int] = int(stream.get('contentLength', 0))
-        
-        # filesize in kilobytes
-        self._filesize_kb: Optional[float] = float(ceil(float(stream.get('contentLength', 0)) / 1024 * 1000) / 1000)
-        
-        # filesize in megabytes
-        self._filesize_mb: Optional[float] = float(ceil(float(stream.get('contentLength', 0)) / 1024 / 1024 * 1000) / 1000)
-        
-        # filesize in gigabytes(fingers crossed we don't need terabytes going forward though)
-        self._filesize_gb: Optional[float] = float(ceil(float(stream.get('contentLength', 0)) / 1024 / 1024 / 1024 * 1000) / 1000)
+        content_length = stream.get('contentLength', 0)
+        # filesize in kilobytes, megabytes and gigabytes
+        self._filesize_kb: Optional[float] = _size_in_units(content_length, 1)
+        self._filesize_mb: Optional[float] = _size_in_units(content_length, 2)
+        self._filesize_gb: Optional[float] = _size_in_units(content_length, 3)
 
         # Additional information about the stream format, such as resolution,
         # frame rate, and whether the stream is live (HLS) or 3D.
@@ -160,7 +161,7 @@ class Stream:
                     raise
                 self._filesize = request.seq_filesize(self.url)
         return self._filesize
-    
+
     @property
     def filesize_kb(self) -> float:
         """File size of the media stream in kilobytes.
@@ -171,13 +172,15 @@ class Stream:
         """
         if self._filesize_kb == 0:
             try:
-                self._filesize_kb = float(ceil(request.filesize(self.url)/1024 * 1000) / 1000)
+                self._filesize_kb = _size_in_units(request.filesize(self.url), 1)
             except HTTPError as e:
                 if e.code != 404:
                     raise
-                self._filesize_kb = float(ceil(request.seq_filesize(self.url)/1024 * 1000) / 1000)
+                self._filesize_kb = _size_in_units(
+                    request.seq_filesize(self.url), 1
+                )
         return self._filesize_kb
-    
+
     @property
     def filesize_mb(self) -> float:
         """File size of the media stream in megabytes.
@@ -188,11 +191,13 @@ class Stream:
         """
         if self._filesize_mb == 0:
             try:
-                self._filesize_mb = float(ceil(request.filesize(self.url)/1024/1024 * 1000) / 1000)
+                self._filesize_mb = _size_in_units(request.filesize(self.url), 2)
             except HTTPError as e:
                 if e.code != 404:
                     raise
-                self._filesize_mb = float(ceil(request.seq_filesize(self.url)/1024/1024 * 1000) / 1000)
+                self._filesize_mb = _size_in_units(
+                    request.seq_filesize(self.url), 2
+                )
         return self._filesize_mb
 
     @property
@@ -205,13 +210,15 @@ class Stream:
         """
         if self._filesize_gb == 0:
             try:
-                self._filesize_gb = float(ceil(request.filesize(self.url)/1024/1024/1024 * 1000) / 1000)
+                self._filesize_gb = _size_in_units(request.filesize(self.url), 3)
             except HTTPError as e:
                 if e.code != 404:
                     raise
-                self._filesize_gb = float(ceil(request.seq_filesize(self.url)/1024/1024/1024 * 1000) / 1000)
+                self._filesize_gb = _size_in_units(
+                    request.seq_filesize(self.url), 3
+                )
         return self._filesize_gb
-    
+
     @property
     def title(self) -> str:
         """Get title of video
@@ -242,7 +249,10 @@ class Stream:
     @property
     def expiration(self) -> datetime:
         expire = parse_qs(self.url.split("?")[1])["expire"][0]
-        return datetime.utcfromtimestamp(int(expire))
+        # Naive UTC datetime, as before; utcfromtimestamp() is deprecated.
+        return datetime.fromtimestamp(int(expire), timezone.utc).replace(
+            tzinfo=None
+        )
 
     @property
     def default_filename(self) -> str:

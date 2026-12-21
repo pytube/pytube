@@ -60,3 +60,23 @@ def test_channel_id(cipher_signature):
 
 def test_channel_url(cipher_signature):
     assert cipher_signature.channel_url == 'https://www.youtube.com/channel/UCBR8-60-B28hp2BmDPdntcQ'  # noqa:E501
+
+
+@pytest.mark.parametrize(
+    ("vid_info", "expected"),
+    [
+        (None, None),
+        ({}, None),
+        ({"videoDetails": None}, None),
+        ({"videoDetails": {}}, None),
+        ({"videoDetails": {"lengthSeconds": None}}, None),
+        ({"videoDetails": {"lengthSeconds": ""}}, None),
+        ({"videoDetails": {"lengthSeconds": "0"}}, 0),
+        ({"videoDetails": {"lengthSeconds": "337"}}, 337),
+    ],
+)
+def test_length_handles_missing_length_seconds(vid_info, expected):
+    youtube = YouTube("https://www.youtube.com/watch?v=9bZkp7q19f0")
+    with mock.patch("pytube.__main__.InnerTube") as mock_innertube:
+        mock_innertube.return_value.player.return_value = vid_info
+        assert youtube.length == expected
