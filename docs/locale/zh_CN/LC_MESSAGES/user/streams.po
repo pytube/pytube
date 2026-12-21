@@ -224,7 +224,7 @@ msgid ""
 "``yt.fallback_clients`` (and pass ``po_token_verifier`` if your fallback "
 "client requires a PO token)::"
 msgstr ""
-"如需为单个 ``YouTube`` 实例启用回退客户端，请设置 ``yt.fallback_clients``（如果回退客户端需要 PO "
+"如需为单个 ``YouTube`` 实例启用回退客户端，请设置 ``yt.fallback_clients`` （如果回退客户端需要 PO "
 "token，请同时传入 ``po_token_verifier``）： ::"
 
 #: ../../user/streams.rst:154 457ab60524a64c96b59d5a3e09bbf9e0

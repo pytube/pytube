@@ -1620,7 +1620,7 @@ msgid ""
 "``DESCRIPTION_CHAPTERS`` then ``AUTO_CHAPTERS``), and falls back to "
 "``engagementPanels`` ``macroMarkersListRenderer`` if needed."
 msgstr ""
-"优先读取 ``multiMarkersPlayerBarRenderer.markersMap``（先尝试 "
+"优先读取 ``multiMarkersPlayerBarRenderer.markersMap`` （先尝试 "
 "``DESCRIPTION_CHAPTERS``，再尝试 ``AUTO_CHAPTERS``），如有需要则回退到 "
 "``engagementPanels`` 中的 ``macroMarkersListRenderer``。"
 
