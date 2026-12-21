@@ -4,10 +4,15 @@
   {%- set index_path = pathto('index') -%}
   {%- set doc_root = "" if index_path == "#" else index_path | replace('index.html', '') -%}
   {%- set site_root = doc_root if language == "en" else doc_root ~ "../" -%}
-  <div class="pytube-lang-switcher" style="margin-top: 0.5em; font-size: 0.85em;">
-    <a href="{{ site_root }}index.html">EN</a> |
-    <a href="{{ site_root }}es/index.html">ES</a> |
-    <a href="{{ site_root }}pt_BR/index.html">PT-BR</a> |
-    <a href="{{ site_root }}zh_CN/index.html">中文</a>
+  {%- set langs = [('en', 'EN', 'index.html'), ('es', 'ES', 'es/index.html'), ('pt_BR', 'PT-BR', 'pt_BR/index.html'), ('zh_CN', '中文', 'zh_CN/index.html')] -%}
+  <div class="pytube-lang-switcher" style="margin-top: 0.6em; font-size: 0.85em; color: rgba(255,255,255,0.75);">
+    {%- for code, label, href in langs -%}
+      {%- if not loop.first %} | {% endif -%}
+      {%- if language == code -%}
+        <a href="{{ site_root }}{{ href }}" style="color: #ffffff; font-weight: bold; text-decoration: underline;">{{ label }}</a>
+      {%- else -%}
+        <a href="{{ site_root }}{{ href }}" style="color: #eaf4fb; text-decoration: none;">{{ label }}</a>
+      {%- endif -%}
+    {%- endfor -%}
   </div>
 {% endblock %}
