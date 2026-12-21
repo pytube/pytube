@@ -200,11 +200,20 @@ class Channel(Playlist):
     def _rich_grid_items(tabs: List[Dict]) -> Optional[List[Dict]]:
         """Find the items of the richGridRenderer used by the current layout.
 
+        Prefers the tab YouTube marks as selected (the page that was
+        requested), and falls back to the first tab with a richGridRenderer.
+
         :param list tabs: The tabs of the channel page's initial data.
         :rtype: Optional[List[Dict]]
         :returns: The richGridRenderer contents, or None if no tab has one.
         """
-        for tab in tabs:
+        def selected(tab: Dict) -> bool:
+            try:
+                return bool(tab["tabRenderer"].get("selected"))
+            except (KeyError, TypeError, AttributeError):
+                return False
+
+        for tab in sorted(tabs, key=lambda t: not selected(t)):
             try:
                 return tab["tabRenderer"]["content"][
                     "richGridRenderer"]["contents"]

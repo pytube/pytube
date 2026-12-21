@@ -135,3 +135,15 @@ def test_extract_videos_grid_renderer_fallback():
     videos, continuation = Channel._extract_videos(json.dumps(data))
     assert videos == ["/watch?v=ddddddddddd", "/watch?v=eeeeeeeeeee"]
     assert continuation == "grid-next"
+
+
+def test_extract_videos_rich_grid_prefers_selected_tab():
+    data = {"contents": {"twoColumnBrowseResultsRenderer": {"tabs": [
+        {"tabRenderer": {"content": {"richGridRenderer": {"contents": [
+            _rich_item("hhhhhhhhhhh"),
+        ]}}}},
+        {"tabRenderer": {"selected": True, "content": {"richGridRenderer": {
+            "contents": [_rich_item("vvvvvvvvvvv")]}}}},
+    ]}}}
+    videos, _ = Channel._extract_videos(json.dumps(data))
+    assert videos == ["/watch?v=vvvvvvvvvvv"]
