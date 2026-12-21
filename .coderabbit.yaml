@@ -28,7 +28,7 @@ reviews:
       - "!*.egg-info/**"
   auto_review:
     enabled: true
-    drafts: false
+    drafts: true
     incremental_review: true
   output:
     review_details: false
