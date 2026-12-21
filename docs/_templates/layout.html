@@ -1,6 +1,12 @@
 {% extends "!layout.html" %}
 {% block extrahead %}
   {{ super() }}
+  <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-PGF54Q63"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+  </script>
   {%- set page_path = (pagename ~ ".html") if pagename else "index.html" -%}
   {%- set base = "https://pytube.github.io/pytube/" -%}
   {%- set canonical_url = base ~ page_path if language == "en" else base ~ language ~ "/" ~ page_path -%}
