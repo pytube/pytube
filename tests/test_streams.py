@@ -407,6 +407,7 @@ def test_stream_missing_bitrate(cipher_signature):
 
 def test_download_atomic_success_and_cleanup_on_error(cipher_signature, tmp_path):
     stream = cipher_signature.streams[0]
+    stream._filesize = 6
     out_file = tmp_path / "video.mp4"
     unrelated_part = tmp_path / "video.mp4.part"
     unrelated_part.write_bytes(b"keep-me")
@@ -420,6 +421,7 @@ def test_download_atomic_success_and_cleanup_on_error(cipher_signature, tmp_path
     if os.name == "posix":
         import stat
         os.chmod(out_file, 0o600)
+        stream._filesize = 3
         with mock.patch("pytube.streams.request.stream", return_value=iter([b"new"])):
             stream.download(
                 output_path=str(tmp_path),
@@ -429,6 +431,14 @@ def test_download_atomic_success_and_cleanup_on_error(cipher_signature, tmp_path
             )
         assert out_file.read_bytes() == b"new"
         assert stat.S_IMODE(out_file.stat().st_mode) == 0o600
+
+    stream._filesize = 10
+    short_target = tmp_path / "short.mp4"
+    with mock.patch("pytube.streams.request.stream", return_value=iter([b"abc"])):
+        with pytest.raises(IOError, match="incomplete download"):
+            stream.download(output_path=str(tmp_path), filename="short.mp4", atomic=True)
+    assert not short_target.exists()
+    assert not list(tmp_path.glob(".pytube-*.part"))
 
     def failing_chunks(*args, **kwargs):
         yield b"partial"
@@ -444,6 +454,7 @@ def test_download_atomic_success_and_cleanup_on_error(cipher_signature, tmp_path
 
 def test_download_seq_stream_fallback_resets_partial_output(cipher_signature, tmp_path):
     stream = cipher_signature.streams[0]
+    stream._filesize = 5
 
     def stream_partial_404(*args, **kwargs):
         yield b"stale"

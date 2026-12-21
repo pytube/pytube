@@ -424,15 +424,17 @@ class InnerTube:
             'expires': self.expires
         }
         os.makedirs(self.cache_dir, mode=0o700, exist_ok=True)
-        try:
-            os.chmod(self.cache_dir, 0o700)
-        except OSError:
-            pass
-        fd = os.open(
-            self.token_file,
-            os.O_WRONLY | os.O_CREAT | os.O_TRUNC,
-            0o600,
-        )
+        if os.path.islink(self.cache_dir):
+            raise PermissionError(
+                f'Refusing to use symlinked OAuth cache directory: {self.cache_dir}'
+            )
+        os.chmod(self.cache_dir, 0o700)
+        if os.path.islink(self.token_file):
+            raise PermissionError(
+                f'Refusing to write to symlinked OAuth token file: {self.token_file}'
+            )
+        flags = os.O_WRONLY | os.O_CREAT | os.O_TRUNC | getattr(os, 'O_NOFOLLOW', 0)
+        fd = os.open(self.token_file, flags, 0o600)
         try:
             if hasattr(os, 'fchmod'):
                 os.fchmod(fd, 0o600)
@@ -441,7 +443,10 @@ class InnerTube:
                 json.dump(data, f)
         finally:
             if fd is not None:
-                os.close(fd)
+                try:
+                    os.close(fd)
+                except OSError:
+                    pass
 
     def refresh_bearer_token(self, force=False):
         """Refreshes the OAuth token if necessary.

@@ -381,10 +381,17 @@ class Stream:
             with os.fdopen(fd, "wb") as fh:
                 fd = None
                 _write_stream(fh)
+            if self.filesize and bytes_remaining != 0:
+                raise IOError(
+                    f"incomplete download: {bytes_remaining} bytes remaining"
+                )
             os.replace(write_path, file_path)
         except BaseException:
             if fd is not None:
-                os.close(fd)
+                try:
+                    os.close(fd)
+                except OSError:
+                    pass
             try:
                 if os.path.exists(write_path):
                     os.remove(write_path)

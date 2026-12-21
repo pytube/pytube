@@ -453,3 +453,17 @@ def test_innertube_oauth_cache_dir_override_and_env(tmp_path, monkeypatch):
     it_env = InnerTube(client='VISION_OS')
     assert it_env.cache_dir == env_dir
     assert it_env.token_file == str(env_dir / 'tokens.json')
+
+    if os.name == 'posix':
+        sym_dir = tmp_path / 'sym-cache'
+        sym_dir.mkdir()
+        victim = tmp_path / 'victim.txt'
+        victim.write_text('keep')
+        (sym_dir / 'tokens.json').symlink_to(victim)
+        it_sym = InnerTube(client='VISION_OS', cache_dir=sym_dir)
+        it_sym.access_token = 'tok'
+        it_sym.refresh_token = 'ref'
+        it_sym.expires = 9999999999
+        with pytest.raises(PermissionError, match='symlinked'):
+            it_sym.cache_tokens()
+        assert victim.read_text() == 'keep'
