@@ -141,3 +141,6 @@ env/
 
 # Token cache location
 __cache__/
+
+# Compiled Sphinx translation catalogs
+docs/locale/**/*.mo
