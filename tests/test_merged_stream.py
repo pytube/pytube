@@ -353,6 +353,31 @@ FFPROBE = mock.patch(
 )
 
 
+def test_merge_tag_depends_on_video_and_both_streams(merged, cipher_signature):
+    other_audio = MergedStream(merged.video_stream, _stream(cipher_signature, 139))
+    other_video = MergedStream(_stream(cipher_signature, 136), merged.audio_stream)
+    tags = {merged._merge_tag, other_audio._merge_tag, other_video._merge_tag}
+    assert len(tags) == 3
+    with mock.patch.object(merged.video_stream._monostate, 'video_id', 'other'):
+        assert merged._merge_tag not in tags
+
+
+@mock.patch('pytube.merged_stream.subprocess.run')
+@FFPROBE
+@FFMPEG
+@mock.patch('pytube.streams.Stream.download')
+def test_download_skips_a_file_tagged_by_15_1_0(
+    download, which, probe, run, merged, tmp_path
+):
+    (tmp_path / 'out.mp4').write_bytes(b'already here')
+    video = merged.video_stream._monostate.video_id
+    run.return_value = _ffprobe(f'pytube-merge {video}:137+140')
+
+    merged.download(output_path=str(tmp_path), filename='out.mp4')
+
+    download.assert_not_called()
+
+
 @mock.patch('pytube.merged_stream.subprocess.run')
 @FFPROBE
 @FFMPEG

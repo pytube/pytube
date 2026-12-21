@@ -198,12 +198,20 @@ class MergedStream:
 
         Hashed, so the file doesn't carry the video id itself.
         """
+        digest = hashlib.sha256(self._merge_source.encode('utf-8')).hexdigest()
+        return f'{_TAG_PREFIX}{digest[:32]}'
+
+    @property
+    def _merge_source(self) -> str:
         video = getattr(self.video_stream._monostate, 'video_id', None)
         if not video:
             video = safe_filename(self.title)
-        source = f'{video}:{self.video_stream.itag}+{self.audio_stream.itag}'
-        digest = hashlib.sha256(source.encode('utf-8')).hexdigest()[:32]
-        return f'{_TAG_PREFIX}{digest}'
+        return f'{video}:{self.video_stream.itag}+{self.audio_stream.itag}'
+
+    @property
+    def _legacy_merge_tag(self) -> str:
+        """The unhashed tag pytube 15.1.0 wrote, still read for skipping."""
+        return f'{_TAG_PREFIX}{self._merge_source}'
 
     @property
     def default_filename(self) -> str:
@@ -241,9 +249,8 @@ class MergedStream:
             ],
             capture_output=True, text=True,
         )
-        return (
-            result.returncode == 0
-            and result.stdout.strip() == self._merge_tag
+        return result.returncode == 0 and result.stdout.strip() in (
+            self._merge_tag, self._legacy_merge_tag
         )
 
     def download(
