@@ -5,7 +5,7 @@ from collections.abc import Sequence
 from datetime import date, datetime
 from typing import Dict, Iterable, List, Optional, Tuple, Union
 
-from pytube import extract, request, YouTube
+from pytube import exceptions, extract, request, YouTube
 from pytube.helpers import cache, DeferredGeneratorList, install_proxy, uniqueify
 
 logger = logging.getLogger(__name__)
@@ -89,10 +89,38 @@ class Playlist(Sequence):
         """
         if self._sidebar_info:
             return self._sidebar_info
-        else:
+        try:
             self._sidebar_info = self.initial_data['sidebar'][
                 'playlistSidebarRenderer']['items']
-            return self._sidebar_info
+        except KeyError:
+            error = self._page_error()
+            if error is not None:
+                raise exceptions.PlaylistUnavailable(
+                    self.playlist_id, error or 'YouTube reported an error')
+            raise
+        return self._sidebar_info
+
+    def _page_error(self) -> Optional[str]:
+        """Return the text of an error alert on the playlist page, if any."""
+        for alert in self.initial_data.get('alerts', []):
+            renderer = alert.get('alertRenderer') or alert.get(
+                'alertWithButtonRenderer') or {}
+            if renderer.get('type') != 'ERROR':
+                continue
+            text = renderer.get('text', {})
+            if 'simpleText' in text:
+                return text['simpleText']
+            return ''.join(run.get('text', '') for run in text.get('runs', []))
+        return None
+
+    def _has_metadata_only(self) -> bool:
+        """True when the page has no sidebar and shows no error alert."""
+        return 'sidebar' not in self.initial_data and self._page_error() is None
+
+    def _metadata(self) -> dict:
+        """Playlist metadata from the page, used when it has no sidebar."""
+        return self.initial_data.get('metadata', {}).get(
+            'playlistMetadataRenderer', {})
 
     @property
     def yt_api_key(self):
@@ -203,68 +231,39 @@ class Playlist(Sequence):
             a continuation token, if more videos are available
         """
         initial_data = json.loads(raw_json)
-        try:
-            # this is the json tree structure, if the json was extracted from
-            # html
-            section_contents = initial_data["contents"][
-                "twoColumnBrowseResultsRenderer"][
-                "tabs"][0]["tabRenderer"]["content"][
-                "sectionListRenderer"]["contents"]
-            try:
-                # Playlist without submenus
-                important_content = section_contents[
-                    0]["itemSectionRenderer"][
-                    "contents"][0]["playlistVideoListRenderer"]
-            except (KeyError, IndexError, TypeError):
-                # Playlist with submenus
-                important_content = section_contents[
-                    1]["itemSectionRenderer"][
-                    "contents"][0]["playlistVideoListRenderer"]
-            videos = important_content["contents"]
-        except (KeyError, IndexError, TypeError):
+        videos = _playlist_page_items(initial_data)
+        if videos is None:
             try:
                 # this is the json tree structure, if the json was directly sent
                 # by the server in a continuation response
                 # no longer a list and no longer has the "response" key
-                important_content = initial_data['onResponseReceivedActions'][0][
+                videos = initial_data['onResponseReceivedActions'][0][
                     'appendContinuationItemsAction']['continuationItems']
-                videos = important_content
             except (KeyError, IndexError, TypeError) as p:
                 logger.info(p)
                 return [], None
 
-        try:
-            # When querying the first page this seems to be the json tree structure
-            continuation = videos[-1]['continuationItemRenderer'][
-                'continuationEndpoint'
-            ]['commandExecutorCommand']['commands'][-1][
-                'continuationCommand'
-            ]['token']
-            videos = videos[:-1]
-        except (KeyError, IndexError):
-            # All pages following the first seem to have the json tree structure
-            try:
-                continuation = videos[-1]['continuationItemRenderer'][
-                    'continuationEndpoint'
-                ]['continuationCommand']['token']
+        continuation = None
+        if videos:
+            continuation = _continuation_token(videos[-1])
+            if continuation:
                 videos = videos[:-1]
-            except (KeyError, IndexError):
-                # if there is an error, no continuation is available
-                continuation = None
+            elif _is_continuation_marker(videos[-1]):
+                # YouTube says there are more videos, but in a shape this
+                #  version can't read: say so rather than stop silently.
+                logger.warning(
+                    'Playlist has more videos, but the continuation token '
+                    'could not be read; the video list is incomplete.'
+                )
 
         # remove duplicates
         return (
             uniqueify(
-                list(
-                    # only extract the video ids from the video data
-                    map(
-                        lambda x: (
-                            f"/watch?v="
-                            f"{x['playlistVideoRenderer']['videoId']}"
-                        ),
-                        videos
-                    )
-                ),
+                [
+                    f"/watch?v={video_id}"
+                    for video_id in map(_video_id, videos)
+                    if video_id
+                ]
             ),
             continuation,
         )
@@ -358,11 +357,15 @@ class Playlist(Sequence):
         :return: playlist title (name)
         :rtype: Optional[str]
         """
+        if self._has_metadata_only() and self._metadata().get('title'):
+            return self._metadata()['title']
         return self.sidebar_info[0]['playlistSidebarPrimaryInfoRenderer'][
             'title']['runs'][0]['text']
 
     @property
     def description(self) -> str:
+        if self._has_metadata_only() and 'title' in self._metadata():
+            return self._metadata().get('description', '')
         description = self.sidebar_info[0]['playlistSidebarPrimaryInfoRenderer'][
             'description']
         if len(description) == 0:
@@ -433,3 +436,67 @@ class Playlist(Sequence):
     @staticmethod
     def _video_url(watch_path: str):
         return f"https://www.youtube.com{watch_path}"
+
+
+def _playlist_page_items(initial_data: dict) -> Optional[List[dict]]:
+    """Return the video items of a playlist page, or None if it has none.
+
+    Older pages wrap the videos in a ``playlistVideoListRenderer``; current
+    pages list ``lockupViewModel`` items directly in the item section. Pages
+    with submenus put the videos in a later section.
+    """
+    try:
+        section_contents = initial_data["contents"][
+            "twoColumnBrowseResultsRenderer"][
+            "tabs"][0]["tabRenderer"]["content"][
+            "sectionListRenderer"]["contents"]
+    except (KeyError, IndexError, TypeError):
+        return None
+
+    for section in section_contents:
+        items = section.get("itemSectionRenderer", {}).get("contents") or []
+        for item in items:
+            if "playlistVideoListRenderer" in item:
+                return item["playlistVideoListRenderer"].get("contents", [])
+        if any(_video_id(item) for item in items):
+            return items
+    return None
+
+
+def _video_id(item: dict) -> Optional[str]:
+    """Return the video id of a playlist item, in either page layout."""
+    if "playlistVideoRenderer" in item:
+        return item["playlistVideoRenderer"].get("videoId")
+    lockup = item.get("lockupViewModel")
+    if lockup and lockup.get("contentType") == "LOCKUP_CONTENT_TYPE_VIDEO":
+        return lockup.get("contentId")
+    return None
+
+
+def _is_continuation_marker(item: dict) -> bool:
+    return (
+        "continuationItemRenderer" in item
+        or "continuationItemViewModel" in item
+    )
+
+
+def _continuation_token(item: dict) -> Optional[str]:
+    """Return the continuation token of a playlist's last item, if it has one."""
+    try:
+        if "continuationItemViewModel" in item:
+            return item["continuationItemViewModel"]["continuationCommand"][
+                "innertubeCommand"]["continuationCommand"]["token"]
+        endpoint = item["continuationItemRenderer"]["continuationEndpoint"]
+    except (KeyError, TypeError):
+        return None
+    try:
+        # When querying the first page this seems to be the json tree structure
+        return endpoint['commandExecutorCommand']['commands'][-1][
+            'continuationCommand']['token']
+    except (KeyError, IndexError, TypeError):
+        pass
+    try:
+        # All pages following the first seem to have the json tree structure
+        return endpoint['continuationCommand']['token']
+    except (KeyError, TypeError):
+        return None

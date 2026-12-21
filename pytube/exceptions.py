@@ -180,3 +180,13 @@ class FFmpegError(PytubeError):
         if stderr:
             message += f': {stderr[-500:]}'
         super().__init__(message)
+
+
+class PlaylistUnavailable(PytubeError):
+    """YouTube shows an error instead of the playlist (for example, it was
+    deleted, made private, or never existed)."""
+
+    def __init__(self, playlist_id: str, reason: str):
+        self.playlist_id = playlist_id
+        self.reason = reason
+        super().__init__(f'{playlist_id} is unavailable: {reason}')
