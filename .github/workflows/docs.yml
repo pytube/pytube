@@ -37,10 +37,9 @@ jobs:
         run: |
           python -m sphinx -b html docs docs/_build/html
           for lang in es pt_BR zh_CN; do
-            python -m sphinx -b html -D language="$lang" docs "docs/_build/html/$lang"
+            python -m sphinx -b html -D language="$lang" -D html_baseurl="https://pytube.github.io/pytube/$lang/" docs "docs/_build/html/$lang"
           done
           python - <<'PY'
-          import datetime
           import pathlib
           import xml.etree.ElementTree as ET
 
@@ -48,7 +47,6 @@ jobs:
           base = "https://pytube.github.io/pytube/"
           skip_dirs = {"_static", "_sources", "_modules", "_images"}
           skip_files = {"search.html", "genindex.html", "py-modindex.html"}
-          today = datetime.date.today().isoformat()
 
           urlset = ET.Element("urlset", xmlns="http://www.sitemaps.org/schemas/sitemap/0.9")
           for html in sorted(root.rglob("*.html")):
@@ -57,7 +55,6 @@ jobs:
                   continue
               url = ET.SubElement(urlset, "url")
               ET.SubElement(url, "loc").text = base + rel.as_posix()
-              ET.SubElement(url, "lastmod").text = today
           ET.ElementTree(urlset).write(root / "sitemap.xml", encoding="utf-8", xml_declaration=True)
           (root / "robots.txt").write_text(f"User-agent: *\nAllow: /\nSitemap: {base}sitemap.xml\n")
           PY

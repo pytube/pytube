@@ -9,7 +9,9 @@
   </script>
   {%- set page_path = (pagename ~ ".html") if pagename else "index.html" -%}
   {%- set base = "https://pytube.github.io/pytube/" -%}
-  {%- set canonical_url = base ~ page_path if language == "en" else base ~ language ~ "/" ~ page_path -%}
+  {%- set lang_map = {"pt-BR": "pt_BR", "zh-CN": "zh_CN"} -%}
+  {%- set lang_dir = lang_map.get(language, language) -%}
+  {%- set canonical_url = base ~ page_path if lang_dir == "en" else base ~ lang_dir ~ "/" ~ page_path -%}
   <meta name="description" content="pytube is a lightweight, Pythonic, dependency-free Python library and CLI for downloading YouTube videos, audio, captions, chapters, playlists, and channels.">
   <meta property="og:site_name" content="pytube">
   <meta property="og:type" content="website">
