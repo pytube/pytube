@@ -263,18 +263,28 @@ class Channel(Playlist):
     def _video_id(item: Dict) -> Optional[str]:
         """Get the video id from a video item of either layout.
 
-        Supports ``richItemRenderer`` (current layout) and
-        ``gridVideoRenderer`` (older layout). Returns None for items that
-        are not videos.
+        Supports ``richItemRenderer`` (``videoRenderer`` or
+        ``lockupViewModel``) and ``gridVideoRenderer`` (older layout).
+        Returns None for items that are not videos.
 
         :param dict item: A single item from the videos list.
         :rtype: Optional[str]
         """
         try:
-            return item["richItemRenderer"]["content"][
-                "videoRenderer"]["videoId"]
+            content = item["richItemRenderer"]["content"]
         except (KeyError, TypeError):
-            pass
+            content = None
+        if isinstance(content, dict):
+            try:
+                return content["videoRenderer"]["videoId"]
+            except (KeyError, TypeError):
+                pass
+            lockup = content.get("lockupViewModel")
+            if (
+                isinstance(lockup, dict)
+                and lockup.get("contentType") == "LOCKUP_CONTENT_TYPE_VIDEO"
+            ):
+                return lockup.get("contentId")
         try:
             return item["gridVideoRenderer"]["videoId"]
         except (KeyError, TypeError):
