@@ -27,7 +27,7 @@ logger = logging.getLogger(__name__)
 class Cipher:
     def __init__(self, js: str):
         self.transform_plan: List[str] = get_transform_plan(js)
-        var_regex = re.compile(r"^\w+\W")
+        var_regex = re.compile(r"^[\w$]+\W")
         var_match = var_regex.search(self.transform_plan[0])
         if not var_match:
             raise RegexMatchError(
@@ -36,8 +36,8 @@ class Cipher:
         var = var_match.group(0)[:-1]
         self.transform_map = get_transform_map(js, var)
         self.js_func_patterns = [
-            r"\w+\.(\w+)\(\w,(\d+)\)",
-            r"\w+\[(\"\w+\")\]\(\w,(\d+)\)"
+            r"[\w$]+\.([\w$]+)\(\w,(\d+)\)",
+            r"[\w$]+\[(\"\w+\")\]\(\w,(\d+)\)"
         ]
 
         self.throttling_plan = get_throttling_plan(js)
@@ -147,7 +147,6 @@ def get_initial_function_name(js: str) -> str:
     function_patterns = [
         r"\b[cs]\s*&&\s*[adf]\.set\([^,]+\s*,\s*encodeURIComponent\s*\(\s*(?P<sig>[a-zA-Z0-9$]+)\(",  # noqa: E501
         r"\b[a-zA-Z0-9]+\s*&&\s*[a-zA-Z0-9]+\.set\([^,]+\s*,\s*encodeURIComponent\s*\(\s*(?P<sig>[a-zA-Z0-9$]+)\(",  # noqa: E501
-        r'(?:\b|[^a-zA-Z0-9$])(?P<sig>[a-zA-Z0-9$]{2})\s*=\s*function\(\s*a\s*\)\s*{\s*a\s*=\s*a\.split\(\s*""\s*\)',  # noqa: E501
         r'(?P<sig>[a-zA-Z0-9$]+)\s*=\s*function\(\s*a\s*\)\s*{\s*a\s*=\s*a\.split\(\s*""\s*\)',  # noqa: E501
         r'(["\'])signature\1\s*,\s*(?P<sig>[a-zA-Z0-9$]+)\(',
         r"\.sig\|\|(?P<sig>[a-zA-Z0-9$]+)\(",
@@ -156,15 +155,17 @@ def get_initial_function_name(js: str) -> str:
         r"\b[a-zA-Z0-9]+\s*&&\s*[a-zA-Z0-9]+\.set\([^,]+\s*,\s*(?P<sig>[a-zA-Z0-9$]+)\(",  # noqa: E501
         r"\bc\s*&&\s*a\.set\([^,]+\s*,\s*\([^)]*\)\s*\(\s*(?P<sig>[a-zA-Z0-9$]+)\(",  # noqa: E501
         r"\bc\s*&&\s*[a-zA-Z0-9]+\.set\([^,]+\s*,\s*\([^)]*\)\s*\(\s*(?P<sig>[a-zA-Z0-9$]+)\(",  # noqa: E501
-        r"\bc\s*&&\s*[a-zA-Z0-9]+\.set\([^,]+\s*,\s*\([^)]*\)\s*\(\s*(?P<sig>[a-zA-Z0-9$]+)\(",  # noqa: E501
     ]
+    ignored_names = {"decodeURIComponent", "encodeURIComponent"}
     logger.debug("finding initial function name")
     for pattern in function_patterns:
         regex = re.compile(pattern)
-        function_match = regex.search(js)
-        if function_match:
+        for function_match in regex.finditer(js):
+            fn_name = function_match.group(1)
+            if fn_name in ignored_names:
+                continue
             logger.debug("finished regex search, matched: %s", pattern)
-            return function_match.group(1)
+            return fn_name
 
     raise RegexMatchError(
         caller="get_initial_function_name", pattern="multiple"
@@ -192,9 +193,13 @@ def get_transform_plan(js: str) -> List[str]:
     'DE.kT(a,21)']
     """
     name = re.escape(get_initial_function_name(js))
-    pattern = r"%s=function\(\w\){[a-z=\.\(\"\)]*;(.*);(?:.+)}" % name
+    pattern = (
+        r"%s=function\(\w\){[a-z=\.\(\"\)]*;"
+        r"((?:[\w$]+(?:\.[\w$]+|\[[\"'][\w$]+[\"']\])\([^;()]*\);)+)(?:.+)}"
+        % name
+    )
     logger.debug("getting transform plan")
-    return regex_search(pattern, js, group=1).split(";")
+    return [step for step in regex_search(pattern, js, group=1).split(";") if step]
 
 
 def get_transform_object(js: str, var: str) -> List[str]:
@@ -271,6 +276,9 @@ def get_throttling_function_name(js: str) -> str:
         # In the above case, `iha` is the relevant function name
         r'a\.[a-zA-Z]\s*&&\s*\([a-z]\s*=\s*a\.get\("n"\)\)\s*&&\s*'
         r'\([a-z]\s*=\s*([a-zA-Z0-9$]+)(\[\d+\])?\([a-z]\)',
+        r'a\.[a-zA-Z]\s*&&\s*\([a-z]\s*=\s*a\.get\("n"\)\)\s*&&'
+        r'[^;{}]*?\|\|\s*([a-zA-Z0-9$]+)',
+        r'\([a-z]\s*=\s*([a-zA-Z0-9$]+)(\[\d+\])\([a-z]\)',
     ]
     logger.debug('Finding throttling function name')
     for pattern in function_patterns:
@@ -281,16 +289,18 @@ def get_throttling_function_name(js: str) -> str:
             if len(function_match.groups()) == 1:
                 return function_match.group(1)
             idx = function_match.group(2)
-            if idx:
-                idx = idx.strip("[]")
-                array = re.search(
-                    r'var {nfunc}\s*=\s*(\[.+?\]);'.format(
-                        nfunc=re.escape(function_match.group(1))),
-                    js
-                )
-                if array:
-                    array = array.group(1).strip("[]").split(",")
-                    array = [x.strip() for x in array]
+            if not idx:
+                return function_match.group(1)
+            idx = idx.strip("[]")
+            array = re.search(
+                r'var {nfunc}\s*=\s*(\[.+?\])\s*(?:[,;\n]|$)'.format(
+                    nfunc=re.escape(function_match.group(1))),
+                js
+            )
+            if array:
+                array = array.group(1).strip("[]").split(",")
+                array = [x.strip() for x in array]
+                if int(idx) < len(array):
                     return array[int(idx)]
 
     raise RegexMatchError(
@@ -314,6 +324,10 @@ def get_throttling_function_code(js: str) -> str:
     pattern_start = r"%s=function\(\w\)" % name
     regex = re.compile(pattern_start)
     match = regex.search(js)
+    if not match:
+        raise RegexMatchError(
+            caller="get_throttling_function_code", pattern=pattern_start
+        )
 
     # Extract the code within curly braces for the function itself, and merge any split lines
     code_lines_list = find_object_from_startpoint(js, match.span()[1]).split('\n')
@@ -336,6 +350,10 @@ def get_throttling_function_array(js: str) -> List[Any]:
     array_start = r",c=\["
     array_regex = re.compile(array_start)
     match = array_regex.search(raw_code)
+    if not match:
+        raise RegexMatchError(
+            caller="get_throttling_function_array", pattern=array_start
+        )
 
     array_raw = find_object_from_startpoint(raw_code, match.span()[1] - 1)
     str_array = throttling_array_split(array_raw)
@@ -407,6 +425,10 @@ def get_throttling_plan(js: str):
     transform_start = r"try{"
     plan_regex = re.compile(transform_start)
     match = plan_regex.search(raw_code)
+    if not match:
+        raise RegexMatchError(
+            caller="get_throttling_plan", pattern=transform_start
+        )
 
     transform_plan_raw = find_object_from_startpoint(raw_code, match.span()[1] - 1)
 
