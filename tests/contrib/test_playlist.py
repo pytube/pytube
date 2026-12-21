@@ -1,7 +1,11 @@
 import datetime
+import json
 from unittest import mock
 
+import pytest
+
 from pytube import Playlist
+from pytube.exceptions import PlaylistUnavailable
 
 
 @mock.patch("pytube.request.get")
@@ -320,3 +324,82 @@ def test_playlist_owner_url(request_get, playlist_long_html):
     request_get.return_value = playlist_long_html
     p = Playlist(url)
     assert p.owner_url == 'https://www.youtube.com/channel/UCs6nmQViDpUw0nuIx9c_WvA'
+
+
+def _lockup(video_id, content_type="LOCKUP_CONTENT_TYPE_VIDEO"):
+    return {"lockupViewModel": {"contentId": video_id, "contentType": content_type}}
+
+
+def _continuation_view_model(token):
+    return {"continuationItemViewModel": {"continuationCommand": {
+        "innertubeCommand": {"continuationCommand": {"token": token}}}}}
+
+
+def _lockup_page_html(items, **extra):
+    """Playlist page html in YouTube's current layout (lockupViewModel items)."""
+    initial_data = {
+        "contents": {"twoColumnBrowseResultsRenderer": {"tabs": [{"tabRenderer": {
+            "content": {"sectionListRenderer": {"contents": [
+                {"itemSectionRenderer": {"contents": items}},
+            ]}}}}]}},
+        **extra,
+    }
+    return (
+        '<html><script>ytcfg.set({"INNERTUBE_API_KEY": "key"});'
+        "var ytInitialData = "
+        + json.dumps(initial_data)
+        + ";</script></html>"
+    )
+
+
+@mock.patch("pytube.request.get")
+@mock.patch("pytube.request.post")
+def test_video_urls_lockup_layout_with_continuation(request_post, request_get):
+    request_get.return_value = _lockup_page_html([
+        _lockup("aaaaaaaaaaa"),
+        _lockup("PLxxxxxxxxx", content_type="LOCKUP_CONTENT_TYPE_PLAYLIST"),
+        _lockup("bbbbbbbbbbb"),
+        _continuation_view_model("next-page"),
+    ])
+    request_post.return_value = json.dumps({"onResponseReceivedActions": [{
+        "appendContinuationItemsAction": {"continuationItems": [
+            _lockup("ccccccccccc"),
+            _lockup("aaaaaaaaaaa"),
+        ]}}]})
+    playlist = Playlist("https://www.youtube.com/playlist?list=PLabc")
+    assert playlist.video_urls == [
+        "https://www.youtube.com/watch?v=aaaaaaaaaaa",
+        "https://www.youtube.com/watch?v=bbbbbbbbbbb",
+        "https://www.youtube.com/watch?v=ccccccccccc",
+        "https://www.youtube.com/watch?v=aaaaaaaaaaa",
+    ]
+    assert request_post.call_count == 1
+    assert request_post.call_args[1]["data"]["continuation"] == "next-page"
+
+
+@mock.patch("pytube.request.get")
+def test_unavailable_playlist_raises_clear_error(request_get):
+    request_get.return_value = (
+        "<html><script>var ytInitialData = "
+        + json.dumps({"alerts": [{"alertRenderer": {
+            "type": "ERROR",
+            "text": {"runs": [{"text": "The playlist does not exist."}]}}}]})
+        + ";</script></html>"
+    )
+    playlist = Playlist("https://www.youtube.com/playlist?list=PLgone")
+    with pytest.raises(PlaylistUnavailable, match="does not exist"):
+        playlist.title
+    with pytest.raises(PlaylistUnavailable):
+        playlist.length
+
+
+@mock.patch("pytube.request.get")
+def test_title_and_description_without_sidebar(request_get):
+    request_get.return_value = _lockup_page_html(
+        [_lockup("aaaaaaaaaaa")],
+        metadata={"playlistMetadataRenderer": {
+            "title": "My list", "description": "About it"}},
+    )
+    playlist = Playlist("https://www.youtube.com/playlist?list=PLabc")
+    assert playlist.title == "My list"
+    assert playlist.description == "About it"
