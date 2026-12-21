@@ -114,12 +114,14 @@ def test_create_mock_html_json(mock_url_open, mock_open):
     # 1. watch_html -- must have jsurl match
     # 2. embed html
     # 3. watch html
-    # 4. raw vid info
+    # 4. WEB player response, for visitorData
+    # 5. raw vid info
     mock_url_open_object.read.side_effect = [
         (b'yt.setConfig({"PLAYER_CONFIG":{"args":[]}});ytInitialData = {};ytInitialPlayerResponse = {};'  # noqa: E501
          b'"jsUrl":"/s/player/13371337/player_ias.vflset/en_US/base.js"'),
         b'embed_html',
         b'watch_html',
+        b'{\"responseContext\":{\"visitorData\":\"vd\"}}',
         b'{\"responseContext\":{}}',
     ]
     mock_url_open.return_value = mock_url_open_object

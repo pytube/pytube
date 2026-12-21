@@ -14,11 +14,26 @@ import pytube.exceptions as exceptions
 from pytube import extract, request
 from pytube import Stream, StreamQuery
 from pytube.helpers import install_proxy
-from pytube.innertube import InnerTube
+from pytube.innertube import (
+    CLIENT_UNAVAILABLE_REASONS,
+    DEFAULT_CLIENT,
+    FALLBACK_CLIENTS,
+    InnerTube,
+)
 from pytube.metadata import YouTubeMetadata
 from pytube.monostate import Monostate
 
 logger = logging.getLogger(__name__)
+
+_PRIVATE_REASONS = (
+    'This is a private video. Please sign in to verify that you may see it.',
+    'This video is private.',
+    'This video is private',
+)
+_AGE_RESTRICTED_REASONS = (
+    'Sign in to confirm your age',
+    'This video may be inappropriate for some users.',
+)
 
 
 class YouTube:
@@ -31,7 +46,8 @@ class YouTube:
         on_complete_callback: Optional[Callable[[Any, Optional[str]], None]] = None,
         proxies: Dict[str, str] = None,
         use_oauth: bool = False,
-        allow_oauth_cache: bool = True
+        allow_oauth_cache: bool = True,
+        client: str = DEFAULT_CLIENT,
     ):
         """Construct a :class:`YouTube <YouTube>`.
 
@@ -51,11 +67,19 @@ class YouTube:
         :param bool allow_oauth_cache:
             (Optional) Cache OAuth tokens locally on the machine. Defaults to True.
             These tokens are only generated if use_oauth is set to True as well.
+        :param str client:
+            (Optional) InnerTube client used to fetch the streams. Defaults to
+            VISION_OS, which returns adaptive streams only. If YouTube says
+            the video isn't available to it, the clients in
+            ``YouTube.fallback_clients`` are tried in turn (none by default).
         """
         self._js: Optional[str] = None  # js fetched by js_url
         self._js_url: Optional[str] = None  # the url to the js, parsed from watch html
 
         self._vid_info: Optional[Dict] = None  # content fetched from innertube/player
+        # InnerTube client that produced _vid_info
+        self._vid_info_client: Optional[str] = None
+        self._visitor_data: Optional[str] = None
 
         self._watch_html: Optional[str] = None  # the html of /watch?v=<video_id>
         self._embed_html: Optional[str] = None
@@ -75,7 +99,8 @@ class YouTube:
 
         # Shared between all instances of `Stream` (Borg pattern).
         self.stream_monostate = Monostate(
-            on_progress=on_progress_callback, on_complete=on_complete_callback
+            on_progress=on_progress_callback, on_complete=on_complete_callback,
+            video_id=self.video_id,
         )
 
         if proxies:
@@ -88,12 +113,15 @@ class YouTube:
         self.use_oauth = use_oauth
         self.allow_oauth_cache = allow_oauth_cache
 
+        self.client = client
+        self.fallback_clients = [c for c in FALLBACK_CLIENTS if c != client]
+
     def __repr__(self):
         return f'<pytube.__main__.YouTube object: videoId={self.video_id}>'
 
     def __eq__(self, o: object) -> bool:
         # Compare types and urls, if they're same return true, else return false.
-        return type(o) == type(self) and o.watch_url == self.watch_url
+        return type(o) is type(self) and o.watch_url == self.watch_url
 
     @property
     def watch_html(self):
@@ -156,6 +184,15 @@ class YouTube:
         """Return streamingData from video info."""
         if 'streamingData' in self.vid_info:
             return self.vid_info['streamingData']
+
+        # Every client was turned away: that isn't an age gate, so don't try
+        # the age-gate client too.
+        status = self.vid_info.get('playabilityStatus', {})
+        if (
+            status.get('status') == 'UNPLAYABLE'
+            and status.get('reason') in CLIENT_UNAVAILABLE_REASONS
+        ):
+            raise exceptions.VideoUnavailable(video_id=self.video_id)
         else:
             self.bypass_age_gate()
             return self.vid_info['streamingData']
@@ -175,21 +212,29 @@ class YouTube:
 
         stream_manifest = extract.apply_descrambler(self.streaming_data)
 
-        # If the cached js doesn't work, try fetching a new js file
-        # https://github.com/pytube/pytube/issues/1054
-        try:
-            extract.apply_signature(stream_manifest, self.vid_info, self.js)
-        except exceptions.ExtractError:
-            # To force an update to the js file, we clear the cache and retry
-            self._js = None
-            self._js_url = None
-            pytube.__js__ = None
-            pytube.__js_url__ = None
-            extract.apply_signature(stream_manifest, self.vid_info, self.js)
+        # Clients such as VISION_OS return stream urls that work as
+        # they are, so base.js is only fetched for clients that need it.
+        if self._requires_js_player:
+            # If the cached js doesn't work, try fetching a new js file
+            # https://github.com/pytube/pytube/issues/1054
+            try:
+                extract.apply_signature(stream_manifest, self.vid_info, self.js)
+            except exceptions.ExtractError:
+                # To force an update to the js file, we clear the cache and retry
+                self._js = None
+                self._js_url = None
+                pytube.__js__ = None
+                pytube.__js_url__ = None
+                extract.apply_signature(stream_manifest, self.vid_info, self.js)
 
         # build instances of :class:`Stream <Stream>`
         # Initialize stream objects
         for stream in stream_manifest:
+            if 'url' not in stream:
+                # Formats served only through server ABR have no url to
+                # download from.
+                logger.debug('skipping itag %s with no url', stream.get('itag'))
+                continue
             video = Stream(
                 stream=stream,
                 monostate=self.stream_monostate,
@@ -205,15 +250,15 @@ class YouTube:
         """Check whether the video is available.
 
         Raises different exceptions based on why the video is unavailable,
-        otherwise does nothing.
+        otherwise does nothing. Reads the playability status of the
+        player response, so the watch page isn't needed.
         """
-        status, messages = extract.playability_status(self.watch_html)
+        status, messages = extract.playability_status(self.vid_info)
 
         for reason in messages:
             if status == 'UNPLAYABLE':
-                if reason == (
-                    'Join this channel to get access to members-only content '
-                    'like this video, and other exclusive perks.'
+                if reason and reason.startswith(
+                    'Join this channel to get access to members-only content'
                 ):
                     raise exceptions.MembersOnly(video_id=self.video_id)
                 elif reason == 'This live stream recording is not available.':
@@ -221,16 +266,68 @@ class YouTube:
                 else:
                     raise exceptions.VideoUnavailable(video_id=self.video_id)
             elif status == 'LOGIN_REQUIRED':
-                if reason == (
-                    'This is a private video. '
-                    'Please sign in to verify that you may see it.'
-                ):
+                if reason in _PRIVATE_REASONS:
                     raise exceptions.VideoPrivate(video_id=self.video_id)
+                elif reason in _AGE_RESTRICTED_REASONS and not self.use_oauth:
+                    raise exceptions.AgeRestrictedError(video_id=self.video_id)
             elif status == 'ERROR':
-                if reason == 'Video unavailable':
+                if reason in ('Video unavailable', 'This video is unavailable'):
                     raise exceptions.VideoUnavailable(video_id=self.video_id)
+                elif reason in _PRIVATE_REASONS:
+                    raise exceptions.VideoPrivate(video_id=self.video_id)
             elif status == 'LIVE_STREAM':
                 raise exceptions.LiveStreamError(video_id=self.video_id)
+
+    @property
+    def _requires_js_player(self) -> bool:
+        """Whether the streams in vid_info need deciphering with base.js.
+
+        vid_info set from elsewhere (no known client) is deciphered as before.
+        """
+        if self._vid_info_client is None:
+            return True
+        return InnerTube(client=self._vid_info_client).require_js_player
+
+    @property
+    def visitor_data(self) -> Optional[str]:
+        """The visitorData YouTube expects with player requests.
+
+        Taken from a WEB client player response, or else from the watch
+        page. Returns None if neither has one, and the request is then sent
+        without it.
+
+        :rtype: str
+        """
+        if self._visitor_data:
+            return self._visitor_data
+
+        try:
+            response = InnerTube(client='WEB').player(self.video_id)
+            self._visitor_data = extract.visitor_data(response['responseContext'])
+        except Exception as e:  # noqa: B902 -- best effort, request still sent
+            logger.debug('No visitorData from the WEB client: %s', e)
+            self._visitor_data = None
+        if self._visitor_data:
+            return self._visitor_data
+
+        try:
+            self._visitor_data = extract.visitor_data(
+                self.initial_data['responseContext']
+            )
+        except Exception as e:  # noqa: B902 -- the watch page can be blocked
+            logger.debug('No visitorData in the watch page: %s', e)
+            self._visitor_data = None
+        return self._visitor_data
+
+    def _player_response(self, client: str) -> Dict:
+        """Call the innertube player endpoint with the given client."""
+        innertube = InnerTube(
+            client=client,
+            use_oauth=self.use_oauth,
+            allow_cache=self.allow_oauth_cache
+        )
+        innertube.insert_visitor_data(self.visitor_data)
+        return innertube.player(self.video_id)
 
     @property
     def vid_info(self):
@@ -241,10 +338,28 @@ class YouTube:
         if self._vid_info:
             return self._vid_info
 
-        innertube = InnerTube(use_oauth=self.use_oauth, allow_cache=self.allow_oauth_cache)
+        client = self.client
+        innertube_response = self._player_response(client)
 
-        innertube_response = innertube.player(self.video_id)
+        # Some clients can't play some videos; YouTube then says so in
+        # playabilityStatus, and the next client is tried.
+        for fallback in self.fallback_clients:
+            status = innertube_response.get('playabilityStatus', {})
+            if (
+                status.get('status') == 'UNPLAYABLE'
+                and status.get('reason') in CLIENT_UNAVAILABLE_REASONS
+            ):
+                logger.warning(
+                    '%s client returned "%s", trying %s',
+                    client, status.get('reason'), fallback
+                )
+                client = fallback
+                innertube_response = self._player_response(client)
+            else:
+                break
+
         self._vid_info = innertube_response
+        self._vid_info_client = client
         return self._vid_info
 
     def bypass_age_gate(self):
@@ -264,6 +379,7 @@ class YouTube:
             raise exceptions.AgeRestrictedError(self.video_id)
 
         self._vid_info = innertube_response
+        self._vid_info_client = 'ANDROID_EMBED'
 
     @property
     def caption_tracks(self) -> List[pytube.Caption]:
@@ -478,6 +594,6 @@ class YouTube:
             The video id of the YouTube video.
 
         :rtype: :class:`YouTube <YouTube>`
-        
+
         """
         return YouTube(f"https://www.youtube.com/watch?v={video_id}")

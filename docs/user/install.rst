@@ -9,6 +9,13 @@ To install pytube, run the following command in your terminal::
 
     $ pip install pytube
 
+To download videos that YouTube serves as separate video and audio streams
+(most of them, at most resolutions), pytube merges the two with
+`FFmpeg <https://ffmpeg.org>`_. Install it with your system's package manager
+(for example ``apt install ffmpeg`` or ``brew install ffmpeg``) and make sure
+``ffmpeg`` is on your ``PATH``. Audio-only and single-stream downloads don't
+need it.
+
 Get the Source Code
 -------------------
 

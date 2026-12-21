@@ -45,12 +45,18 @@ def main():
             try:
                 _perform_args_on_youtube(youtube_video, args)
             except exceptions.PytubeError as e:
+                # Merge errors included: one video failing to merge doesn't
+                # stop the rest of the playlist.
                 print(f"There was an error with video: {youtube_video}")
                 print(e)
     else:
         print("Loading video...")
         youtube = YouTube(args.url)
-        _perform_args_on_youtube(youtube, args)
+        try:
+            _perform_args_on_youtube(youtube, args)
+        except _MERGE_ERRORS as err:
+            _print_merge_error(err)
+            sys.exit(1)
 
 
 _ACTION_ARGS = (
@@ -471,10 +477,26 @@ def download_by_resolution(
         sys.exit()
 
 
+def _print_merge_error(err: exceptions.PytubeError) -> None:
+    """Explain a failed merge of separate video and audio streams."""
+    print(f"\n{err}")
+    print(
+        "You can still download the parts: list them with --list and pick "
+        "one with --itag, or use -a for audio only."
+    )
+
+
+_MERGE_ERRORS = (exceptions.FFmpegNotFound, exceptions.FFmpegError)
+
+
 def download_highest_resolution_progressive(
     youtube: YouTube, resolution: str, target: Optional[str] = None
 ) -> None:
-    """Start downloading the highest resolution progressive stream.
+    """Start downloading the highest resolution stream with video and audio.
+
+    That is the highest resolution progressive stream if there is one, and
+    otherwise the highest resolution video and audio streams, merged with
+    ffmpeg.
 
     :param YouTube youtube:
         A valid YouTube object.
@@ -488,11 +510,15 @@ def download_highest_resolution_progressive(
         stream = youtube.streams.get_highest_resolution()
     except exceptions.VideoUnavailable as err:
         print(f"No video streams available: {err}")
-    else:
-        try:
-            _download(stream, target=target)
-        except KeyboardInterrupt:
-            sys.exit()
+        return
+    if stream is None:
+        print("Could not find a video stream. Try one of these:")
+        display_streams(youtube)
+        return
+    try:
+        _download(stream, target=target)
+    except KeyboardInterrupt:
+        sys.exit()
 
 
 def display_streams(youtube: YouTube) -> None:

@@ -143,3 +143,40 @@ class VideoRegionBlocked(VideoUnavailable):
     @property
     def error_string(self):
         return f'{self.video_id} is not available in your region'
+
+
+class FFmpegNotFound(PytubeError):
+    """A merged download needs ffmpeg, and it isn't installed."""
+
+    def __init__(self, itag: int = None):
+        """
+        :param int itag:
+            The itag of the video stream that was to be merged.
+        """
+        self.itag = itag
+        super().__init__(
+            'This video has no stream with both video and audio, so pytube '
+            'downloads the video and audio separately and merges them with '
+            'ffmpeg, which was not found. Install ffmpeg (https://ffmpeg.org) '
+            'and make sure it is on your PATH, or download the parts yourself '
+            'with yt.streams.filter(only_video=True) and '
+            'yt.streams.get_audio_only().'
+        )
+
+
+class FFmpegError(PytubeError):
+    """ffmpeg failed to merge the video and audio streams."""
+
+    def __init__(self, returncode: int, stderr: str = ''):
+        """
+        :param int returncode:
+            ffmpeg's exit status.
+        :param str stderr:
+            What ffmpeg wrote to stderr.
+        """
+        self.returncode = returncode
+        self.stderr = stderr
+        message = f'ffmpeg exited with status {returncode} while merging'
+        if stderr:
+            message += f': {stderr[-500:]}'
+        super().__init__(message)

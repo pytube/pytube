@@ -5,7 +5,9 @@ Command-line interface (CLI)
 
 Pytube also ships with a tiny CLI for interacting with videos and playlists.
 
-To download the highest resolution progressive stream:
+To download the highest resolution stream with both video and audio (when
+YouTube only offers them as separate streams, they're downloaded and merged
+with `ffmpeg <https://ffmpeg.org>`_, which needs to be installed):
 
 .. code:: bash
 
