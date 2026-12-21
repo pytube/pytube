@@ -42,7 +42,9 @@ class Search:
         if self._completion_suggestions:
             return self._completion_suggestions
         if self.results:
-            self._completion_suggestions = self._initial_results['refinements']
+            # YouTube only sends refinements for some queries.
+            self._completion_suggestions = self._initial_results.get(
+                'refinements', [])
         return self._completion_suggestions
 
     @property
@@ -152,6 +154,28 @@ class Search:
 
                 # Seems to be the renderer used for the image shown on a no results page
                 if 'backgroundPromoRenderer' in video_details:
+                    continue
+
+                # "Showing results for <corrected query>" banner on misspelled queries
+                if 'showingResultsForRenderer' in video_details:
+                    continue
+
+                # Movies to buy or rent
+                if 'movieRenderer' in video_details:
+                    continue
+
+                # Shorts shelf in the current layout
+                if 'gridShelfViewModel' in video_details:
+                    continue
+
+                # Current layout for playlists, mixes and courses. A video in
+                #  this layout carries only its id, so build it from that.
+                if 'lockupViewModel' in video_details:
+                    lockup = video_details['lockupViewModel']
+                    if lockup.get('contentType') == 'LOCKUP_CONTENT_TYPE_VIDEO':
+                        videos.append(YouTube(
+                            f"https://www.youtube.com/watch?v={lockup['contentId']}"
+                        ))
                     continue
 
                 if 'videoRenderer' not in video_details:
