@@ -20,7 +20,6 @@ reviews:
       # below and CodeRabbit's default blocks still win over this include.
       - "**"
       - "!tests/mocks/**"
-      - "!Pipfile.lock"
       - "!images/**"
       - "!docs/_build/**"
       - "!dist/**"

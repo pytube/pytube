@@ -136,8 +136,12 @@ test/**/*.xml
 *.sublime-project
 
 # Common virtual environments
+.venv/
 venv/
 env/
+
+# Sphinx build output
+docs/_build/
 
 # Token cache location
 __cache__/

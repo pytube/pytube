@@ -31,7 +31,7 @@ jobs:
           allow-prereleases: ${{ matrix.experimental || false }}
 
       - name: Install test dependencies
-        run: python -m pip install --upgrade pip pytest pytest-mock coverage flake8
+        run: python -m pip install --upgrade pip -e ".[test]"
 
       - name: Run pytest with coverage
         run: python -m coverage run -m pytest

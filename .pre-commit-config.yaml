@@ -1,54 +1,36 @@
 repos:
-  - repo: 'https://github.com/pre-commit/pre-commit-hooks'
-    rev: v3.1.0
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
     hooks:
       - id: pretty-format-json
-        name: 'Pretty format JSON'
+        name: Pretty format JSON
         args:
-          - '--no-sort-keys'
-          - '--autofix'
-          - '--indent=2'
+          - --no-sort-keys
+          - --autofix
+          - --indent=2
       - id: trailing-whitespace
-        name: 'Fix trailing whitespace'
-        exclude: setup.cfg
+        name: Fix trailing whitespace
       - id: end-of-file-fixer
-        name: 'Fix missing EOF'
-        exclude: setup.cfg
+        name: Fix missing EOF newline
       - id: check-executables-have-shebangs
-        name: 'Check exeutables for shebangs'
+        name: Check executables for shebangs
       - id: check-merge-conflict
-        name: 'Check for merge conflict fragments'
+        name: Check for merge conflict markers
       - id: check-case-conflict
-        name: 'Check for filesystem character case conflicts'
+        name: Check for filename case conflicts
       - id: detect-private-key
-        name: 'Check for cleartext private keys stored'
+        name: Detect private keys
       - id: check-json
-        name: 'Validate JSON'
+        name: Validate JSON
+      - id: check-yaml
+        name: Validate YAML
+      - id: check-toml
+        name: Validate TOML
       - id: check-ast
-        name: 'Check Python abstract syntax tree'
-  - repo: 'https://github.com/asottile/reorder_python_imports'
-    rev: v1.8.0
+        name: Check Python AST
+  - repo: https://github.com/PyCQA/flake8
+    rev: 7.5.0
     hooks:
-      - id: reorder-python-imports
-        name: 'Reorder Python imports'
-  - repo: 'https://github.com/pre-commit/mirrors-autopep8'
-    rev: ''
-    hooks:
-      - id: autopep8
-        name: 'Pretty format Python'
-    args:
-      - '--in-place'
-      - '--aggressive'
-      - '--aggressive'
-      - '--experimental'
-      - '--remove-all-unused-imports'
-      - '--ignore-init-module-imports'
-      - '--remove-unused-variable'
-  - repo: https://github.com/psf/black
-    rev: stable
-    hooks:
-    - id: black
-      name: 'Ruthlessly format Python'
-      language_version: python3.7
-      args:
-        - '--line-length=79'
+      - id: flake8
+        name: Lint with flake8
+        args: [pytube, tests]

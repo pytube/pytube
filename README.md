@@ -35,7 +35,7 @@ Furthermore, *pytube* includes a command-line utility, allowing you to download 
 - Support for both progressive & DASH streams, merging DASH video and audio with ffmpeg when it's installed
 - Support for downloading the complete playlist
 - Easily register ``on_download_progress`` & ``on_download_complete`` callbacks
-- Command-line interfaced included
+- Command-line interface included
 - Caption track support
 - Outputs caption tracks to .srt format (SubRip Subtitle)
 - Ability to capture thumbnail URL
@@ -48,7 +48,7 @@ This guide covers the most basic usage of the library. For more detailed informa
 
 ### Installation
 
-Pytube requires an installation of Python 3.6 or greater, as well as pip. (Pip is typically bundled with Python [installations](https://python.org/downloads).)
+Pytube requires an installation of Python 3.11 or greater, as well as pip. (Pip is typically bundled with Python [installations](https://python.org/downloads).)
 
 To install from PyPI with pip:
 
