@@ -112,6 +112,10 @@ class Playlist(Sequence):
             return ''.join(run.get('text', '') for run in text.get('runs', []))
         return None
 
+    def _has_metadata_only(self) -> bool:
+        """True when the page has no sidebar and shows no error alert."""
+        return 'sidebar' not in self.initial_data and self._page_error() is None
+
     def _metadata(self) -> dict:
         """Playlist metadata from the page, used when it has no sidebar."""
         return self.initial_data.get('metadata', {}).get(
@@ -243,6 +247,13 @@ class Playlist(Sequence):
             continuation = _continuation_token(videos[-1])
             if continuation:
                 videos = videos[:-1]
+            elif _is_continuation_marker(videos[-1]):
+                # YouTube says there are more videos, but in a shape this
+                #  version can't read: say so rather than stop silently.
+                logger.warning(
+                    'Playlist has more videos, but the continuation token '
+                    'could not be read; the video list is incomplete.'
+                )
 
         # remove duplicates
         return (
@@ -345,14 +356,14 @@ class Playlist(Sequence):
         :return: playlist title (name)
         :rtype: Optional[str]
         """
-        if 'sidebar' not in self.initial_data and self._metadata().get('title'):
+        if self._has_metadata_only() and self._metadata().get('title'):
             return self._metadata()['title']
         return self.sidebar_info[0]['playlistSidebarPrimaryInfoRenderer'][
             'title']['runs'][0]['text']
 
     @property
     def description(self) -> str:
-        if 'sidebar' not in self.initial_data and 'title' in self._metadata():
+        if self._has_metadata_only() and 'title' in self._metadata():
             return self._metadata().get('description', '')
         description = self.sidebar_info[0]['playlistSidebarPrimaryInfoRenderer'][
             'description']
@@ -459,6 +470,13 @@ def _video_id(item: dict) -> Optional[str]:
     if lockup and lockup.get("contentType") == "LOCKUP_CONTENT_TYPE_VIDEO":
         return lockup.get("contentId")
     return None
+
+
+def _is_continuation_marker(item: dict) -> bool:
+    return (
+        "continuationItemRenderer" in item
+        or "continuationItemViewModel" in item
+    )
 
 
 def _continuation_token(item: dict) -> Optional[str]:

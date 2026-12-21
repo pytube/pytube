@@ -403,3 +403,30 @@ def test_title_and_description_without_sidebar(request_get):
     playlist = Playlist("https://www.youtube.com/playlist?list=PLabc")
     assert playlist.title == "My list"
     assert playlist.description == "About it"
+
+
+@mock.patch("pytube.request.get")
+def test_error_alert_takes_precedence_over_metadata(request_get):
+    request_get.return_value = _lockup_page_html(
+        [],
+        alerts=[{"alertRenderer": {
+            "type": "ERROR", "text": {"simpleText": "This playlist is private."}}}],
+        metadata={"playlistMetadataRenderer": {"title": "Old title"}},
+    )
+    playlist = Playlist("https://www.youtube.com/playlist?list=PLprivate")
+    with pytest.raises(PlaylistUnavailable, match="private"):
+        playlist.title
+    with pytest.raises(PlaylistUnavailable):
+        playlist.description
+
+
+def test_unreadable_continuation_is_logged(caplog):
+    page = json.dumps({"onResponseReceivedActions": [{
+        "appendContinuationItemsAction": {"continuationItems": [
+            _lockup("aaaaaaaaaaa"),
+            {"continuationItemViewModel": {"somethingNew": {}}},
+        ]}}]})
+    videos, continuation = Playlist._extract_videos(page)
+    assert videos == ["/watch?v=aaaaaaaaaaa"]
+    assert continuation is None
+    assert "continuation token could not be read" in caplog.text
