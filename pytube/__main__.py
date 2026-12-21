@@ -485,18 +485,21 @@ class YouTube:
             return description
         # Some player clients leave shortDescription out; the watch page's
         # own player response still carries it.
-        # This is only a fallback, so a watch page that can't be fetched or
-        # parsed means "no description" rather than an error.
+        # This is only a fallback, so a watch page that can't be fetched,
+        # decoded or parsed means "no description" rather than an error.
         try:
             player_response = extract.initial_player_response(self.watch_html)
         except (exceptions.RegexMatchError, exceptions.HTMLParseError,
-                IndexError, OSError, http.client.HTTPException):
+                IndexError, ValueError, OSError, http.client.HTTPException):
             return None
-        details = player_response.get("videoDetails", {})
-        if "shortDescription" in details:
+        details = _as_dict(_as_dict(player_response).get("videoDetails"))
+        if isinstance(details.get("shortDescription"), str):
             return details["shortDescription"]
-        return player_response.get("microformat", {}).get(
-            "playerMicroformatRenderer", {}).get("description", {}).get("simpleText")
+        microformat = _as_dict(_as_dict(player_response).get("microformat"))
+        description = _as_dict(_as_dict(
+            microformat.get("playerMicroformatRenderer")).get("description"))
+        text = description.get("simpleText")
+        return text if isinstance(text, str) else None
 
     @property
     def rating(self) -> float:
@@ -614,3 +617,7 @@ class YouTube:
 
         """
         return YouTube(f"https://www.youtube.com/watch?v={video_id}")
+
+
+def _as_dict(value) -> dict:
+    return value if isinstance(value, dict) else {}
