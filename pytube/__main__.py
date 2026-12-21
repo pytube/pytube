@@ -95,6 +95,8 @@ class YouTube:
 
         self._initial_data = None
         self._metadata: Optional[YouTubeMetadata] = None
+        self._chapters: Optional[List] = None
+        self._key_moments: Optional[List] = None
 
         # video_id part of /watch?v=<video_id>
         self.video_id = extract.video_id(url)
@@ -592,6 +594,28 @@ class YouTube:
         else:
             self._metadata = extract.metadata(self.initial_data)
             return self._metadata
+
+    @property
+    def chapters(self) -> List:
+        """Get the chapters for the video.
+
+        :rtype: List[pytube.chapters.Chapter]
+        """
+        if self._chapters is None:
+            self._chapters = extract.chapters(self.initial_data, self.length)
+        return self._chapters
+
+    @property
+    def key_moments(self) -> List:
+        """Get the key moments for the video.
+
+        :rtype: List[pytube.chapters.KeyMoment]
+        """
+        if self._key_moments is None:
+            self._key_moments = extract.key_moments(
+                self.initial_data, self.length
+            )
+        return self._key_moments
 
     def register_on_progress_callback(self, func: Callable[[Any, bytes, int], None]):
         """Register a download progress callback function post initialization.

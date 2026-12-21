@@ -7,6 +7,7 @@ from datetime import datetime
 from typing import Any, Dict, List, Optional, Tuple
 from urllib.parse import parse_qs, quote, urlencode, urlparse
 
+from pytube.chapters import Chapter, ChapterThumbnail, KeyMoment
 from pytube.cipher import Cipher
 from pytube.exceptions import HTMLParseError, LiveStreamError, RegexMatchError
 from pytube.helpers import regex_search
@@ -618,3 +619,268 @@ def metadata(initial_data) -> Optional[YouTubeMetadata]:
     metadata_rows = [x["metadataRowRenderer"] for x in metadata_rows]
 
     return YouTubeMetadata(metadata_rows)
+
+
+def _extract_simple_text(node: Any) -> str:
+    """Extract text from a YouTube simpleText or runs object."""
+    if not isinstance(node, dict):
+        return ""
+    if "simpleText" in node and isinstance(node["simpleText"], str):
+        return node["simpleText"]
+    runs = node.get("runs")
+    if isinstance(runs, list):
+        return "".join(
+            r.get("text", "") for r in runs if isinstance(r, dict)
+        )
+    return ""
+
+
+def _parse_thumbnails(node: Any) -> List[ChapterThumbnail]:
+    """Parse a YouTube thumbnail object into ChapterThumbnail instances."""
+    if not isinstance(node, dict):
+        return []
+    thumbs = node.get("thumbnails")
+    if not isinstance(thumbs, list):
+        return []
+    result: List[ChapterThumbnail] = []
+    for thumb in thumbs:
+        if not isinstance(thumb, dict) or "url" not in thumb:
+            continue
+        result.append(
+            ChapterThumbnail(
+                width=int(thumb.get("width", 0)),
+                height=int(thumb.get("height", 0)),
+                url=thumb["url"],
+            )
+        )
+    return result
+
+
+def _markers_map(initial_data: Dict) -> List[Dict]:
+    """Return multiMarkersPlayerBarRenderer.markersMap from initial_data."""
+    try:
+        markers = (
+            initial_data["playerOverlays"]["playerOverlayRenderer"]
+            ["decoratedPlayerBarRenderer"]["decoratedPlayerBarRenderer"]
+            ["playerBar"]["multiMarkersPlayerBarRenderer"]["markersMap"]
+        )
+        return markers if isinstance(markers, list) else []
+    except (KeyError, TypeError):
+        return []
+
+
+def _parse_timestamp_label(label: str) -> int:
+    """Parse a clock timestamp like '1:07' or '1:02:03' into seconds."""
+    parts = [p for p in label.strip().split(":") if p.isdigit()]
+    if not parts:
+        return 0
+    total = 0
+    for part in parts:
+        total = total * 60 + int(part)
+    return total
+
+
+def _fill_durations(starts: List[int], length_seconds: int = 0) -> List[int]:
+    """Compute chapter/key-moment durations from sorted start times."""
+    durations: List[int] = []
+    for i, start in enumerate(starts):
+        if i + 1 < len(starts):
+            durations.append(max(0, starts[i + 1] - start))
+        elif length_seconds:
+            durations.append(max(0, length_seconds - start))
+        else:
+            durations.append(0)
+    return durations
+
+
+def chapters(initial_data: Dict, length_seconds: int = 0) -> List[Chapter]:
+    """Extract video chapters from ``ytInitialData``.
+
+    Reads ``multiMarkersPlayerBarRenderer.markersMap`` first (preferring
+    ``DESCRIPTION_CHAPTERS`` then ``AUTO_CHAPTERS``), and falls back to
+    ``engagementPanels`` ``macroMarkersListRenderer`` if needed.
+
+    :param dict initial_data:
+        The parsed ``ytInitialData`` from a watch page.
+    :param int length_seconds:
+        Optional total video length in seconds, used for the last chapter's
+        duration.
+    :rtype: List[Chapter]
+    """
+    if not isinstance(initial_data, dict):
+        return []
+
+    raw_chapters: List[Dict] = []
+    fallback_chapters: List[Dict] = []
+    for entry in _markers_map(initial_data):
+        if not isinstance(entry, dict):
+            continue
+        value = entry.get("value")
+        if not isinstance(value, dict):
+            continue
+        items = value.get("chapters")
+        if not isinstance(items, list) or not items:
+            continue
+        if entry.get("key") == "DESCRIPTION_CHAPTERS":
+            raw_chapters = items
+            break
+        if not fallback_chapters:
+            fallback_chapters = items
+
+    if not raw_chapters:
+        raw_chapters = fallback_chapters
+
+    parsed: List[Tuple[str, int, List[ChapterThumbnail]]] = []
+    for item in raw_chapters:
+        renderer = item.get("chapterRenderer") if isinstance(item, dict) else None
+        if not isinstance(renderer, dict):
+            continue
+        if "timeRangeStartMillis" not in renderer:
+            continue
+        title = _extract_simple_text(renderer.get("title"))
+        start_seconds = int(renderer["timeRangeStartMillis"]) // 1000
+        thumbnails = _parse_thumbnails(renderer.get("thumbnail"))
+        parsed.append((title, start_seconds, thumbnails))
+
+    if not parsed:
+        panels = initial_data.get("engagementPanels")
+        if isinstance(panels, list):
+            for panel in panels:
+                pr = (
+                    panel.get("engagementPanelSectionListRenderer", {})
+                    if isinstance(panel, dict)
+                    else {}
+                )
+                pid = pr.get("panelIdentifier") or pr.get("targetId") or ""
+                if "chapters" not in pid:
+                    continue
+                items = (
+                    pr.get("content", {})
+                    .get("macroMarkersListRenderer", {})
+                    .get("contents", [])
+                )
+                if not isinstance(items, list):
+                    continue
+                for item in items:
+                    renderer = (
+                        item.get("macroMarkersListItemRenderer")
+                        if isinstance(item, dict)
+                        else None
+                    )
+                    if not isinstance(renderer, dict):
+                        continue
+                    title = _extract_simple_text(renderer.get("title"))
+                    time_label = _extract_simple_text(
+                        renderer.get("timeDescription")
+                    )
+                    start_seconds = _parse_timestamp_label(time_label)
+                    thumbnails = _parse_thumbnails(renderer.get("thumbnail"))
+                    parsed.append((title, start_seconds, thumbnails))
+                if parsed:
+                    break
+
+    if not parsed:
+        return []
+
+    durations = _fill_durations([p[1] for p in parsed], length_seconds)
+    return [
+        Chapter(
+            title=title,
+            start_seconds=start,
+            duration=duration,
+            thumbnails=thumbnails,
+        )
+        for (title, start, thumbnails), duration in zip(parsed, durations)
+    ]
+
+
+def key_moments(initial_data: Dict, length_seconds: int = 0) -> List[KeyMoment]:
+    """Extract video key moments from ``ytInitialData``.
+
+    :param dict initial_data:
+        The parsed ``ytInitialData`` from a watch page.
+    :param int length_seconds:
+        Optional total video length in seconds, used when a marker omits
+        ``durationMillis``.
+    :rtype: List[KeyMoment]
+    """
+    if not isinstance(initial_data, dict):
+        return []
+
+    raw_items: List[Dict] = []
+    for entry in _markers_map(initial_data):
+        if not isinstance(entry, dict):
+            continue
+        key = entry.get("key")
+        if key not in ("HEATSEEKER", "KEY_MOMENTS"):
+            continue
+        value = entry.get("value")
+        if not isinstance(value, dict):
+            continue
+        markers = value.get("markers")
+        if isinstance(markers, list) and markers:
+            raw_items = markers
+            break
+
+    if not raw_items:
+        panels = initial_data.get("engagementPanels")
+        if isinstance(panels, list):
+            for panel in panels:
+                pr = (
+                    panel.get("engagementPanelSectionListRenderer", {})
+                    if isinstance(panel, dict)
+                    else {}
+                )
+                pid = pr.get("panelIdentifier") or pr.get("targetId") or ""
+                if "key-moments" not in pid and "key_moments" not in pid:
+                    continue
+                contents = (
+                    pr.get("content", {})
+                    .get("macroMarkersListRenderer", {})
+                    .get("contents", [])
+                )
+                if isinstance(contents, list) and contents:
+                    raw_items = contents
+                    break
+
+    parsed: List[Tuple[str, int, Optional[int], List[ChapterThumbnail]]] = []
+    for item in raw_items:
+        if not isinstance(item, dict):
+            continue
+        renderer = item.get("macroMarkersListItemRenderer") or item
+        if not isinstance(renderer, dict):
+            continue
+        title = _extract_simple_text(renderer.get("title"))
+        if "startMillis" in renderer:
+            start_seconds = int(renderer["startMillis"]) // 1000
+        elif "timeRangeStartMillis" in renderer:
+            start_seconds = int(renderer["timeRangeStartMillis"]) // 1000
+        elif "timeDescription" in renderer:
+            start_seconds = _parse_timestamp_label(
+                _extract_simple_text(renderer.get("timeDescription"))
+            )
+        else:
+            continue
+        duration: Optional[int] = None
+        if "durationMillis" in renderer:
+            duration = max(0, int(renderer["durationMillis"]) // 1000)
+        thumbnails = _parse_thumbnails(
+            renderer.get("thumbnailDetails") or renderer.get("thumbnail")
+        )
+        parsed.append((title, start_seconds, duration, thumbnails))
+
+    if not parsed:
+        return []
+
+    fallback_durations = _fill_durations([p[1] for p in parsed], length_seconds)
+    return [
+        KeyMoment(
+            title=title,
+            start_seconds=start,
+            duration=duration if duration is not None else fallback,
+            thumbnails=thumbnails,
+        )
+        for (title, start, duration, thumbnails), fallback in zip(
+            parsed, fallback_durations
+        )
+    ]
