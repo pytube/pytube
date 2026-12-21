@@ -2,6 +2,7 @@
 from unittest import mock
 
 from pytube import Chapter, ChapterThumbnail, KeyMoment, YouTube, extract
+from pytube.exceptions import RegexMatchError
 
 
 def _markers_initial_data(markers_map):
@@ -208,3 +209,28 @@ def test_youtube_chapters_and_key_moments_cached():
         km_second = yt.key_moments
         assert km_first is km_second
         assert km_first == []
+
+
+def test_youtube_chapters_falls_back_to_innertube_next():
+    yt = YouTube("https://www.youtube.com/watch?v=dQw4w9WgXcQ")
+    next_data = _markers_initial_data([
+        {
+            "key": "DESCRIPTION_CHAPTERS",
+            "value": {"chapters": [_chapter_item("From next", 0)]},
+        }
+    ])
+    with mock.patch.object(
+        YouTube,
+        "initial_data",
+        new_callable=mock.PropertyMock,
+        side_effect=RegexMatchError("initial_data", "pattern"),
+    ), mock.patch(
+        "pytube.innertube.InnerTube.next", return_value=next_data
+    ) as mock_next, mock.patch.object(
+        YouTube, "length", new_callable=mock.PropertyMock, return_value=90
+    ):
+        chapters = yt.chapters
+        assert len(chapters) == 1
+        assert chapters[0].title == "From next"
+        assert chapters[0].duration == 90
+        mock_next.assert_called_once_with("dQw4w9WgXcQ")
