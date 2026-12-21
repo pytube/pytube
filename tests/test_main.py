@@ -1,5 +1,6 @@
 import json
 from unittest import mock
+from urllib.error import URLError
 
 import pytest
 
@@ -125,3 +126,15 @@ def test_description_falls_back_to_watch_page(
         assert youtube.description == expected
         if watch_html is None:
             request_get.assert_not_called()
+
+
+@pytest.mark.parametrize(
+    "error",
+    [URLError("down"), ConnectionResetError(), IndexError()],
+)
+@mock.patch.object(YouTube, "visitor_data", new_callable=mock.PropertyMock)
+def test_description_fallback_errors_mean_no_description(visitor_data, error):
+    youtube = YouTube("https://www.youtube.com/watch?v=9bZkp7q19f0")
+    youtube._vid_info = {"videoDetails": {"title": "t"}}
+    with mock.patch("pytube.request.get", side_effect=error):
+        assert youtube.description is None
