@@ -479,7 +479,20 @@ class YouTube:
 
         :rtype: str
         """
-        return self.vid_info.get("videoDetails", {}).get("shortDescription")
+        description = self.vid_info.get("videoDetails", {}).get("shortDescription")
+        if description is not None:
+            return description
+        # Some player clients leave shortDescription out; the watch page's
+        # own player response still carries it.
+        try:
+            player_response = extract.initial_player_response(self.watch_html)
+        except (exceptions.RegexMatchError, exceptions.HTMLParseError):
+            return None
+        details = player_response.get("videoDetails", {})
+        if "shortDescription" in details:
+            return details["shortDescription"]
+        return player_response.get("microformat", {}).get(
+            "playerMicroformatRenderer", {}).get("description", {}).get("simpleText")
 
     @property
     def rating(self) -> float:
