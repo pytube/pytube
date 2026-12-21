@@ -9,6 +9,7 @@ import copy
 import json
 import os
 import pathlib
+import tempfile
 import time
 from urllib import parse
 
@@ -433,20 +434,30 @@ class InnerTube:
             raise PermissionError(
                 f'Refusing to write to symlinked OAuth token file: {self.token_file}'
             )
-        flags = os.O_WRONLY | os.O_CREAT | os.O_TRUNC | getattr(os, 'O_NOFOLLOW', 0)
-        fd = os.open(self.token_file, flags, 0o600)
+        fd, tmp_path = tempfile.mkstemp(
+            prefix='.tokens-',
+            suffix='.tmp',
+            dir=self.cache_dir,
+        )
         try:
             if hasattr(os, 'fchmod'):
                 os.fchmod(fd, 0o600)
             with os.fdopen(fd, 'w') as f:
                 fd = None
                 json.dump(data, f)
-        finally:
+            os.replace(tmp_path, self.token_file)
+        except BaseException:
             if fd is not None:
                 try:
                     os.close(fd)
                 except OSError:
                     pass
+            try:
+                if os.path.exists(tmp_path):
+                    os.remove(tmp_path)
+            except OSError:
+                pass
+            raise
 
     def refresh_bearer_token(self, force=False):
         """Refreshes the OAuth token if necessary.
