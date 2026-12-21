@@ -225,3 +225,53 @@ def test_json_captions_requests_json3(request, url, expected):
     )
     assert caption.json_captions == {"wireMagic": "pb3", "events": []}
     request.get.assert_called_once_with(expected)
+
+
+def test_caption_vtt_txt_and_json_formats():
+    import json
+
+    xml = (
+        '<timedtext format="3"><body>'
+        '<p t="1000" d="2500"><s>Hello </s><s>world</s></p>'
+        '<p t="4000" d="1000">Second line</p>'
+        '</body></timedtext>'
+    )
+    cap = Caption({
+        "baseUrl": "https://example.com/cap",
+        "name": {"simpleText": "English"},
+        "vssId": ".en",
+    })
+    vtt = cap.xml_caption_to_vtt(xml)
+    assert vtt.startswith("WEBVTT\n\n")
+    assert "00:00:01.000 --> 00:00:03.500\nHello world" in vtt
+    assert "00:00:04.000 --> 00:00:05.000\nSecond line" in vtt
+
+    txt = cap.xml_caption_to_txt(xml)
+    assert txt == "Hello world\nSecond line"
+
+    cues = json.loads(cap.xml_caption_to_json(xml))
+    assert cues == [
+        {"start": 1.0, "duration": 2.5, "text": "Hello world"},
+        {"start": 4.0, "duration": 1.0, "text": "Second line"},
+    ]
+
+    with patch.object(
+        Caption, "xml_captions", new_callable=mock.PropertyMock, return_value=xml
+    ):
+        assert cap.generate_vtt_captions() == vtt
+        assert cap.generate_txt_captions() == txt
+        assert json.loads(cap.generate_json_captions()) == cues
+
+    assert cap.float_to_vtt_time_format(3.9999) == "00:00:04.000"
+    assert cap.float_to_srt_time_format(3.9999) == "00:00:04,000"
+    assert cap.float_to_srt_time_format(90000.0) == "25:00:00,000"
+
+    escaped_xml = (
+        '<transcript><text start="1" dur="2">'
+        'Use &lt;name&gt; &amp; a --&gt; b &amp;#10;c'
+        '</text></transcript>'
+    )
+    assert cap.xml_caption_to_vtt(escaped_xml) == (
+        "WEBVTT\n\n00:00:01.000 --> 00:00:03.000\nUse &lt;name&gt; &amp; a --&gt; b c"
+    )
+    assert cap.xml_caption_to_txt(escaped_xml) == "Use <name> & a --> b c"
