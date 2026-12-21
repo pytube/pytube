@@ -15,12 +15,13 @@ uv run ruff check pytube tests
 Or with standard `pip`:
 
 ```bash
+python3 -m venv .venv && source .venv/bin/activate
 python3 -m pip install -e ".[dev]"
 python3 -m pytest
 python3 -m ruff check pytube tests
 ```
 
-If you use `direnv`, `.envrc` activates `.venv` automatically.
+If you use [`direnv`](https://direnv.net/) with its shell hook set up, run `direnv allow` once; `.envrc` then creates and activates `.venv` for you.
 
 ### Did you find a bug?
 

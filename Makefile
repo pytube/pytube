@@ -13,6 +13,8 @@ help:
 	@echo "clean       - remove build, test, coverage, and Python artifacts"
 
 dev:
+	# uv-created venvs have no pip.
+	$(PYTHON) -m pip --version >/dev/null 2>&1 || $(PYTHON) -m ensurepip
 	$(PYTHON) -m pip install --upgrade pip
 	$(PYTHON) -m pip install -e ".[dev]"
 
