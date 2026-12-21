@@ -84,7 +84,7 @@ def find_object_from_startpoint(html, start_point):
         '[': ']',
         '"': '"',
         "'": "'",
-        '/': '/' # javascript regex
+        '/': '/'  # javascript regex
     }
 
     while i < len(html):
@@ -101,8 +101,8 @@ def find_object_from_startpoint(html, start_point):
             i += 1
             continue
 
-        # Strings and regex expressions require special context handling because they can contain
-        #  context openers *and* closers
+        # Strings and regex expressions require special context handling
+        #  because they can contain context openers *and* closers
         if curr_context in ['"', "'", '/']:
             # If there's a backslash in a string or regex expression, we skip a character
             if curr_char == '\\':
@@ -112,7 +112,10 @@ def find_object_from_startpoint(html, start_point):
             # Non-string contexts are when we need to look for context openers.
             if curr_char in context_closers.keys():
                 # Slash starts a regular expression depending on context
-                if not (curr_char == '/' and last_char not in ['(', ',', '=', ':', '[', '!', '&', '|', '?', '{', '}', ';']): 
+                regex_preceders = [
+                    '(', ',', '=', ':', '[', '!', '&', '|', '?', '{', '}', ';'
+                ]
+                if not (curr_char == '/' and last_char not in regex_preceders):
                     stack.append(curr_char)
 
         i += 1

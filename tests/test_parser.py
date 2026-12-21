@@ -61,4 +61,5 @@ def test_parse_object_requiring_ast():
 def test_find_object_from_startpoint_ignores_braces_in_single_quotes():
     js = "var f=function(a){var x='}]+';try{return a}catch(e){return x}};"
     start = js.index('{')
-    assert find_object_from_startpoint(js, start) == "{var x='}]+';try{return a}catch(e){return x}}"
+    expected = "{var x='}]+';try{return a}catch(e){return x}}"
+    assert find_object_from_startpoint(js, start) == expected
