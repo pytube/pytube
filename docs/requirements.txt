@@ -1,4 +1,2 @@
-typing_extensions
-sphinx
-sphinx-rtd-theme
-sphinx-intl
+# Single source of truth lives in pyproject.toml under [project.optional-dependencies].docs
+-e .[docs]
