@@ -497,10 +497,10 @@ class YouTube:
         self._title = value
 
     @property
-    def description(self) -> str:
+    def description(self) -> Optional[str]:
         """Get the video description.
 
-        :rtype: str
+        :rtype: Optional[str]
         """
         description = self.vid_info.get("videoDetails", {}).get("shortDescription")
         if description is not None:
@@ -530,10 +530,10 @@ class YouTube:
         return text if isinstance(text, str) else None
 
     @property
-    def rating(self) -> float:
+    def rating(self) -> Optional[float]:
         """Get the video average rating.
 
-        :rtype: float
+        :rtype: Optional[float]
 
         """
         return self.vid_info.get("videoDetails", {}).get("averageRating")

@@ -72,6 +72,7 @@ version = { attr = "pytube.version.__version__" }
 
 [tool.setuptools.package-data]
 "*" = ["LICENSE"]
+pytube = ["py.typed"]
 
 [tool.pytest.ini_options]
 markers = [

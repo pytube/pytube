@@ -6,6 +6,7 @@ on:
     paths:
       - "docs/**"
       - "pytube/**"
+      - "pyproject.toml"
       - ".github/workflows/docs.yml"
   workflow_dispatch:
 
