@@ -19,7 +19,10 @@ def test_streaming(mock_urlopen):
     ]
     mock_response = mock.Mock()
     mock_response.read.side_effect = fake_stream_binary
-    mock_response.info.return_value = {"Content-Range": "bytes 200-1000/24576"}
+    mock_response.info.return_value = {
+        "Content-Length": "24576",
+        "Content-Range": "bytes 200-1000/24576",
+    }
     mock_urlopen.return_value = mock_response
     # When
     response = request.stream("http://fakeassurl.gov/streaming_test")

@@ -2,7 +2,7 @@ import json
 import pytest
 
 from pytube.exceptions import HTMLParseError
-from pytube.parser import parse_for_object
+from pytube.parser import find_object_from_startpoint, parse_for_object
 
 
 def test_invalid_start():
@@ -56,3 +56,9 @@ def test_parse_object_requiring_ast():
     assert result == {
         'foo': 'bar'
     }
+
+
+def test_find_object_from_startpoint_ignores_braces_in_single_quotes():
+    js = "var f=function(a){var x='}]+';try{return a}catch(e){return x}};"
+    start = js.index('{')
+    assert find_object_from_startpoint(js, start) == "{var x='}]+';try{return a}catch(e){return x}}"
