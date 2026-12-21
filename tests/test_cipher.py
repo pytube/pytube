@@ -139,7 +139,7 @@ def test_cipher_handles_dollar_var_and_method_names():
 
 
 @pytest.mark.parametrize(
-    'js, expected',
+    ('js', 'expected'),
     [
         (
             'a.C&&(b=a.get("n"))&&(b=kha(b),a.set("n",b))}};',
