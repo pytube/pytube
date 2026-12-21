@@ -7,7 +7,13 @@ from datetime import datetime
 from typing import Any, Dict, List, Optional, Tuple
 from urllib.parse import parse_qs, quote, urlencode, urlparse
 
-from pytube.chapters import Chapter, ChapterThumbnail, KeyMoment
+from pytube.chapters import (
+    Chapter,
+    ChapterThumbnail,
+    HeatmapMarker,
+    KeyMoment,
+    StoryboardLevel,
+)
 from pytube.cipher import Cipher
 from pytube.exceptions import HTMLParseError, LiveStreamError, RegexMatchError
 from pytube.helpers import regex_search
@@ -884,3 +890,121 @@ def key_moments(initial_data: Dict, length_seconds: int = 0) -> List[KeyMoment]:
             parsed, fallback_durations
         )
     ]
+
+
+def heatmap(initial_data: Dict) -> List[HeatmapMarker]:
+    """Extract YouTube 'Most Replayed' heatmap markers from ``ytInitialData``.
+
+    :param dict initial_data:
+        The parsed ``ytInitialData`` from a watch page or ``/next`` response.
+    :rtype: List[HeatmapMarker]
+    """
+    if not isinstance(initial_data, dict):
+        return []
+    raw_markers: List[Dict] = []
+    for entry in _markers_map(initial_data):
+        if not isinstance(entry, dict):
+            continue
+        value = entry.get("value")
+        if not isinstance(value, dict):
+            continue
+        hm = value.get("heatmap", {})
+        markers = (
+            hm.get("heatmapRenderer", {}).get("heatMarkers")
+            if isinstance(hm, dict)
+            else None
+        )
+        if isinstance(markers, list) and markers:
+            raw_markers = markers
+            break
+    result: List[HeatmapMarker] = []
+    for item in raw_markers:
+        renderer = item.get("heatMarkerRenderer") if isinstance(item, dict) else None
+        if not isinstance(renderer, dict):
+            continue
+        if (
+            "timeRangeStartMillis" not in renderer
+            or "heatMarkerIntensityScoreNormalized" not in renderer
+        ):
+            continue
+        result.append(
+            HeatmapMarker(
+                start_seconds=float(renderer["timeRangeStartMillis"]) / 1000.0,
+                duration_seconds=float(renderer.get("markerDurationMillis", 0)) / 1000.0,
+                value=float(renderer["heatMarkerIntensityScoreNormalized"]),
+            )
+        )
+    return result
+
+
+def thumbnails(vid_info: Dict) -> List[ChapterThumbnail]:
+    """Extract all available video thumbnails from an InnerTube player response.
+
+    :param dict vid_info:
+        The InnerTube ``/player`` response dict.
+    :rtype: List[ChapterThumbnail]
+    """
+    if not isinstance(vid_info, dict):
+        return []
+    node = vid_info.get("videoDetails", {}).get("thumbnail")
+    return _parse_thumbnails(node)
+
+
+def storyboards(vid_info: Dict) -> List[StoryboardLevel]:
+    """Extract scrubbing preview storyboard levels from an InnerTube player response.
+
+    :param dict vid_info:
+        The InnerTube ``/player`` response dict.
+    :rtype: List[StoryboardLevel]
+    """
+    if not isinstance(vid_info, dict):
+        return []
+    spec = (
+        vid_info.get("storyboards", {})
+        .get("playerStoryboardSpecRenderer", {})
+        .get("spec")
+    )
+    if not isinstance(spec, str) or "|" not in spec:
+        return []
+    parts = spec.split("|")
+    base_url = parts[0]
+    levels: List[StoryboardLevel] = []
+    for level_idx, raw_level in enumerate(parts[1:]):
+        fields = raw_level.split("#")
+        if len(fields) < 8:
+            continue
+        try:
+            width = int(fields[0])
+            height = int(fields[1])
+            count = int(fields[2])
+            cols = int(fields[3])
+            rows = int(fields[4])
+            interval_ms = int(fields[5])
+        except ValueError:
+            continue
+        name = fields[6]
+        sigh = fields[7]
+        per_sheet = max(1, cols * rows)
+        num_sheets = (count + per_sheet - 1) // per_sheet
+        sheet_urls: List[str] = []
+        for sheet_idx in range(num_sheets):
+            url = (
+                base_url.replace("$L", str(level_idx))
+                .replace("$N", name)
+                .replace("$M", str(sheet_idx))
+            )
+            sep = "&" if "?" in url else "?"
+            sheet_urls.append(f"{url}{sep}sigh={sigh}")
+        levels.append(
+            StoryboardLevel(
+                level=level_idx,
+                width=width,
+                height=height,
+                count=count,
+                cols=cols,
+                rows=rows,
+                interval_ms=interval_ms,
+                sheet_urls=sheet_urls,
+            )
+        )
+    return levels

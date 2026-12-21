@@ -234,3 +234,84 @@ def test_youtube_chapters_falls_back_to_innertube_next():
         assert chapters[0].title == "From next"
         assert chapters[0].duration == 90
         mock_next.assert_called_once_with("dQw4w9WgXcQ")
+
+
+def test_extract_heatmap_markers():
+    from pytube import HeatmapMarker
+
+    data = _markers_initial_data([
+        {
+            "key": "HEATSEEKER",
+            "value": {
+                "heatmap": {
+                    "heatmapRenderer": {
+                        "heatMarkers": [
+                            {
+                                "heatMarkerRenderer": {
+                                    "timeRangeStartMillis": "0",
+                                    "markerDurationMillis": "2000",
+                                    "heatMarkerIntensityScoreNormalized": 0.42,
+                                }
+                            },
+                            {
+                                "heatMarkerRenderer": {
+                                    "timeRangeStartMillis": "2000",
+                                    "markerDurationMillis": "2000",
+                                    "heatMarkerIntensityScoreNormalized": 1.0,
+                                }
+                            },
+                        ]
+                    }
+                }
+            },
+        }
+    ])
+    markers = extract.heatmap(data)
+    assert markers == [
+        HeatmapMarker(start_seconds=0.0, duration_seconds=2.0, value=0.42),
+        HeatmapMarker(start_seconds=2.0, duration_seconds=2.0, value=1.0),
+    ]
+    assert extract.heatmap({}) == []
+    assert extract.heatmap(None) == []
+
+
+def test_extract_thumbnails_and_storyboards():
+    from pytube import StoryboardLevel
+
+    vid_info = {
+        "videoDetails": {
+            "thumbnail": {
+                "thumbnails": [
+                    {"url": "https://img/mq.jpg", "width": 320, "height": 180},
+                    {"url": "https://img/hd.jpg", "width": 1280, "height": 720},
+                ]
+            }
+        },
+        "storyboards": {
+            "playerStoryboardSpecRenderer": {
+                "spec": (
+                    "https://i.ytimg.com/sb/abc/storyboard3_L$L/$N.jpg?sqp=1"
+                    "|48#27#100#10#10#0#default#rs$AAA"
+                    "|160#90#10#2#2#2000#M$M#rs$BBB"
+                )
+            }
+        },
+    }
+    thumbs = extract.thumbnails(vid_info)
+    assert thumbs == [
+        ChapterThumbnail(width=320, height=180, url="https://img/mq.jpg"),
+        ChapterThumbnail(width=1280, height=720, url="https://img/hd.jpg"),
+    ]
+    assert extract.thumbnails({}) == []
+
+    levels = extract.storyboards(vid_info)
+    assert len(levels) == 2
+    assert isinstance(levels[0], StoryboardLevel)
+    assert levels[0].width == 48
+    assert levels[0].sheet_urls == [
+        "https://i.ytimg.com/sb/abc/storyboard3_L0/default.jpg?sqp=1&sigh=rs$AAA"
+    ]
+    assert levels[1].width == 160
+    assert len(levels[1].sheet_urls) == 3
+    assert levels[1].sheet_urls[2].endswith("storyboard3_L1/M2.jpg?sqp=1&sigh=rs$BBB")
+    assert extract.storyboards({}) == []
