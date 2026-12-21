@@ -8,8 +8,10 @@ file with ffmpeg, so it can be used in place of a progressive
 """
 import logging
 import os
+import copy
 import shutil
 import subprocess  # nosec
+import tempfile
 from typing import Optional
 
 from pytube import exceptions
@@ -17,6 +19,33 @@ from pytube.helpers import safe_filename, target_directory
 from pytube.streams import Stream
 
 logger = logging.getLogger(__name__)
+
+
+# ffmpeg muxer for each container, so the output name needn't have an extension
+_MUXERS = {'mkv': 'matroska'}
+
+
+class _PartMonostate:
+    """A stream's shared state, but with no on_complete callback.
+
+    Progress is reported through the YouTube object's current on_progress
+    callback; completion is reported once, for the merged file.
+    """
+
+    on_complete = None
+
+    def __init__(self, monostate):
+        self._monostate = monostate
+
+    def __getattr__(self, name):
+        return getattr(self._monostate, name)
+
+
+def _part(stream: Stream) -> Stream:
+    """A copy of the stream that doesn't report completion when downloaded."""
+    part = copy.copy(stream)
+    part._monostate = _PartMonostate(stream._monostate)
+    return part
 
 
 def ffmpeg_path() -> Optional[str]:
@@ -121,7 +150,8 @@ class MergedStream:
         return os.path.join(target_directory(output_path), filename)
 
     def exists_at_path(self, file_path: str) -> bool:
-        # The merged size isn't known in advance, so any non-empty file counts.
+        # The merged size isn't known in advance. download() only moves a
+        # finished merge into place, so a non-empty file there is complete.
         return os.path.isfile(file_path) and os.path.getsize(file_path) > 0
 
     def download(
@@ -136,12 +166,17 @@ class MergedStream:
         """Download both streams and merge them into one file with ffmpeg.
 
         Takes the same arguments as :meth:`Stream.download
-        <pytube.Stream.download>`. The on_progress callback is called for
-        each part as it downloads, and on_complete once, with the merged
-        file.
+        <pytube.Stream.download>`. The parts are downloaded and merged in a
+        private temporary directory next to the output, and the merged file
+        is moved into place only once ffmpeg succeeds, so an interrupted or
+        failed merge leaves nothing at the output path. The on_progress
+        callback is called for each part as it downloads, and on_complete
+        once, with this MergedStream and the merged file.
 
         :raises FFmpegNotFound:
             If ffmpeg isn't installed. Nothing is downloaded then.
+        :raises FFmpegError:
+            If ffmpeg fails to merge the parts.
         :returns:
             Path to the merged file
         :rtype: str
@@ -157,53 +192,52 @@ class MergedStream:
         )
         if skip_existing and self.exists_at_path(file_path):
             logger.debug('file %s already exists, skipping', file_path)
-            self.video_stream.on_complete(file_path)
+            self._on_complete(file_path)
             return file_path
 
-        directory = os.path.dirname(file_path)
-        stem = os.path.splitext(os.path.basename(file_path))[0]
-        parts = []
-        monostate = self.video_stream._monostate
-        on_complete = monostate.on_complete
-        # The parts are intermediate files; on_complete is for the result.
-        monostate.on_complete = None
+        staging = tempfile.mkdtemp(
+            prefix='.pytube-merge-', dir=os.path.dirname(file_path)
+        )
         try:
-            for kind, stream in (
-                ('video', self.video_stream), ('audio', self.audio_stream)
-            ):
-                part = stream.download(
-                    output_path=directory,
-                    filename=f'{stem}.{kind}-part.{stream.subtype}',
+            parts = [
+                _part(stream).download(
+                    output_path=staging,
+                    filename=f'{kind}.{stream.subtype}',
                     skip_existing=False,
                     timeout=timeout,
                     max_retries=max_retries,
                 )
-                parts.append(part)
-
+                for kind, stream in (
+                    ('video', self.video_stream), ('audio', self.audio_stream)
+                )
+            ]
+            merged = os.path.join(staging, f'merged.{self.subtype}')
             command = [
                 ffmpeg, '-y', '-loglevel', 'error',
                 '-i', parts[0], '-i', parts[1],
                 '-map', '0:v:0', '-map', '1:a:0',
-                '-c', 'copy', file_path,
+                '-c', 'copy', '-f', _MUXERS.get(self.subtype, self.subtype),
+                merged,
             ]
             logger.debug('merging with %s', command)
             result = subprocess.run(  # nosec
                 command, capture_output=True, text=True
             )
             if result.returncode != 0:
-                if os.path.exists(file_path):
-                    os.unlink(file_path)
                 raise exceptions.FFmpegError(
                     result.returncode, result.stderr.strip()
                 )
+            os.replace(merged, file_path)
         finally:
-            monostate.on_complete = on_complete
-            for part in parts:
-                if os.path.exists(part):
-                    os.unlink(part)
+            shutil.rmtree(staging, ignore_errors=True)
 
-        self.video_stream.on_complete(file_path)
+        self._on_complete(file_path)
         return file_path
+
+    def _on_complete(self, file_path: str) -> None:
+        on_complete = self.video_stream._monostate.on_complete
+        if on_complete:
+            on_complete(self, file_path)
 
     def __repr__(self) -> str:
         return (

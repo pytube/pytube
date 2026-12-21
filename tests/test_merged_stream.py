@@ -129,35 +129,60 @@ def test_download_without_ffmpeg_raises_before_downloading(
     assert os.listdir(tmp_path) == []
 
 
+FFMPEG = mock.patch(
+    'pytube.merged_stream.ffmpeg_path', return_value='/usr/bin/ffmpeg'
+)
+PARTS = mock.patch('pytube.streams.Stream.download', _fake_part_download)
+
+
 @mock.patch('pytube.merged_stream.subprocess.run')
-@mock.patch('pytube.merged_stream.ffmpeg_path', return_value='/usr/bin/ffmpeg')
-@mock.patch('pytube.streams.Stream.download', _fake_part_download)
+@FFMPEG
+@PARTS
 def test_download_merges_and_cleans_up(which, run, merged, tmp_path):
     run.side_effect = _fake_ffmpeg()
     completed = []
-    merged.video_stream._monostate.on_complete = (
-        lambda stream, path: completed.append(path)
-    )
+    on_complete = lambda stream, path: completed.append((stream, path))  # noqa: E731
+    merged.video_stream._monostate.on_complete = on_complete
 
     path = merged.download(output_path=str(tmp_path), filename='out.mp4')
 
     assert path == os.path.join(str(tmp_path), 'out.mp4')
+    with open(path, 'rb') as fh:
+        assert fh.read() == b'merged'
+    # The staging directory and parts are gone
     assert os.listdir(tmp_path) == ['out.mp4']
     command = run.call_args[0][0]
     assert command[0] == '/usr/bin/ffmpeg'
-    assert command[-1] == path
     assert command[command.index('-c') + 1] == 'copy'
+    assert command[command.index('-f') + 1] == 'mp4'
     inputs = [command[i + 1] for i, a in enumerate(command) if a == '-i']
-    assert [os.path.basename(i) for i in inputs] == [
-        'out.video-part.mp4', 'out.audio-part.mp4'
-    ]
-    # Called once, for the merged file, not for the parts
-    assert completed == [path]
+    assert [os.path.basename(i) for i in inputs] == ['video.mp4', 'audio.mp4']
+    staging = os.path.dirname(inputs[0])
+    assert os.path.dirname(staging) == str(tmp_path)
+    assert os.path.dirname(command[-1]) == staging
+    # Called once, with the merged stream and file, not for the parts, and
+    # the YouTube object's callback is left as it was
+    assert completed == [(merged, path)]
+    assert merged.video_stream._monostate.on_complete is on_complete
 
 
 @mock.patch('pytube.merged_stream.subprocess.run')
-@mock.patch('pytube.merged_stream.ffmpeg_path', return_value='/usr/bin/ffmpeg')
-@mock.patch('pytube.streams.Stream.download', _fake_part_download)
+@FFMPEG
+@PARTS
+def test_download_leaves_other_files_alone(which, run, merged, tmp_path):
+    run.side_effect = _fake_ffmpeg()
+    for name in ('out.video-part.mp4', 'video.mp4', 'audio.mp4'):
+        (tmp_path / name).write_bytes(b'not ours')
+
+    merged.download(output_path=str(tmp_path), filename='out.mp4')
+
+    for name in ('out.video-part.mp4', 'video.mp4', 'audio.mp4'):
+        assert (tmp_path / name).read_bytes() == b'not ours'
+
+
+@mock.patch('pytube.merged_stream.subprocess.run')
+@FFMPEG
+@PARTS
 def test_failed_merge_raises_and_cleans_up(which, run, merged, tmp_path):
     run.side_effect = _fake_ffmpeg(returncode=1, stderr='Invalid data found')
     on_complete = mock.Mock()
@@ -169,22 +194,79 @@ def test_failed_merge_raises_and_cleans_up(which, run, merged, tmp_path):
     assert 'Invalid data found' in str(err.value)
     assert os.listdir(tmp_path) == []
     on_complete.assert_not_called()
-    # The callback is restored for later downloads
     assert merged.video_stream._monostate.on_complete is on_complete
 
 
 @mock.patch('pytube.merged_stream.subprocess.run')
-@mock.patch('pytube.merged_stream.ffmpeg_path', return_value='/usr/bin/ffmpeg')
+@FFMPEG
+@PARTS
+def test_interrupted_merge_leaves_no_output(which, run, merged, tmp_path):
+    def interrupted(command, **kwargs):
+        with open(command[-1], 'wb') as fh:
+            fh.write(b'half')
+        raise KeyboardInterrupt
+    run.side_effect = interrupted
+
+    with pytest.raises(KeyboardInterrupt):
+        merged.download(output_path=str(tmp_path), filename='out.mp4')
+
+    # Nothing at the output path for a retry to mistake for a finished file
+    assert os.listdir(tmp_path) == []
+
+
+@mock.patch('pytube.merged_stream.subprocess.run')
+@FFMPEG
+@mock.patch('pytube.streams.Stream.download')
+def test_failed_part_download_cleans_up(download, which, run, merged, tmp_path):
+    def partial(self=None, output_path=None, filename=None, **kwargs):
+        with open(os.path.join(output_path, filename), 'wb') as fh:
+            fh.write(b'par')
+        raise OSError('connection reset')
+    download.side_effect = partial
+
+    with pytest.raises(OSError):
+        merged.download(output_path=str(tmp_path), filename='out.mp4')
+
+    assert os.listdir(tmp_path) == []
+    run.assert_not_called()
+
+
+@mock.patch('pytube.merged_stream.subprocess.run')
+@FFMPEG
+@PARTS
+def test_container_given_to_ffmpeg_for_any_filename(
+    which, run, cipher_signature, tmp_path
+):
+    run.side_effect = _fake_ffmpeg()
+    mkv = MergedStream(
+        video_stream=_stream(cipher_signature, 248),
+        audio_stream=_stream(cipher_signature, 140),
+    )
+
+    path = mkv.download(output_path=str(tmp_path), filename='no extension')
+
+    assert os.path.basename(path) == 'no extension'
+    command = run.call_args[0][0]
+    assert command[command.index('-f') + 1] == 'matroska'
+
+
+@mock.patch('pytube.merged_stream.subprocess.run')
+@FFMPEG
 @mock.patch('pytube.streams.Stream.download')
 def test_download_skips_existing_file(download, which, run, merged, tmp_path):
     existing = tmp_path / 'out.mp4'
     existing.write_bytes(b'already here')
+    completed = []
+    merged.video_stream._monostate.on_complete = (
+        lambda stream, path: completed.append(stream)
+    )
 
     path = merged.download(output_path=str(tmp_path), filename='out.mp4')
 
     assert path == str(existing)
     download.assert_not_called()
     run.assert_not_called()
+    assert completed == [merged]
 
 
 def test_merged_stream_describes_both_parts(merged):
@@ -202,17 +284,39 @@ def test_merged_stream_describes_both_parts(merged):
 # CLI
 
 
-def test_cli_default_download_reports_missing_ffmpeg(merged, capsys):
-    youtube = mock.Mock()
-    youtube.streams.get_highest_resolution.return_value = merged
-    with mock.patch.object(
-        cli, '_download', side_effect=exceptions.FFmpegNotFound(137)
-    ), pytest.raises(SystemExit) as exit_info:
-        cli.download_highest_resolution_progressive(youtube, 'highest')
+@mock.patch('pytube.cli._perform_args_on_youtube')
+@mock.patch('pytube.cli.YouTube')
+def test_cli_single_video_reports_missing_ffmpeg(youtube, perform, capsys):
+    perform.side_effect = exceptions.FFmpegNotFound(137)
+    with mock.patch('sys.argv', ['pytube', 'https://youtu.be/2lAe1cqCOXo']):
+        with pytest.raises(SystemExit) as exit_info:
+            cli.main()
     assert exit_info.value.code == 1
     out = capsys.readouterr().out
     assert 'ffmpeg' in out
     assert '--itag' in out
+
+
+@mock.patch('pytube.cli._perform_args_on_youtube')
+@mock.patch('pytube.cli.Playlist')
+def test_cli_playlist_carries_on_after_a_failed_merge(playlist, perform, capsys):
+    playlist.return_value.videos = ['first', 'second']
+    playlist.return_value.title = 'list'
+    perform.side_effect = [exceptions.FFmpegError(1, 'bad data'), None]
+    url = 'https://www.youtube.com/playlist?list=PL123'
+    with mock.patch('sys.argv', ['pytube', url, '--target', 'out']):
+        cli.main()
+    assert perform.call_count == 2
+    assert 'There was an error with video: first' in capsys.readouterr().out
+
+
+def test_cli_default_download_lets_merge_errors_through(merged):
+    youtube = mock.Mock()
+    youtube.streams.get_highest_resolution.return_value = merged
+    with mock.patch.object(
+        cli, '_download', side_effect=exceptions.FFmpegNotFound(137)
+    ), pytest.raises(exceptions.FFmpegNotFound):
+        cli.download_highest_resolution_progressive(youtube, 'highest')
 
 
 @mock.patch('pytube.cli.display_streams')

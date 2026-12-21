@@ -72,15 +72,17 @@ To download a video using the library in a script, you'll need to import the You
  >>> from pytube import YouTube
  >>> yt = YouTube('https://youtube.com/watch?v=2lAe1cqCOXo')
  >>> yt.streams.get_highest_resolution().download()
- >>> yt.streams.get_audio_only().download()
+ >>> yt.streams.get_audio_only().download(filename_prefix='audio-')
 ```
 
 YouTube now often serves a video's picture and sound as separate streams, with no stream that has both. When that happens, `get_highest_resolution()`, `get_lowest_resolution()` and `get_by_resolution()` return a `MergedStream`: its `download()` fetches the video and audio and merges them into one file with [ffmpeg](https://ffmpeg.org), which needs to be installed and on your `PATH`. Without ffmpeg it raises `FFmpegNotFound`, and you can still download the parts yourself:
 
 ```python
- >>> yt.streams.filter(only_video=True).order_by('resolution').last().download()
- >>> yt.streams.get_audio_only().download()
+ >>> yt.streams.filter(only_video=True).order_by('resolution').last().download(filename_prefix='video-')
+ >>> yt.streams.get_audio_only().download(filename_prefix='audio-')
 ```
+
+These methods return `None` when there's no matching stream, for example when `get_by_resolution()` is asked for a resolution the video doesn't have.
 
 ### Using the command-line interface
 

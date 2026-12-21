@@ -45,12 +45,18 @@ def main():
             try:
                 _perform_args_on_youtube(youtube_video, args)
             except exceptions.PytubeError as e:
+                # Merge errors included: one video failing to merge doesn't
+                # stop the rest of the playlist.
                 print(f"There was an error with video: {youtube_video}")
                 print(e)
     else:
         print("Loading video...")
         youtube = YouTube(args.url)
-        _perform_args_on_youtube(youtube, args)
+        try:
+            _perform_args_on_youtube(youtube, args)
+        except _MERGE_ERRORS as err:
+            _print_merge_error(err)
+            sys.exit(1)
 
 
 _ACTION_ARGS = (
@@ -467,9 +473,6 @@ def download_by_resolution(
 
     try:
         _download(stream, target=target)
-    except (exceptions.FFmpegNotFound, exceptions.FFmpegError) as err:
-        _print_merge_error(err)
-        sys.exit(1)
     except KeyboardInterrupt:
         sys.exit()
 
@@ -481,6 +484,9 @@ def _print_merge_error(err: exceptions.PytubeError) -> None:
         "You can still download the parts: list them with --list and pick "
         "one with --itag, or use -a for audio only."
     )
+
+
+_MERGE_ERRORS = (exceptions.FFmpegNotFound, exceptions.FFmpegError)
 
 
 def download_highest_resolution_progressive(
@@ -511,9 +517,6 @@ def download_highest_resolution_progressive(
         return
     try:
         _download(stream, target=target)
-    except (exceptions.FFmpegNotFound, exceptions.FFmpegError) as err:
-        _print_merge_error(err)
-        sys.exit(1)
     except KeyboardInterrupt:
         sys.exit()
 

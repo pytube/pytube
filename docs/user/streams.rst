@@ -51,6 +51,14 @@ FFmpeg has to be installed and on your ``PATH``; otherwise ``download()``
 raises :class:`FFmpegNotFound <pytube.exceptions.FFmpegNotFound>` and nothing
 is downloaded.
 
+All three return ``None`` when there is no matching stream, for example when
+``get_by_resolution()`` is asked for a resolution the video doesn't have, so
+check the result before downloading::
+
+    >>> stream = yt.streams.get_by_resolution('1080p')
+    >>> if stream is not None:
+    ...     stream.download()
+
 Filtering Streams
 =================
 
@@ -118,8 +126,12 @@ you're ready to interact with it. At this point, you can query information
 about the stream, such as its filesize, whether the stream is adaptive, and
 more. You can also use the download method to save the file::
 
-    >>> stream = yt.streams.get_by_itag(22)
+    >>> stream = yt.streams.get_by_itag(140)
     >>> stream.download()
+
+Which itags a video has depends on the video and on the client pytube asks
+for it with, so :meth:`get_by_itag() <pytube.query.StreamQuery.get_by_itag>`
+returns ``None`` for one that isn't there.
 
 The download method has a number of different useful arguments, which are
 documented in the API reference here: :meth:`pytube.Stream.download`.
