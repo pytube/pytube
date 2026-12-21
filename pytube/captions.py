@@ -101,6 +101,27 @@ class Caption:
         """
         return self.xml_caption_to_srt(self.xml_captions)
 
+    def generate_vtt_captions(self) -> str:
+        """Generate WebVTT (``.vtt``) captions from XML captions."""
+        return self.xml_caption_to_vtt(self.xml_captions)
+
+    def generate_txt_captions(self) -> str:
+        """Generate plain-text captions without timestamps."""
+        return self.xml_caption_to_txt(self.xml_captions)
+
+    def generate_json_captions(self) -> str:
+        """Generate JSON-formatted caption cues (start, duration, text)."""
+        return self.xml_caption_to_json(self.xml_captions)
+
+    @staticmethod
+    def _extract_cues(xml_captions: str):
+        """Return parsed ``(start_seconds, duration_seconds, text)`` cues."""
+        root = ElementTree.fromstring(xml_captions)
+        body = root.find("body")
+        if body is not None:
+            return _format3_cues(body)
+        return _format1_cues(root)
+
     @staticmethod
     def float_to_srt_time_format(d: float) -> str:
         """Convert decimal durations into proper srt format.
@@ -116,6 +137,11 @@ class Caption:
         ms = f"{fraction:.3f}".replace("0.", "")
         return time_fmt + ms
 
+    @classmethod
+    def float_to_vtt_time_format(cls, d: float) -> str:
+        """Convert decimal durations into WebVTT format (``.`` ms separator)."""
+        return cls.float_to_srt_time_format(d).replace(",", ".")
+
     def xml_caption_to_srt(self, xml_captions: str) -> str:
         """Convert xml caption tracks to "SubRip Subtitle (srt)".
 
@@ -127,13 +153,7 @@ class Caption:
         :param str xml_captions:
             XML formatted caption tracks.
         """
-        root = ElementTree.fromstring(xml_captions)
-        body = root.find("body")
-        if body is not None:
-            cues = _format3_cues(body)
-        else:
-            cues = _format1_cues(root)
-
+        cues = self._extract_cues(xml_captions)
         segments = []
         for sequence_number, (start, duration, text) in enumerate(cues, 1):
             line = "{seq}\n{start} --> {end}\n{text}\n".format(
@@ -144,6 +164,29 @@ class Caption:
             )
             segments.append(line)
         return "\n".join(segments).strip()
+
+    def xml_caption_to_vtt(self, xml_captions: str) -> str:
+        """Convert XML caption tracks to WebVTT format."""
+        cues = self._extract_cues(xml_captions)
+        segments = [
+            f"{self.float_to_vtt_time_format(start)} --> "
+            f"{self.float_to_vtt_time_format(start + duration)}\n{text}"
+            for start, duration, text in cues
+        ]
+        if not segments:
+            return "WEBVTT\n"
+        return "WEBVTT\n\n" + "\n\n".join(segments)
+
+    def xml_caption_to_txt(self, xml_captions: str) -> str:
+        """Convert XML caption tracks to plain text (one cue per line)."""
+        return "\n".join(text for _, _, text in self._extract_cues(xml_captions))
+
+    def xml_caption_to_json(self, xml_captions: str) -> str:
+        """Convert XML caption tracks to a JSON list of cue dicts."""
+        return json.dumps([
+            {"start": start, "duration": duration, "text": text}
+            for start, duration, text in self._extract_cues(xml_captions)
+        ])
 
     def download(
         self,
