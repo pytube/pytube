@@ -1,0 +1,58 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v3.json
+version: 3
+language: en-US
+inheritance: true
+
+reviews:
+  behavior:
+    profile: chill
+    auto_approvals:
+      enabled: false
+      min_blocking_severity: major
+      max_merge_risk: moderate
+      allow_author_approval: false
+      max_security_risk: moderate
+    status:
+      fail_on_error: true
+    path_filters:
+      - "!tests/mocks/**"
+      - "!Pipfile.lock"
+      - "!images/**"
+      - "!docs/_build/**"
+      - "!dist/**"
+      - "!build/**"
+      - "!*.egg-info/**"
+  auto_review:
+    enabled: true
+    drafts: false
+    incremental_review: true
+  output:
+    review_details: false
+    summary:
+      placement: walkthrough
+    chat:
+      allow_non_org_members: false
+    metadata:
+      reviewers:
+        assign_on_drafts: false
+    walkthrough:
+      collapse: true
+  tools:
+    # Project already lints with flake8 (.flake8); skip overlapping/noisy linters.
+    flake8:
+      enabled: true
+    ruff:
+      enabled: false
+    pylint:
+      enabled: false
+    markdownlint:
+      enabled: false
+    languagetool:
+      enabled: false
+    # Keep security-relevant tools (workflows use pull_request_target).
+    gitleaks:
+      enabled: true
+    actionlint:
+      enabled: true
+    zizmor:
+      enabled: true

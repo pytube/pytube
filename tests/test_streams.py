@@ -331,6 +331,7 @@ def test_segmented_stream_on_404(cipher_signature):
             response_headers = [
                 {
                     'content-length': len(r),
+                    'Content-Length': str(len(r)),
                     'Content-Range': '0-%s/%s' % (str(len(r)), str(len(r)))
                 }
                 for r in responses
