@@ -1,0 +1,75 @@
+"""Opt-in live end-to-end tests against YouTube.
+
+Run explicitly with:
+    pytest -m live
+"""
+import os
+import pytest
+
+from pytube import Channel, Playlist, Search, YouTube
+
+pytestmark = pytest.mark.live
+
+SAMPLE_VIDEO_URL = "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
+SAMPLE_CHANNEL_URL = "https://www.youtube.com/@3blue1brown"
+SAMPLE_PLAYLIST_URL = (
+    "https://www.youtube.com/playlist?list=PLillGF-RfqbbnEGy3ROiLWk7JMCuSyQtX"
+)
+
+
+def test_youtube_metadata_and_streams():
+    yt = YouTube(SAMPLE_VIDEO_URL)
+    assert yt.title
+    assert yt.author
+    assert yt.length > 0
+    assert yt.views > 0
+    assert yt.description
+    assert yt.publish_date is not None
+    assert yt.thumbnail_url.startswith("http")
+    assert len(yt.streams) > 0
+
+
+def test_youtube_audio_download(tmp_path):
+    yt = YouTube(SAMPLE_VIDEO_URL)
+    audio = yt.streams.get_audio_only()
+    assert audio is not None
+    output_path = audio.download(output_path=str(tmp_path))
+    assert os.path.isfile(output_path)
+    assert os.path.getsize(output_path) > 100_000
+
+
+def test_youtube_captions_srt():
+    yt = YouTube(SAMPLE_VIDEO_URL)
+    cap = yt.captions["en"]
+    srt = cap.generate_srt_captions()
+    assert "-->" in srt
+    assert len(srt) > 100
+
+
+def test_search_basic():
+    search = Search("python tutorial")
+    assert len(search.results) > 0
+    assert search.results[0].video_id
+    assert search.results[0].title
+
+
+def test_search_with_params():
+    search = Search("python tutorial", params="EgIQAQ==")
+    assert len(search.results) > 0
+    assert search.results[0].video_id
+
+
+def test_channel_videos():
+    channel = Channel(SAMPLE_CHANNEL_URL)
+    assert channel.channel_name
+    sample = channel.video_urls[:3]
+    assert len(sample) == 3
+    assert all(url.startswith("https://www.youtube.com/watch?v=") for url in sample)
+
+
+def test_playlist_videos():
+    playlist = Playlist(SAMPLE_PLAYLIST_URL)
+    assert playlist.title
+    sample = playlist.video_urls[:3]
+    assert len(sample) == 3
+    assert all(url.startswith("https://www.youtube.com/watch?v=") for url in sample)

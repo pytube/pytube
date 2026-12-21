@@ -14,8 +14,11 @@ class NetworkAccess(BaseException):
 
 
 @pytest.fixture(autouse=True)
-def no_network(monkeypatch):
+def no_network(request, monkeypatch):
     """Fail any test that would reach the network instead of a mock."""
+    if request.node.get_closest_marker("live"):
+        return
+
     def connect(*args, **kwargs):
         raise NetworkAccess('tests must not make network requests')
     monkeypatch.setattr('socket.socket.connect', connect)
