@@ -53,10 +53,24 @@ def main():
         _perform_args_on_youtube(youtube, args)
 
 
+_ACTION_ARGS = (
+    "list_captions",
+    "list",
+    "build_playback_report",
+    "itag",
+    "caption_code",
+    "resolution",
+    "audio",
+    "ffmpeg",
+)
+
+
 def _perform_args_on_youtube(
     youtube: YouTube, args: argparse.Namespace
 ) -> None:
-    if len(sys.argv) == 2 :  # no arguments parsed
+    if not any(getattr(args, name, None) for name in _ACTION_ARGS):
+        # Only a URL (and maybe options like --target) was given:
+        # download the highest resolution progressive stream.
         download_highest_resolution_progressive(
             youtube=youtube, resolution="highest", target=args.target
         )
