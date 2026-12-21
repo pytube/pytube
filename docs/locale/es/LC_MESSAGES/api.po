@@ -8,1078 +8,1211 @@ msgid ""
 msgstr ""
 "Project-Id-Version: pytube 16.1.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-21 10:23-0800\n"
+"POT-Creation-Date: 2026-12-21 12:54-0800\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
-"Language: es\n"
 "Language-Team: es <LL@li.org>\n"
-"Plural-Forms: nplurals=3; plural=(n == 1 ? 0 : n != 0 && n % 1000000 == 0"
-" ? 1 : 2);\n"
+"Language: es\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=utf-8\n"
 "Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=3; plural=(n == 1 ? 0 : n != 0 && n % 1000000 == 0 ? 1 : 2);\n"
 "Generated-By: Babel 2.19.0\n"
 
-#: ../../api.rst:4 9dfff8bfb0094d14a7fa1e84e3f451f5
+#: ../../api.rst:4 4f3caf40848d484cbe6eaabd43960611
 msgid "API"
-msgstr ""
+msgstr "API"
 
-#: ../../api.rst:10 1ebb0fbd659a4a38abbc6927befa0542
+#: ../../api.rst:10 90fcc57111d244c8be6e54f655f8f866
 msgid "YouTube Object"
-msgstr ""
+msgstr "Objeto YouTube"
 
-#: 1a4f072e95094f33836e9e6e50c2d776 of pytube.__main__.YouTube:1
+#: 76bc0c20caf849f3a5435dbcd0629fef of pytube.__main__.YouTube:1
 msgid "Core developer interface for pytube."
-msgstr ""
+msgstr "Interfaz principal para desarrolladores de pytube."
 
-#: c212e6024ccb44f5984e23fa8a136df8 of pytube.YouTube.author:1
+#: 79e3f45c4010436b990976680627bff0 of pytube.YouTube.author:1
 msgid "Get the video author. :rtype: str"
-msgstr ""
+msgstr "Obtiene el autor del video. :rtype: str"
 
-#: ee8ef4da694945708040856229c45844 of
+#: f0b6432f495048d5a4f4d8e1252fafe9 of
 #: pytube.__main__.YouTube.bypass_age_gate:1
 msgid "Attempt to update the vid_info by bypassing the age gate."
-msgstr ""
+msgstr "Intenta actualizar vid_info omitiendo la restricción de edad."
 
-#: cbf2226124a9491091a0fffdcb8b4ca0 of pytube.YouTube.caption_tracks:1
+#: 29b4bba07521466eb76ce07966768fc3 of pytube.YouTube.caption_tracks:1
 msgid "Get a list of :class:`Caption <Caption>`."
-msgstr ""
+msgstr "Obtiene una lista de :class:`Caption <Caption>`."
 
-#: ../../api.rst 00aa888acd3b497d9643dd86fd332357
-#: 016fed973be24ad1a7c8d682c65ab9bc 022139f3647c472ead51c52089786b1b
-#: 022555a1811f4267a8e04debad05f375 02a076ce2f6e409283066f407cc389ff
-#: 05b6a2b286ea40ae9cda60d81922fa67 0aacdd3ad1a449c7b7fb9aedc7f5e74d
-#: 11a225424a874e64907f90d21fa0bcf6 12d56d6e27ed4d8080081c7faa770099
-#: 12df5e68b74641ed9911350cfa160f4c 13c946fd16e34b43b07fc637dd819837
-#: 141b28f5477e45ee8329ac65bc76f13c 18fa491874b94c1b89a77febefbc0399
-#: 1963e355a7a24d7f910e06b4ac2fca03 1a1cfa2a72c8497c8834df4b41a2b975
-#: 1f599371302343ab9834b5f1a9e6eff5 20707acbae374e2e8baed03d60d3894c
-#: 241d2a43cd0e47a88f489d015a3df395 27fb221fe09042518a46d4aade79223b
-#: 2862261fe904447b886e5ece572be61c 29ee324902194a76b3f0556a24d43579
-#: 2ac77e909cac4ded8b7e449780e236eb 2af3c04fa5ef4b9c9eafdd29de7e971b
-#: 2b20e8c4c9d94b338d6b1e7d3c1efb23 2d501d62536946b59abd5c15914cf8fd
-#: 329f6736e107435b9883fa1fb442a357 35279024d9124703a9989ca01162d02f
-#: 3684cbe626ef4a70b6ac8cf5eeab20c9 36f393bd36da4de89b74e1cfbae773bb
-#: 39acc2a2be2245f2aa31592eb68345dd 3b5e22b218c641c393f6af331c5d6cee
-#: 3cbbc19eae62436a84b66cd7090a0e22 3d9a155b47b3484b807e2b816f85a66c
-#: 3df20474defd454ba3fcfbf950c13988 4169e77cffd24ce9a4ce198691501d38
-#: 41c725709ede4c3a997deb40ba61d71e 46793942aff04b0498ee5d671c9aab67
-#: 470a71cdc7d247a685a17fb3bedbbcb7 4a06e12b55d34a0e8c10107369d61db4
-#: 50704afd2df24813851b5101967219f6 52254a84a8564401b3077897b2f52a55
-#: 52d362aff4f7444ea847b57ad4cd840c 5464f6513b1f4ede920d5f577957f749
-#: 549dd84ea11e4f398072b6ac895c93d3 58196bfea5ca4ed1bc24db69fa001e87
-#: 5dfd65cee82f42bcbb5d182124c793ea 5e114f6a2c124185ba806fd63d569e45
-#: 6099909a060048e18414b20cc44fce73 60a752d257c7455c866006fd86fcdb71
-#: 6595039c168d4651926a534dbfd92a34 663b5d0abd574b2399c69643f8c754fb
-#: 69ad23e04dfc4caaad256d6d12ead812 6d2a521e02d248069a30e91f83fe36d7
-#: 6e8375a7d6e44513974a993012a85aa7 6f8e3b1f4fc8450fb8e1c1fc070e4ec1
-#: 6f91eb7da5e546c0bafea0bd8956a80b 718e204eb5084509a36e5e0023be92c1
-#: 719a41c67bb341a1bf880c8d3e44a7b8 7a6981214250478c9814073e1ab4bc11
-#: 7c0256638a7741138c1f85aa01325694 7e165813df7a4ae48b5e5912b402d416
-#: 7ea00196938c435da8d29f048b943c95 7fe21b1cb19148cdadda3268b2456e9a
-#: 831c183e49a14372a2ba09646c985867 8636a14aad5d4bbbbe7f6ad83ac3ddaf
-#: 8959b3a4f5da4c588ad255eba2cb8536 8df4759589af4bd6a3205aa76b33e755
-#: 8e0fd9166ae24068bac95e018340e798 8fd6c27eea1a41efaad04addba85eb22
-#: 904d561f6c504ee2876bf7fedfa59389 92080db785d641018c091f84c5c743f0
-#: 9209705a24bc4b98bbd41be9beaca369 92f56c67bc934f53945c3542ad8efa78
-#: 992c26a20b5e495a9d99fd041d5abbdb 9b951245a97b4c58bc262bd242700326
-#: 9be2cf24b8534e5bb6028f167be0da2d 9dec0d94b4e74776977239c8cc0b4760
-#: 9df5df10871f471aa9fb22f9c47032dd 9ec97b0d7ab1404a8ff115122b7bacf6
-#: a335a384d2574eb5a1524955a0835408 a625405d97aa4ab08845592064bf569c
-#: a730fc35253943c2aa5e67ba4e855953 a7b05f42a758401182dca5122bc20798
-#: a82debc07bce41438ad67b8ab8074281 abc91a97a3744268ac8414d96a6f5653
-#: adda30942e12401884b3f7706a157371 b0a21dcac337437daede9e550beb104a
-#: b2f8114bbfd24627ba566c1b87ed698d b8d897cf240043d099cfa1fbbd701b8b
-#: b8ecba9ce2644ffd9cb27552dda85c81 b9e1855b14074504a157d9bdb2bc64b5
-#: ba28e5975c254cdca200d528e430cfd6 bb0cc04e03864290afe5f5416960b16d
-#: c3ea6b56c9ad4ecf8a22051ba5fddb31 c736e813f1e54be388a4dd2dacf58e97
-#: c9a164096f6f4b84914ea172f5df30b7 cad7d227672d4de2a145de7fa419f100
-#: cbde7386ca4547d8b82e9bd8f1cb5530 cc5cb1052be24b2e9e9d122f285a6a09
-#: cd24f6af410e4e2b94431f376a452a65 d52fea26d70f48bab6207ba6256d1ec3
-#: d69a963559504e8fb6d1a447745167bd d6a849c05b96476d8751921c4868051c
-#: dcc4de7b53f54fb0a435691ce91dd0b2 dd71ac41b89b487cb5568744f7722921
-#: df3c773c141e453794edf65bdcfad15a e0c14e29c42443cdb211bb4f47a5649c
-#: e1b2224796bc4fbf8856f555e48d2322 e34a11a0ce664093b4ed5e8f86b5bbd4
-#: e3e8bdc08952419eb2cedf3c5bdfdaab e936b240c59f479e8eef9d8e6ab23717
-#: ea9217d319f942aba0e471cafc391e35 eb49c943acff497cbf1efaf89bed6e41
-#: ec28245c6b634f919570c3865b1b67d5 ece6c12bdfed429f9093aa81c175e5a3
-#: edf6aafe0f60451f91c746294d1a889a ef91cc234ef247058ce168b94a7ff080
-#: ef939bb200f94eb9bf8dbadad33d6e97 f298262aaf584aa588781e39f5b973c3
-#: f45141f9e6054a48b3f1f9f9e4a94049 f4b8d06538fe49ebb2f3c4ae9bb56a4d
-#: f592f3bb79144e1a8eda3cac7faa786f f89ae5c4a6bf4f24813f29bd3e8e5853
-#: f914aacf42df432ebd8842f3d5d19f45 fa872437e1144ffd86387a6e0014e356
-#: fc8a923147be4305990fef06cc156d36 fe7cfa0e58284409acc9dd1e70d0ff4a of
+#: ../../api.rst 03d0b62ffb744af4bcb5fb59768a880b
+#: 0a0aba8e77a24649b37bc5fd0fc0d9db 0ba88057627d403a8bf02aabaab0d41e
+#: 0bbbace1586646569db1522374628d9c 0def3c3b3c514ebabff0fe5465f0f378
+#: 1316244e9a5b40a5bc92fa3540ca7f69 15e810ccbac04ed9aa5229d95a3df379
+#: 17dc6f944ce748cda87cf7377c3a76b1 198d1f97ff2547dea19844409e472b93
+#: 1a400492b2df4f229abdc03a6f837f9e 1d1ea1e7e3ed46f4b9ec8b0b815260c8
+#: 1e32fc8d4f164e15ae61ff67c3b9db2f 1e862c7fa8494bd9b43191fdd04a1f80
+#: 20b73fe117dc43268ab785b12b08850b 28a11bd0c3064c6c9b456744e6c553b7
+#: 2a15292ac4db4ed2becb5c8cd55a0694 2a1a510e7541447b98581c516e01ed91
+#: 2a4c19eb54814400860aaf25adb5d06f 2bfde825528f499e84973b40ede8339a
+#: 2d12a206e1d24c5daedc9d18a33b2986 30b192b24c614f1d878143adbfc27c8f
+#: 315a07caa4b1438cac500119ed6df87d 31b4ee58d76841e5a7f8dbc840173630
+#: 328471711ab3488a863a0cca8e1ab55c 328f2c0d2032485daae4c13398f6d73a
+#: 3479234a3e234d4fafdb241dafd6bf0e 3569d86b5bf94e2db920eb47e8ec1585
+#: 39502b952e0547a7b976cfa75da3aac3 3b7a0b7ae667494b8f2ca0f27774e1bb
+#: 3d9e4929ae1b407db080845d1bd5064d 3e413931831f4c9eb47a150759366ba1
+#: 3ea161077a0e48f9ab7b9c1e501d030f 406f3da3b2ea4a548cf59559a08d5c74
+#: 45a70a86d1a04210a47ad2e9c9596181 4940be334ec34b729f6b1a35c9998120
+#: 4c2ffb89bc18466480452cd422137ebb 4c96350f51c942abbddf877f2568dbf3
+#: 4ecee977b9c345deae09c59b7b9fb84d 4f0cfdc1b3c24b9792a083d8d82e5f70
+#: 4fdaa8dc7c9c44bd9fe189765cadfc28 50392f7519b34ed8a6d67434a0b3241d
+#: 52c7c07b394444969c61923836ccba70 540d2568d5874c49912a2524d0d661fb
+#: 572dd3b09aa34329a953ef4f1042fec9 580649b5ad26441e82e103d9b01b2827
+#: 58fb5af0c3944f4ba75f50b7d28790b3 5c471ff685794dcfaf28c050b41d87f5
+#: 5c798fdea5dd48229db55e9fd177aea3 600f8238cafe4c9a87acb02e916f0a59
+#: 67854f79bb854e2481c937c0781b9c00 67db1dcb84334b9188c002b861414860
+#: 689fd85ac7f949a781ca3eb79c52f387 6a0b905831ce4f4db09b528ef600b22c
+#: 6a1c1584994241e69b3dbc121241af71 6c7732787a35431d95e4f7a1a2e8285b
+#: 6ffbfcb9532346ce8f2b8f7301d91bf5 70ef8eadaee6461ca529d94719ce3686
+#: 72ffd8c10fb2455ea346283d283b6ffc 7549db4239b84c39926eb5a27661ff26
+#: 7751b79a16db41e485715d4d034ae6ec 7a1fa5cf70c645e5bf880cc5f7a5ae2d
+#: 7aac1dec2ff94f06b3fc3fa8e12f2ceb 7af9c31d297f4c5a807604ef5e6bbab6
+#: 7cc4f508e5384c5496a268a2782e3ae5 7d1b4ef24d8d43c5a6dde0625bd13741
+#: 7f5c237fae3e4145acdf37e42343b8d7 816af8f83b1c459a952de235ea4b75ae
+#: 83397c14aa2b4a738b9b4fe4cc4957c8 84441d84d4064c90b02f2a53d03a9086
+#: 84d64e53a4354a279126eae614488a57 84e05dd6661f482092ca2841c301f68f
+#: 86da0e481a3d40849d14de13488a8e6b 87085eeefea14e15a580d27dab724839
+#: 871a3d18b779423ca1a7d3160247f540 88a5dc660d884399a5444975ed72a65a
+#: 8a09a355236c422a8cf24e2624498bf0 8bcc12f6d07746629f3e6cb678807173
+#: 91e16c5644e44a89a1f3d73da0e8f268 92a9368004414b14929d73a969649902
+#: 93851819d66647408f6168e88343e905 94a06061dec44c00958c8f2fa5548496
+#: 975d59fd9d104d97b622eac2de6bcc74 98e963d9edc247d28c641a253d84b9d0
+#: 99d031ea8095443297c4e34ece3e5dde 9ff6398625984eceaf4cd59b08e176d9
+#: a00c7487081c43c3b1182943ee1680d5 a00ffca7de2e46a39c71b2e62851a36e
+#: a01af123cfa84cb8ab1d44f069a849e2 a2210ace82dd42249188b1b5815a816a
+#: a2890410d4174a18b69ed725505e85cd a49f5288b017491d9f6a8a5fbc939d9a
+#: a7edecfbe5a24683a82cbeca5e544e3b a8f829508c0d4f2fa4f11de239343cb8
+#: aa9ff192b1444c7886281455ad890cc7 aacaf5e6f48a4fc9ac5ab19d2e48f9e1
+#: ab4e0674a2e84bf9a420126bdb2390ee ac17dc17d1344f0bae87911b9c4ea7d2
+#: ae22888f56b545aea78fbc0a49a53242 ae46702ad34d41088834f3fa033df0ab
+#: af031a4707514f75aeb7fd13203bb560 afa0232cb47c46f1bf862cb223b80072
+#: b00c00c70207412286f993abdd993460 b1c7cc348002489b88e45a5ae82a5822
+#: b47994b5d17c4e4199e16361ad6ae79f b943dbf16dea4c6d9b8abeb6ec82d128
+#: baac5f522ead4de0bec4201cd0d23104 bac94b6b3477409bb1f2912081d8b465
+#: be476fd5bffc4d728ecd3b7fc89ee426 bf94ebcaa096436f9e929aa7fe38547c
+#: c05d90bfad7c447facce42b5b7619c89 c0c1aaeddb1b4e69944792690e8e84a6
+#: c22cd2a226054b71927b01fe45ecb51e c2a40d608bd147a9ba7054012c59d436
+#: c313f67a9299418397a17bb595b2fbbb c32c3fec47644afaa00890cee903591e
+#: c45b7602742e43d69d5cb2e02046511e c93797e1dbb143c8ac09dfb83b305b39
+#: cbff570d095d4ce6b24477c7d2706da9 d27c7ff7dffc40faa97f91ff1ec71246
+#: d3e8081894ac4015a1423e2eb7ca11a1 d77436683e664945bcdbd91d4fa86fe4
+#: db8160ac8eca4154a7c0c34162d7bc9a dd20a3b758c44b19a28d09d13ce98be0
+#: e3b7625f405a441e967ce33fa1787c12 e95e54e836844dbd9527cbfc5ab23611
+#: e9805b0d8a544bfea4442d1a861b57ba ea98a12e29874a4c9535c0fb590924a9
+#: eabeec57f24248ad944a0dfce1736ea2 ed4bd623b4e34097a1573df132e925cd
+#: ed548679f5e7484089b702b36e05ee41 eea32e156de34b7497a82bfc32f36c14
+#: f26fce6421184d53acfbf7542b0d5722 f65a6a204c7f452f94beaa1a3cd5e5f1 of
 #: pytube.captions.Caption.float_to_srt_time_format
 msgid "Return type"
-msgstr ""
+msgstr "Tipo de retorno"
 
-#: acb3f362b22e46aabb0d543587fd872a of pytube.YouTube.captions:1
+#: 2f0cb285415949b289fda7b591e6a2d4 of pytube.YouTube.captions:1
 msgid "Interface to query caption tracks."
-msgstr ""
+msgstr "Interfaz para consultar pistas de subtítulos."
 
-#: a26559d66ad649d8a507b1cbde578df4 of pytube.YouTube.captions:3
+#: 1070bead41674a299c9571763d757a6b of pytube.YouTube.captions:3
 msgid ":class:`CaptionQuery <CaptionQuery>`."
-msgstr ""
+msgstr ":class:`CaptionQuery <CaptionQuery>`."
 
-#: e5e59007c7e84ff5a2209262fc85e5b1 of pytube.YouTube.channel_id:1
+#: 49f5b7232eb0407fa2ec0c0347470b77 of pytube.YouTube.channel_id:1
 msgid "Get the video poster's channel id."
-msgstr ""
+msgstr "Obtiene el ID del canal del autor del video."
 
-#: 771e242c29404da7a434e9fef6149788 of pytube.YouTube.channel_url:1
+#: 39d6fcf55576456a8587191bdde96771 of pytube.YouTube.channel_url:1
 msgid "Construct the channel url for the video's poster from the channel id."
 msgstr ""
+"Construye la URL del canal del autor del video a partir del ID del canal."
 
-#: 1094e1f826974aa1abe22efb14fb1150 of pytube.YouTube.chapters:1
+#: 5dc3ae854baf45798f56dd29d0f794c5 of pytube.YouTube.chapters:1
 msgid "Get the chapters for the video."
-msgstr ""
+msgstr "Obtiene los capítulos del video."
 
-#: 8592511430fb4e718f803e3693767dd7 of
+#: 5a17df23871a4f2a9886bcd31ec80a09 of
 #: pytube.__main__.YouTube.check_availability:1
 msgid "Check whether the video is available."
-msgstr ""
+msgstr "Comprueba si el video está disponible."
 
-#: 0fea34adb13045a4b816b297de0decff of
+#: eb07dc1130c04f619960c13f0c8008ef of
 #: pytube.__main__.YouTube.check_availability:3
 msgid ""
-"Raises different exceptions based on why the video is unavailable, "
-"otherwise does nothing. Reads the playability status of the player "
-"response, so the watch page isn't needed."
+"Raises different exceptions based on why the video is unavailable, otherwise"
+" does nothing. Reads the playability status of the player response, so the "
+"watch page isn't needed."
 msgstr ""
+"Lanza distintas excepciones según el motivo por el que el video no está "
+"disponible; en caso contrario, no hace nada. Lee el estado de "
+"reproducibilidad de la respuesta del reproductor, por lo que no se necesita "
+"la página de reproducción."
 
-#: a31e9e9c7adf494d8a2ddb5af7e68a26 of pytube.YouTube.description:1
+#: df76d7adb72a4070b8eff9e26c1a550f of pytube.YouTube.description:1
 msgid "Get the video description."
-msgstr ""
+msgstr "Obtiene la descripción del video."
 
-#: 625573faea7f4c0a8fd0367b682c04e5 of pytube.YouTube.fmt_streams:1
+#: ab447255d43f419a87ae5adab665b46f of pytube.YouTube.fmt_streams:1
 msgid "Returns a list of streams if they have been initialized."
-msgstr ""
+msgstr "Devuelve una lista de flujos si ya se han inicializado."
 
-#: ff8d274cdc8743259caa81e5e1e754ea of pytube.YouTube.fmt_streams:3
+#: 28350e2e419149f5adfc873a02ddf8d9 of pytube.YouTube.fmt_streams:3
 msgid ""
 "If the streams have not been initialized, finds all relevant streams and "
 "initializes them."
 msgstr ""
+"Si los flujos no se han inicializado, busca todos los flujos relevantes y "
+"los inicializa."
 
-#: 886813e247d847018e3c823bd1d3ee51 of pytube.__main__.YouTube.from_id:1
+#: 637ff14e3f2e402fbb814772cb3e8c7d of pytube.__main__.YouTube.from_id:1
 msgid "Construct a :class:`YouTube <YouTube>` object from a video id."
 msgstr ""
+"Construye un objeto :class:`YouTube <YouTube>` a partir de un ID de video."
 
-#: ../../api.rst 000ab780b2ac47d2b989fc98e941f934
-#: 0279e34151364ee5a40fed9c579dfc46 066aeef93c6946af8004f85e938c29b9
-#: 09c918b522f242649b3dc1a125ad88ea 0ab4dd0848c6412e97904b153e9f1e56
-#: 1e8a699e18704d0ab6ba46725007983f 202d2eff182a4358b50d90c5121a7a69
-#: 2526b9f03dc848ecab32ddcf80e61a2c 29d884bd02ff40b292e11c00f23f28e1
-#: 412ce40ef9aa4166a59de7296855338f 44e15a421d034d85b9721ca7c23fe835
-#: 45a2aa9546c0437c9a19eded7331099e 51dde615eee2488fb49a11c3c592d400
-#: 585b297af55b4511889e1102c7b7d25c 5b18511421f945caa6a9743ffe4836b8
-#: 6296e60d65de42fa8d861f12f3c08f21 62f36b85c1034aea818527623c73de0b
-#: 649c09d9a3b1495494cdbb3d31636ccb 6693a262c0df496383ecd64cbf13cb2d
-#: 66a82273c9d54c58a0a661483fe372f6 683e55e9032f404b8eddce62b44e9f9c
-#: 68cb0708d9cb424d96e1ee2c33178d87 6cd614fe02654072b4bef715d5421148
-#: 6dcd298868ac41b49b79d8dfc690e81e 7363341f162845f4afc49d47a53b23db
-#: 74cf601ce6694ba79cafebe4849b7101 82615186afdd41e4a436ec97a84ade9e
-#: 8a08dd064b6343e2bebc2ba03a1560d0 8a3c5a8e6eb149f18cb5b7043c3eb4a9
-#: 8bc9a5a8fc924554bec5b2a1c189bacb 8bfdf520aa8f4f4099afefa15414ef95
-#: 9784461367a24bde9e93900038b028c9 9e32e8ad0c6f473aafd1270deafb9940
-#: 9ffd3adff29b46b1a7029bd208ec67a9 a160c1a4604b458b877aa756852b33a5
-#: a4212404be13458bb8f668287ba0bd5e a63602acfb0342f4b96895964cebb972
-#: a9162b09a107493cb9d4eb2e50476e4c b47d62a48a114794b935efb210ae524a
-#: b7c572e79ee048128434b3c381dd0e59 bb2b380b6c4d4e439bd9b4c7b79ec0b4
-#: c3de4ee7937b4f998ae1374377eef44a cb737e6f096b4531a28a7cb3f3d4911f
-#: dee1bdceed52494fab92b552f56699b1 defa944d68e049c68c9eb190529c44c0
-#: e061abea2ce14f82ae3759f9b03570db e7acc788668c4d1ea0ca0e930c2a45ab
-#: efce25fa0ccc4f6e9c49dc529b24089b eff72fc27af74245b464367ec78b21a2
-#: f64054daba00403fb1f760a826f62119 f8d42287c0394f3f8814af7f952eed0b
-#: fa1d94f188fb41419d571277f22a8284 fd5afa8f46044266876b870562e1b1bb of
-#: pytube.cipher.get_transform_object pytube.cipher.get_transform_plan
-#: pytube.cipher.js_splice pytube.extract.apply_descrambler
+#: ../../api.rst 08beac3dc998468dbc28518de152469b
+#: 14a33ea083d54022a3e3d308182aa701 15eadd8394804e71867e425556844d9c
+#: 17242de6c0114e1ba3f3fd0f1ba01523 1d0dc95af4b447b193166e9d13ae3022
+#: 1f640b8822d54e1381d28aa7be5f97c4 1faf162fa98942d9be9c3850a066e3b0
+#: 21ed483ca4184bc9a813b24ac8805ee0 23752f2a936045ca8c54e914267cf325
+#: 28d3a30e7e1e429da725092c3cd49991 2a9331539f6847a49f4568c42d6c50d5
+#: 2e683a7082de4b208ca8d6de95f2d2e9 34f75273bbdf43aaade4422aedd62989
+#: 36192932c17a4e5aaa5e37a9a47c0d22 37952f2ec7534a95945114e211bde703
+#: 4468a1e3227349809e5d27a7922fc356 482ca9f7fd1945e295c91d2f33992191
+#: 488b3453733a428c9b1627aaa0bc7a7c 48c8931b9e6843b48e14c49bfbae7ded
+#: 4aabd186df514a7bbbe8aaeaedd33e45 52d5b23e35e5434caef3019ad01b8844
+#: 531ccd7d4a2a4da6b25835ca46473911 554b9bfd1b6a46beb461e8507a2d36f9
+#: 56ea221869fc474c9ecae4df9a3ccdc5 665037fbfa174499a69a3aceb7deb5b2
+#: 6aff51e968ae4023a8e813b136b2192f 708cafd4ae8e4570991b17e535832f71
+#: 70c8476ca27c44b6ae37692b3629c9b0 7399148e98b7437d9b9939b400ec18c2
+#: 77a025a6d5ea447ca82fe1a6c29ec248 79fe784f923d4f5dad95692f76ecca4b
+#: 7b9a9e00686a436a9c4cb248d520c38f 7e7ef15aaf4c4b018d6c8d63d5127021
+#: 7f4adf3b2d644ec395ef59eebf96d5dd 83855fb9fd1549178135baa77309ca66
+#: 89d8a0179af74182b3d97dfc98c8a59d 938e1b83d8c7448080eec0e7724a8024
+#: 96b9acae58d642748ef2b7fbc7b8e276 9f5efae759e64a4fbe934f5080016c98
+#: a63da52a635141db969823a51479c8f7 ab94b143379742a3bc96f76f9cec6073
+#: b02db89067b84721a0345eeda4f8aecc bd927fe168364895884d2ef2c49f908f
+#: bffc9d7c24a94f48a5108a33268a8c44 c3881da99d5b49e1ad539db5aa9fdc00
+#: c3f96d7dbbb9465b92911b24145708cd c4c7693fcd4743e1821e6735666b5131
+#: c8e1754330a9439cb6d521653fa5bea1 c9a0d392b1b544a6b7ca16bee270116f
+#: c9a3531bc32948bf839dd172f808dfcb cd4d4fa05d7141b48b523fb8dc08526e
+#: db84563cb81b483da698adf7fd90c14e dbdc948244484e80abf7c4c0bcb5205b
+#: df6f0d20e49f4f1781ebb8bd20e95a3b e506d8d83c1e47c289a74f8e59611419
+#: f9b0501223d34bbbb112aa42ad265550 of pytube.cipher.get_transform_object
+#: pytube.cipher.get_transform_plan pytube.cipher.js_splice
+#: pytube.extract.apply_descrambler
 msgid "Parameters"
-msgstr ""
+msgstr "Parámetros"
 
-#: 1f94cd10a2b4438c962a6491aec980dc of pytube.__main__.YouTube.from_id:3
+#: f5c0b714bd1349bc902d25ac18167a04 of pytube.__main__.YouTube.from_id:3
 msgid "The video id of the YouTube video."
-msgstr ""
+msgstr "El ID de video del video de YouTube."
 
-#: d9e4dfd617ba4a6caacb75a495536332 of pytube.__main__.YouTube.from_id:6
+#: 69df538399e247d2b8ed28d6bd745937 of pytube.__main__.YouTube.from_id:6
 msgid ":class:`YouTube <YouTube>`"
-msgstr ""
+msgstr ":class:`YouTube <YouTube>`"
 
-#: ed52e2675fa44dc39dc40da82f65e227 of pytube.YouTube.key_moments:1
+#: b485137b7f844ec08464254064b944fc of pytube.YouTube.heatmap:1
+msgid "Get 'Most Replayed' heatmap markers for the video."
+msgstr "Obtiene los marcadores del mapa de calor «Más reproducido» del video."
+
+#: 899843cfd83643c1b52ab15767ee9655 of pytube.YouTube.key_moments:1
 msgid "Get the key moments for the video."
-msgstr ""
+msgstr "Obtiene los momentos clave del video."
 
-#: 28c50123ce194c57ba35a15c0eef99f9 of pytube.YouTube.keywords:1
+#: b0a482a3052243f6a737d49d4579ae22 of pytube.YouTube.keywords:1
 msgid "Get the video keywords."
-msgstr ""
+msgstr "Obtiene las palabras clave del video."
 
-#: ec62538deeb5496b8e3d02ece480acd1 of pytube.YouTube.length:1
+#: 918241c0e9a84701aabf73e76017d43f of pytube.YouTube.length:1
 msgid "Get the video length in seconds."
-msgstr ""
+msgstr "Obtiene la duración del video en segundos."
 
-#: 566d0565303d4293a298014c68db6144 of pytube.YouTube.metadata:1
+#: 050ee823447d4156beb0bef215479dea of pytube.YouTube.metadata:1
 msgid "Get the metadata for the video."
-msgstr ""
+msgstr "Obtiene los metadatos del video."
 
-#: a1b47abc2e4c4e84ab5714a2a5bfb51f of pytube.YouTube.publish_date:1
+#: 5e344518408e436781c8eb936cd7514d of pytube.YouTube.publish_date:1
 msgid "Get the publish date."
-msgstr ""
+msgstr "Obtiene la fecha de publicación."
 
-#: ac3b02ed7caf477fb43d73e4f488dc77 of pytube.YouTube.rating:1
+#: 8014cf85076a43e3a74c74c83cd5a9e2 of pytube.YouTube.rating:1
 msgid "Get the video average rating."
-msgstr ""
+msgstr "Obtiene la calificación promedio del video."
 
-#: b6ff6479cec844aea5e41291b88e099f of
+#: 21920f3ac70b4835bdccc6e240ae7c25 of
 #: pytube.__main__.YouTube.register_on_complete_callback:1
 msgid "Register a download complete callback function post initialization."
 msgstr ""
+"Registra una función de callback de descarga completada después de la "
+"inicialización."
 
-#: 7c37cce488894dc0bada1a08b8c1774f of
+#: 0e15e1d55b1f412bab6b8feecd49075e of
 #: pytube.__main__.YouTube.register_on_complete_callback:3
 msgid "A callback function that takes ``stream`` and  ``file_path``."
-msgstr ""
+msgstr "Una función de callback que recibe ``stream`` y ``file_path``."
 
-#: 5b35ba65496b493aafc41d6a5a256b30 of
+#: 56d980e8e07f43d0aab0450b232c09cd of
 #: pytube.__main__.YouTube.register_on_progress_callback:1
 msgid "Register a download progress callback function post initialization."
 msgstr ""
+"Registra una función de callback de progreso de descarga después de la "
+"inicialización."
 
-#: f9ae30e35d394b9ea5db2071b935998c of
+#: 4658320c27af47bcbba80f9e9213c63c of
 #: pytube.__main__.YouTube.register_on_progress_callback:3
 msgid ""
 "A callback function that takes ``stream``, ``chunk``,  and "
 "``bytes_remaining`` as parameters."
 msgstr ""
+"Una función de callback que recibe ``stream``, ``chunk`` y "
+"``bytes_remaining`` como parámetros."
 
-#: 31dc04f4115c4ce5b46a2613730240e0 of
+#: ebc1f2dcbcc0477fbf20f0f060c3908b of
 #: pytube.__main__.YouTube.register_on_progress_callback:4
 msgid "A callback function that takes ``stream``, ``chunk``,"
-msgstr ""
+msgstr "Una función de callback que recibe ``stream``, ``chunk``"
 
-#: 1ce0e7a42c924176a4b05a47bcd470fd of
+#: 6cd5d04944844fe3af970f267dc57a93 of
 #: pytube.__main__.YouTube.register_on_progress_callback:5
 msgid "and ``bytes_remaining`` as parameters."
-msgstr ""
+msgstr "y ``bytes_remaining`` como parámetros."
 
-#: 2435ef4045be4207bd82907062d9a0f2 of pytube.YouTube.streaming_data:1
+#: e80304e212124df0a1e63c96a2086451 of pytube.YouTube.storyboards:1
+msgid "Get scrubbing preview storyboard sprite-sheet levels for the video."
+msgstr ""
+"Obtiene los niveles de hoja de sprites del storyboard de vista previa al "
+"desplazarse por el video."
+
+#: 4ca18206002c4808bde7f8d01520c674 of pytube.YouTube.streaming_data:1
 msgid "Return streamingData from video info."
-msgstr ""
+msgstr "Devuelve streamingData de la información del video."
 
-#: 2fc43d1302bc461abd7445ba2d6b5b9a of pytube.YouTube.streams:1
+#: aa20413db75948158a7dfe25c6cf4a05 of pytube.YouTube.streams:1
 msgid "Interface to query both adaptive (DASH) and progressive streams."
 msgstr ""
+"Interfaz para consultar tanto flujos adaptativos (DASH) como progresivos."
 
-#: fe1efcfe7fe3434ca3ef1e2cee2a7f6b of pytube.YouTube.streams:3
+#: b5bdbf45241b4c97a00a8019013d2393 of pytube.YouTube.streams:3
 msgid ":class:`StreamQuery <StreamQuery>`."
-msgstr ""
+msgstr ":class:`StreamQuery <StreamQuery>`."
 
-#: 0b3389f790db4c8db358fcd4027ed5d7 of pytube.YouTube.thumbnail_url:1
+#: fb52f74f80404e069dfa796e2aa16a2b of pytube.YouTube.thumbnail_url:1
 msgid "Get the thumbnail url image."
-msgstr ""
+msgstr "Obtiene la URL de la imagen en miniatura."
 
-#: a3ee452b921a4776b720ff513d27895a of pytube.YouTube.title:1
+#: e12d03746dda4caa9573cc52e64d10ce of pytube.YouTube.thumbnails:1
+msgid "Get all available thumbnail URLs and dimensions for the video."
+msgstr ""
+"Obtiene todas las URL y dimensiones de miniaturas disponibles para el video."
+
+#: 91f9d056ccde41ce97a5234c85d88583 of pytube.YouTube.title:1
 msgid "Get the video title."
-msgstr ""
+msgstr "Obtiene el título del video."
 
-#: dffd006157594fbe99114c0dbbebeed8 of pytube.YouTube.vid_info:1
+#: 5f3c9dc6fdf44f17a2f37bcf1e1ed753 of pytube.YouTube.vid_info:1
 msgid "Parse the raw vid info and return the parsed result."
-msgstr ""
+msgstr "Analiza vid_info sin procesar y devuelve el resultado analizado."
 
-#: 8c918044de38454095cf105381b48662 of pytube.YouTube.views:1
+#: 83894eb620c64ddc845439306027a8eb of pytube.YouTube.views:1
 msgid "Get the number of the times the video has been viewed."
-msgstr ""
+msgstr "Obtiene el número de veces que se ha visto el video."
 
-#: 0eb4bf4f991149acbdeb8c3ba731f029 of pytube.YouTube.visitor_data:1
+#: bdabe228170142b3a7fd3a207c02b3d7 of pytube.YouTube.visitor_data:1
 msgid "The visitorData YouTube expects with player requests."
-msgstr ""
+msgstr "El visitorData que YouTube espera en las solicitudes del reproductor."
 
-#: b9fa765ff0c846de89ae41137498016f of pytube.YouTube.visitor_data:3
+#: ece41503cdc147d29c6654f3387342f2 of pytube.YouTube.visitor_data:3
 msgid ""
 "Taken from a WEB client player response, or else from the watch page. "
 "Returns None if neither has one, and the request is then sent without it."
 msgstr ""
+"Se toma de la respuesta del reproductor del cliente WEB o, en su defecto, de"
+" la página de reproducción. Devuelve None si ninguna lo contiene, y la "
+"solicitud se envía sin él."
 
-#: ../../api.rst:17 537a5d9114954c6f95e58061e7fc0347
+#: ../../api.rst:17 14e43936c8f04fa984960d53aaeaf81b
 msgid "Playlist Object"
-msgstr ""
+msgstr "Objeto Playlist"
 
-#: b41f91114a6d4319a0019db49e075ba1 of pytube.contrib.playlist.Playlist:1
+#: 091c677cb2be49a4aec8ab960e72e257 of pytube.contrib.playlist.Playlist:1
 msgid "Load a YouTube playlist with URL"
-msgstr ""
+msgstr "Carga una lista de reproducción de YouTube a partir de una URL"
 
-#: f78894f9114843efb9fde0b3f9007784 of pytube.contrib.playlist.Playlist.html:1
+#: c75c35b314774e1fafcf0a41df92f5b1 of pytube.contrib.playlist.Playlist.html:1
 msgid "Get the playlist page html."
-msgstr ""
+msgstr "Obtiene el HTML de la página de la lista de reproducción."
 
-#: 4ab644242c834ab6bda8d984c1a47bd9 7f382bd8a922428e90da0ef821890974
-#: 90c89cffa79846ea85ba778e068b5668 collections.abc.Sequence.index:1 of
+#: 2f036bea7d41455bba4830f22c3e6486 52948be5391040c592e3404bf5fba4ca
+#: cf3ddbd72be74bbd88c4cd1f9bde200b collections.abc.Sequence.index:1 of
 msgid "Raises ValueError if the value is not present."
-msgstr ""
+msgstr "Lanza ValueError si el valor no está presente."
 
-#: 75ddc98f592c4236b5b461623aea602a collections.abc.Sequence.index:3
-#: f11c8b58df22490fb9a1b10bc4eeac80 faf2ead71ca84728982cc2af023ffd42 of
+#: 589aa0cc95f04b898906f8135ff3c3f4 b6b2da9ef51a475e88434d7b76f60b7f
+#: collections.abc.Sequence.index:3 e12dd765e12648e8a6805081c3d1d050 of
 msgid "Supporting start and stop arguments is optional, but recommended."
-msgstr ""
+msgstr "Admitir los argumentos start y stop es opcional, pero recomendable."
 
-#: 1b9b51c3e8684b5c8d99c9761ddff813 6e7d1a4b56f84ca79c44d39d28d6c754 of
+#: 35e822ffbd1749c09653192db2438d9b a5454d08b5c64997a9a14c380eb8265f of
 #: pytube.contrib.channel.Channel.initial_data:1
 #: pytube.contrib.playlist.Playlist.initial_data:1
 msgid "Extract the initial data from the playlist page html."
 msgstr ""
+"Extrae los datos iniciales del HTML de la página de la lista de "
+"reproducción."
 
-#: 717bc4ce775944e8a626b291eb657d2d e72c50d5200b4b8d9a8bc0114b59b913 of
+#: 25f889595d9d45e382e5803196d6dfa3 d084e637589246c68202d7992686ba13 of
 #: pytube.contrib.channel.Channel.last_updated:1
 #: pytube.contrib.playlist.Playlist.last_updated:1
 msgid "Extract the date that the playlist was last updated."
 msgstr ""
+"Extrae la fecha de la última actualización de la lista de reproducción."
 
-#: 029bcbf052e04a32b1df7ea47c84c81d 1adb049c230f41b6bfaf66480a8b2f47 of
+#: 1f1d7da527114c578ccca9bfbb6013ae f37ca5cd9a7b412f95175b5b368fc46e of
 #: pytube.contrib.channel.Channel.last_updated:3
 #: pytube.contrib.playlist.Playlist.last_updated:3
 msgid ""
 "For some playlists, this will be a specific date, which is returned as a "
-"datetime object. For other playlists, this is an estimate such as \"1 "
-"week ago\". Due to the fact that this value is returned as a string, "
-"pytube does a best-effort parsing where possible, and returns the raw "
-"string where it is not possible."
+"datetime object. For other playlists, this is an estimate such as \"1 week "
+"ago\". Due to the fact that this value is returned as a string, pytube does "
+"a best-effort parsing where possible, and returns the raw string where it is"
+" not possible."
 msgstr ""
+"Para algunas listas de reproducción, será una fecha específica que se "
+"devuelve como un objeto datetime. Para otras, es una estimación como \"1 "
+"week ago\". Debido a que este valor se devuelve como cadena, pytube hace el "
+"mejor intento posible de análisis y devuelve la cadena original cuando no es"
+" posible."
 
-#: ../../api.rst 01be67da158d48768b0611a59c35a83f
-#: 058b4a8a19fe43d3b0483dfbee27d833 05914014e4d54df8b425f10f11becc0b
-#: 0b0662102356429e9665937b8f962e02 0b165fd245994e8ba4dad80abc149667
-#: 0bdde4291b3042b188c322240bbe8feb 10d2322d2ff54988aa8c02097eeb5e52
-#: 1c801953222d45fb95a09b8fa04ddb9e 1d1a385403534686a485339795dfaced
-#: 22cff3a9af7f4cb5a43d5432a7648751 24a623940f204f8ba804369589d9b93c
-#: 257d879b1afa42ca9502696fdcbc063d 269be214cc2446c395dd5ef07c6aaabf
-#: 26d84234b06046ac97d4bf7cc3a8d98a 2985297372184b8e8e14b7c951d86cc2
-#: 29dd9e1397104036b580ce9b2fde7027 312b25fe764d4c0aa6ab53e8297ab6b8
-#: 34bbf36942fd4533ade30e7733179393 36d25d5bbc65413787eb1c5ef6fb214c
-#: 36f34b789092426b9f22520167f2bb9a 38e558f328124d878b467b8e154afcdf
-#: 41c9b55a14d447babf76d3366581573f 446f4e0022de4954a36e9418e0dd344d
-#: 46c8f0a9f16345b0b9acfda03afbc531 4c2ca292a5734d62941ea7f460e008b1
-#: 5103bec7741f43f4903e95d1f5939548 52b74eea7e70440b8857cb28f496b57e
-#: 574d0f117b814f0b918b64e5a3ae7a73 576a7e14f80644eca7cbf76f933587a6
-#: 5a6cdada5a9249eab9f0a127810ff0c0 63f9713d74404f7a9d66ce49402b321b
-#: 70964c4e2636454f8a3b77d7868d107d 736411f5fc094b5da2fb015fa6492ce5
-#: 78b053c1917a4f5a8b13fbd978a95e06 7b790290878e474892826505e27449d0
-#: 7bb76521b6904de58058e74cfe7a545f 8094f7583a5d44d48c38560c53202ee6
-#: 8176df0a4d214fffa047d6db3062b55f 8263ec115f9b44da86098b29428d4666
-#: 845614eaba9a42b3b618fa2089e3eb0d 8e10d2e72eb244a784064c8b8456e7af
-#: 9084478cb7e1488989457926da687ceb 916dfe1c892d432582db312f9827984e
-#: 929f25f9dab945b5999d74a1e87c1ced 93036986d231444087975ba20ce518c3
-#: 93d4f97d74d34d9583470c10d6f23913 9b0730ba4c67497db47ffbaba38df324
-#: 9e60daa51ba1485594e118a5b7344c17 a4659e9c6bf544259ab63f086c306899
-#: a6a793b352ee476bb37b3c1a1da8e0ee a7fd082a3e3f43209dd3478ae5d06cb1
-#: aa546b70623242299645efa5845b4da4 b34ebd1ff1eb4160af163f7c0ada40eb
-#: b8834f8d64e24002988e5b9c4fbb55b3 b89c98d19945404fb04e87972d745688
-#: ba06cd4e0d734927b42a24e5f2100ca0 ba5016d99f314e729d23e796211ecadf
-#: be683cf86e354671beda60d96471bcda c036160d426c461381d532eb10530f20
-#: c07de12608cb4bc995ccc7368e66806f c5b326a3059c4db2a41b462b67fae7f6
-#: c6fae13548704983a0abcb6fb0f8d815 c9edd69a0a0d49ae86b043a85857f56e
-#: d20283c98438485ea7860b27190ed073 e157d6530e4c4ebf972d8305a76ee0d6
-#: e3438d95d92e4248a8d8bfc2c938f1c9 ee4c397a1ce940689b558de3272df101
-#: f57e69c826ef4b4eb8953d729b5c91ee f66aae473de248b9a96ba4295772245f
-#: f92c0fc669c440c9ac48ad419dec0bc2 fabc7500c6a7412ba0c8d6f048b3fee5
-#: ff20e461007a4d3f974179e98360681a of
+#: ../../api.rst 002c9c5c6f40421884ccff19f9011e9a
+#: 00cca843ce9f41bdbc1f8460d705048f 03bf765f5e9148cc8fdcc7786fa5d10d
+#: 05f5f33789a1403cb1a6e171cdfc4c9e 13035360d082438f9dfdc0d7f1f0d03c
+#: 14233446be4d44b68ef32450cd9524bb 15735144204b44998eaca8e5d8b57d77
+#: 15b420da432843919a432f601770d7e3 1a56309f3a654816b9e74de9dca7cb8e
+#: 1a74837eca9040679c16193837941c62 1b3f1eb33edf49a6a88c7bc64945ce21
+#: 2bb349ddb11f406a82b33d61eedfa272 2cc810af68bc4ec7a141f03812343201
+#: 2d759a0bf2134f7488d86f8c083063a0 3ea750c2b78245d584f19ff41fd31816
+#: 41020d977372431fb1d29b7890baddb0 42c2331ee79445b099ae028b73813143
+#: 480d5348fd1b48ae9573db75bd01c98f 525de83e8e0946388c8f07dcadc21b78
+#: 536089cdab3047bcb94b9aaacda90251 53c48ed65f074c28bb3db9486189aa21
+#: 53f581ca74b24b4d824e186f3eae0061 5539e46fe1a848e0b10e8397af4dc82a
+#: 5c0a109e749f4e8998ab149fe2433b4a 608c68f096b9400c89850fbe0ca188f9
+#: 6445f64aea65459794b8d72df6fed42c 6a74895f1f7241dbb2d580e7ed90f172
+#: 6cae131e26954fe1b3a4589834a22d08 71fb3d18f9b94aaeae8d99d13919d743
+#: 72aa985fe32d45c0a1c20531ae41feae 7718e65d3c8a4f3fa9aad9b15a1ad06d
+#: 788b77c2bb994b22aeb5b2e5b49f5274 78bb8ebf4beb4d9fb5099c7af3b72cdb
+#: 7b1a5c0bed1e40a89e54a3e70bb33b47 7e8111255f2c41f0aba4678d65f7c82f
+#: 7f1ee0b916d54732bf3e18531a101625 80e797e5eeca46f88c282e229a1b3800
+#: 82a1692ef21247c98184cf3c120e578b 83bd2f877f00401da8dbb37cb3fa42de
+#: 8bbc19a72c0f402390ad132cff341540 8c5a81ec601d41c584ec306e564b39f5
+#: 8c69af98048246909d3c2e0366976fd2 9493ffe07344419393b5e91bbd838e10
+#: 97767e01da604603a1c53e18f89c196d 98d2196e63b2423c949cfc167bf2f05c
+#: 990af33ccd60440fbbbbc8367dd823c5 9b67c8cc34a044d5a309d6b78a04d703
+#: 9e32996bc0d84e588e681468e96098da a55083c086774778b8f9887da10d8ddc
+#: ac8010211c004039b753d4d2aef7beda b14ba1c1df2a4c7ba9213182c77df3f8
+#: b4436639f5fc42ccbae3e5fe8168859c bc9a7783d1b7490489214f2b11df1369
+#: bdaff3b57528406086d40609384fa912 c06290c10ecc41cc98a461b95c79e34f
+#: c1362639ce264f06baa95188d3330fad c2f313ecb60d477d960ea17181b17daf
+#: c974fbef58524ce58c746c637ef848bd cf090cffcc414aa0b14fd5890324ba01
+#: d214cac91ca540268ea8de5f01c0b967 d235ee9c359548529f917238a5621681
+#: d58d73f492f44685a7dcbb5f3fdc6bc3 dcb59727b285447fb1ef34c012382e67
+#: e1ff6552f82840be9921550c4a3d88e9 e84c2453d1da4faebcf74df43fa8aff8
+#: e9052a0b6295468f962cc12ad4dc4b90 f3000a1751554fe6ac104969ed85ec84
+#: f479d2bd00554feeba4c7c4236ce7ec1 f65e275fd2f9444ebdd494707599b033
+#: faf3c15adc60411586ff2abd1287451e fd9bb8adb0d042ef89e62ce44328fb95
+#: ffdb0ded150c4589bf1b8239b48726c2 of
 #: pytube.captions.Caption.float_to_srt_time_format
 msgid "Returns"
-msgstr ""
+msgstr "Devuelve"
 
-#: 95a2c13766d14ca49c57550ff5e59487 96dcfa6c2dd64219965c844181d2178b of
+#: 066f943200e3454f88e20f6e38ba23b6 2ef67861575e4516af65db86bb97baf8 of
 #: pytube.contrib.channel.Channel.last_updated:8
 #: pytube.contrib.playlist.Playlist.last_updated:8
 msgid "Date of last playlist update where possible, else the string provided"
 msgstr ""
+"Fecha de la última actualización de la lista de reproducción cuando es "
+"posible; en caso contrario, la cadena proporcionada"
 
-#: 55df2c1554a940fcb004240419d19bda 7b25c36b67e7453d920a9c1b6aa69f33 of
+#: 1d4e71737fc64a528e5808634f12a565 f0ac1d548a6d42cd91f292fc02a7c42f of
 #: pytube.contrib.channel.Channel.length:1
 #: pytube.contrib.playlist.Playlist.length:1
 msgid "Extract the number of videos in the playlist."
-msgstr ""
+msgstr "Extrae el número de videos en la lista de reproducción."
 
-#: 5423e560c369455a89ce6d12b33256d9 7eca4f82665142fb88c2174d463c9008 of
+#: 00abfdb09239495bb932adf1cf47a0d6 7e4034c6f8524193ba10c2dd3bebbbfd of
 #: pytube.contrib.channel.Channel.length:3
 #: pytube.contrib.playlist.Playlist.length:3
 msgid "Playlist video count"
-msgstr ""
+msgstr "Cantidad de videos de la lista de reproducción"
 
-#: 60fcc494c8ab4a2abdbb178bccf8f868 9199b3f02b874a67beb99402b9a6136f of
+#: 838dbec4ae4d4d5290c487268237c74d 9f25f55106f942c09778807b0ba70134 of
 #: pytube.contrib.channel.Channel.owner:1
 #: pytube.contrib.playlist.Playlist.owner:1
 msgid "Extract the owner of the playlist."
-msgstr ""
+msgstr "Extrae el propietario de la lista de reproducción."
 
-#: 4e51821f084c47f2867d6262039a0c24 c3e205ac88fd413c81c9dca0908a772c of
+#: 46fc6f0b240e465d8df8fd8a9019f920 8514a311254e4565aac20f3f736f6976 of
 #: pytube.contrib.channel.Channel.owner:3
 #: pytube.contrib.playlist.Playlist.owner:3
 msgid "Playlist owner name."
-msgstr ""
+msgstr "Nombre del propietario de la lista de reproducción."
 
-#: 876a434a08ad44b48dd5f74820ed50fa cb6b1f9700514c1291c0faee5411a5e0 of
+#: ecba34c6b4bc4e2cafc5c622e66f8edb f600f9337d4c45cf8754390ba3bd30cc of
 #: pytube.contrib.channel.Channel.owner_id:1
 #: pytube.contrib.playlist.Playlist.owner_id:1
 msgid "Extract the channel_id of the owner of the playlist."
-msgstr ""
+msgstr "Extrae el channel_id del propietario de la lista de reproducción."
 
-#: cee4c551b07343a29d4835bd370f41cc dc8fd0abbf2a483f917231002f18339e of
+#: 6098631808b34574a05bc6ca70580e15 efd56589e15440f4a144a3c2ec36475c of
 #: pytube.contrib.channel.Channel.owner_id:3
 #: pytube.contrib.playlist.Playlist.owner_id:3
 msgid "Playlist owner's channel ID."
-msgstr ""
+msgstr "ID del canal del propietario de la lista de reproducción."
 
-#: ace3117e67ef4f2e8525a4617f858b32 fe7dcfb302b548c2bfd0fc798afa955f of
+#: 5744261816a54ccd9ff79ccdb11f5a79 ec96d464256e420c8d34a8d1938b294a of
 #: pytube.contrib.channel.Channel.owner_url:1
 #: pytube.contrib.playlist.Playlist.owner_url:1
 msgid "Create the channel url of the owner of the playlist."
-msgstr ""
+msgstr "Crea la URL del canal del propietario de la lista de reproducción."
 
-#: 49279bcffb834c39b0d0790e0863d4fb 5b8a8328b9e44fe988582a7e8f4ccf24 of
+#: 1570a30d9c8f4a068dc06cf7318724b5 a5323df20bcb49e08bf2c28c23cf2031 of
 #: pytube.contrib.channel.Channel.owner_url:3
 #: pytube.contrib.playlist.Playlist.owner_url:3
 msgid "Playlist owner's channel url."
-msgstr ""
+msgstr "URL del canal del propietario de la lista de reproducción."
 
-#: 4033361da7bb44749bbfb04a1c7f3dab 9116e1439b324a0aafb1606db82c29b2 of
+#: 1087043c302842aaba7112dbacea8e28 788138802b1a4a00abaa48f50edd6925 of
 #: pytube.contrib.channel.Channel.playlist_id:1
 #: pytube.contrib.playlist.Playlist.playlist_id:1
 msgid "Get the playlist id."
-msgstr ""
+msgstr "Obtiene el ID de la lista de reproducción."
 
-#: b35920ef5a644daeb875b1b9b494756c f9a84f6250424e7fa04aa78dd296e256 of
+#: 0c2360f5c5b9448e9c8a04538e285e38 cdaefc46299d413cb3b9c32d0c6f049f of
 #: pytube.contrib.channel.Channel.playlist_url:1
 #: pytube.contrib.playlist.Playlist.playlist_url:1
 msgid "Get the base playlist url."
-msgstr ""
+msgstr "Obtiene la URL base de la lista de reproducción."
 
-#: 5b1970d454ba4a55b6957180b63fe2ca e10890f224ac454e874d6dee5d6caeeb of
+#: 5c4c6dd31ccc4f67943fd2b8f1f0ac4a 970067d9182d4e5db46afadce0102e3d of
 #: pytube.contrib.channel.Channel.sidebar_info:1
 #: pytube.contrib.playlist.Playlist.sidebar_info:1
 msgid "Extract the sidebar info from the playlist page html."
 msgstr ""
+"Extrae la información de la barra lateral del HTML de la página de la lista "
+"de reproducción."
 
-#: 4e5b43be24c2443fad896750dbd2ed27 8d500526bb9b4dfea3e3f90cd3222ee0 of
+#: 6db35e1d2b5e49fcac18d3a8f8e36ed2 b992b6c63b7d4f9ca367d96ffe7e33df of
 #: pytube.contrib.channel.Channel.title:1
 #: pytube.contrib.playlist.Playlist.title:1
 msgid "Extract playlist title"
-msgstr ""
+msgstr "Extrae el título de la lista de reproducción"
 
-#: 226f7f544e7049e2a8dc0a026bbc5014 2e52f4088f14407e8481909eb6f21d5f of
+#: 80582a369e724b7f9b5fafaec0403b70 f58cb551b1dc432f9c5787655c2046cb of
 #: pytube.contrib.channel.Channel.title:3
 #: pytube.contrib.playlist.Playlist.title:3
 msgid "playlist title (name)"
-msgstr ""
+msgstr "título (nombre) de la lista de reproducción"
 
-#: 3a7b3dca1a364a93b421033a94401386 6e09a1c2efd24c9e8d993f0c400e5e8e of
+#: b313af64bdd4450fb7b2a1cbb35b4675 e258ec44712841e8a2193a171b263416 of
 #: pytube.contrib.playlist.Playlist.trimmed:1
 msgid "Retrieve a list of YouTube video URLs trimmed at the given video ID"
 msgstr ""
+"Obtiene una lista de URL de videos de YouTube recortada en el ID de video "
+"dado"
 
-#: 14e3bed301a6499cb9b4d23f47b40952 d816523ebbf94aff8a3e48cf379575fe of
+#: 70ede97a37914de3918c573ebef95381 c621eca1a8f341deb02ac90ffcc5af9b of
 #: pytube.contrib.playlist.Playlist.trimmed:3
 msgid ""
-"i.e. if the playlist has video IDs 1,2,3,4 calling trimmed(3) returns "
-"[1,2] :type video_id: str"
+"i.e. if the playlist has video IDs 1,2,3,4 calling trimmed(3) returns [1,2] "
+":type video_id: str"
 msgstr ""
+"es decir, si la lista de reproducción tiene los ID de video 1,2,3,4, llamar "
+"a trimmed(3) devuelve [1,2] :type video_id: str"
 
-#: 82df9c256ba44167a9e65ab461f120fb bd7b8016564b4820b75a151fa46b7695 of
+#: 5c8a946872b149a787828d490bc9cc3c 74f99a1d3bc141eaa2584116ae241f1b of
 #: pytube.contrib.playlist.Playlist.trimmed:6
 msgid "video ID to trim the returned list of playlist URLs at"
 msgstr ""
+"ID de video en el que recortar la lista devuelta de URL de la lista de "
+"reproducción"
 
-#: 406ceec76f914326a982e754efdee0fb 428d2840b3e94ff2ab5e4c797429772f of
+#: 7822c23f88d44f37aca4fe66ea2940b9 a5470114909343ff98dc869b18f7ed1d of
 #: pytube.contrib.playlist.Playlist.trimmed:8
 msgid "List of video URLs from the playlist trimmed at the given ID"
 msgstr ""
+"Lista de URL de videos de la lista de reproducción recortada en el ID dado"
 
-#: 14394c4968c142f581d0c005264b6d84 ed1a4991c5c14b3189dd6f0b646ab3e6 of
+#: 41f6018b9f164bc2a31ecf25e015caaa 8056efd98f424bd0a13eb99a6cc128d2 of
 #: pytube.contrib.playlist.Playlist.url_generator:1
 msgid "Generator that yields video URLs."
-msgstr ""
+msgstr "Generador que produce URL de videos."
 
-#: 0b7017d5469e466891fff730068b8be6 0dd55bbc0a9442d5920f385a88d51e58 of
+#: 7e35e9022d3744c4a4c9989f705f7119 acbf0aee5fd94caa8c456cc589fbb5a4 of
 #: pytube.contrib.playlist.Playlist.url_generator
 msgid "Yields"
-msgstr ""
+msgstr "Produce"
 
-#: 7c3cdf7eb8e4491a8e7c7a840473db64 ba8802da995e4d8f9ac872d9ce559d6f of
+#: 9aaffa563add49f0ae78fd9db04a7e82 beefadb84f8f4b0a8ba2e96044013215 of
 #: pytube.contrib.playlist.Playlist.url_generator:3
 msgid "Video URLs"
-msgstr ""
+msgstr "URL de videos"
 
-#: 429dd0147cea4a81bbb74f8a3a7209d2 fe85c0353f904a8abe01c07a5b7a8584 of
+#: 7f75ff48fa154208823a90a133bc1b6c ac09c47b1a634a26a4271db1e1d06ec8 of
 #: pytube.contrib.channel.Channel.video_urls:1
 #: pytube.contrib.playlist.Playlist.video_urls:1
 msgid "Complete links of all the videos in playlist"
-msgstr ""
+msgstr "Enlaces completos de todos los videos de la lista de reproducción"
 
-#: 6c154e755760463baeffb39a6ecb61ef dc16376c691f46e3b14606981a4ad292 of
+#: 41adc2192247427c9606f99c57d43d90 84dfb7fff41f4a60afd1d7b23add309b of
 #: pytube.contrib.channel.Channel.video_urls:4
 #: pytube.contrib.playlist.Playlist.video_urls:4
 msgid "List of video URLs"
-msgstr ""
+msgstr "Lista de URL de videos"
 
-#: c2006895e0c44bdeaefd304a8a74ed3c f0c3fd90be0d4b8d846f0450f46f8572 of
+#: 01cd15d5e0c6468eadaad28ecf2113d4 476bc0c95a7a4134a092d7408762a939 of
 #: pytube.contrib.channel.Channel.videos:1
 #: pytube.contrib.playlist.Playlist.videos:1
 msgid "Yields YouTube objects of videos in this playlist"
-msgstr ""
+msgstr "Produce objetos YouTube de los videos de esta lista de reproducción"
 
-#: 8ee31c5d71504bdc9c9032532620b4e2 e925ff10938543df909463edb9f224a9 of
+#: 392cb46f482d4456a5f1f861bce4c0f7 4f27b452fa0345d489fa829132a16f79 of
 #: pytube.contrib.channel.Channel.videos:4
 #: pytube.contrib.playlist.Playlist.videos:4
 msgid "List of YouTube"
-msgstr ""
+msgstr "Lista de YouTube"
 
-#: f6b48ae2c7b741788206aa867f7cab79 fc8e7c93bb60423295650cbfbb5378b2 of
+#: 0f5965ba6907416aae118820e9c954de 498a658d4e6a4f4590c89152e8d1b483 of
 #: pytube.contrib.channel.Channel.views:1
 #: pytube.contrib.playlist.Playlist.views:1
 msgid "Extract view count for playlist."
-msgstr ""
+msgstr "Extrae el recuento de visualizaciones de la lista de reproducción."
 
-#: 2d56cfeb627d4aa8b15f08ccc97e00da fcd8c8a129694954ac2f5098ce121a91 of
+#: 2e8a6537e3d343bba0d34415ea83f159 d0031e940d8f4d34a68d1b9aca474252 of
 #: pytube.contrib.channel.Channel.views:3
 #: pytube.contrib.playlist.Playlist.views:3
 msgid "Playlist view count"
-msgstr ""
+msgstr "Recuento de visualizaciones de la lista de reproducción"
 
-#: 3f35eecc9a1b4c7397deb0b2558bcd71 482e1ee508d24476a489422af57bdd81 of
+#: 2ce8efe8a39a4329b20c9ad15a872965 46b3e8839baf44b88952013e33607e7d of
 #: pytube.contrib.channel.Channel.yt_api_key:1
 #: pytube.contrib.playlist.Playlist.yt_api_key:1
 msgid "Extract the INNERTUBE_API_KEY from the playlist ytcfg."
-msgstr ""
+msgstr "Extrae INNERTUBE_API_KEY de ytcfg de la lista de reproducción."
 
-#: 156b8d0b8fa94b0187f89b9c70d7ba6d 4eb3f718cf814d9da39cf2099d9dd617 of
+#: 3b704a66620d4e3db56099900172a4f0 f4c42e2ae5d645a98d4b2539c0e00ece of
 #: pytube.contrib.channel.Channel.ytcfg:1
 #: pytube.contrib.playlist.Playlist.ytcfg:1
 msgid "Extract the ytcfg from the playlist page html."
-msgstr ""
+msgstr "Extrae ytcfg del HTML de la página de la lista de reproducción."
 
-#: ../../api.rst:24 b60effba15e443aa96da45be559ef524
+#: ../../api.rst:24 dd246a55ac2a445ebedd12a8639c6515
 msgid "Channel Object"
-msgstr ""
+msgstr "Objeto Channel"
 
-#: d16dca6eaf55490c80d956c4e85d7546 of
+#: 1d0898168e7a40bd927eabda29244bcd of
 #: pytube.contrib.channel.Channel.about_html:1
 msgid "Get the html for the /about page."
-msgstr ""
+msgstr "Obtiene el HTML de la página /about."
 
-#: 5ed65ed87ed24d53a958793490a133b0 76f0ae9ffb2141e4bce1221b69ccb265
-#: a33f4850347d45a6a22e5053e597076b f5dc66f95be94408a044726a077242f0 of
+#: a97861e1b452497596a2158feb4e392a aca8deeb11484669ab8d7e4360cf4ef8
+#: b76531227a074f80994131af736c6386 feef6f2bf00b4c319ab7079a28c0122e of
 #: pytube.contrib.channel.Channel.about_html:3
 #: pytube.contrib.channel.Channel.community_html:3
 #: pytube.contrib.channel.Channel.featured_channels_html:3
 #: pytube.contrib.channel.Channel.playlists_html:3
 msgid "Currently unused for any functionality."
-msgstr ""
+msgstr "Actualmente no se utiliza para ninguna funcionalidad."
 
-#: bb253cb45acf4410872aafb20fee97d8 of
+#: fc50fef7628e4162811a5cd355459734 of
 #: pytube.contrib.channel.Channel.channel_id:1
 msgid "Get the ID of the YouTube channel."
-msgstr ""
+msgstr "Obtiene el ID del canal de YouTube."
 
-#: eb390af39edc47e4a17cda2f734f3a23 of
+#: 877a081144e64a038498acb0223e2648 of
 #: pytube.contrib.channel.Channel.channel_id:3
 msgid "This will return the underlying ID, not the vanity URL."
-msgstr ""
+msgstr "Devuelve el ID subyacente, no la URL personalizada."
 
-#: 55863adca5394bbd82f50f492d5cb772 of
+#: 231be04985ff4fbdb3184fb1192e7734 of
 #: pytube.contrib.channel.Channel.channel_name:1
 msgid "Get the name of the YouTube channel."
-msgstr ""
+msgstr "Obtiene el nombre del canal de YouTube."
 
-#: 196bb7058f734779bb4dc8f4619acff1 of
+#: e4e69a37432741e7ab1bfba1d34efdf7 of
 #: pytube.contrib.channel.Channel.community_html:1
 msgid "Get the html for the /community page."
-msgstr ""
+msgstr "Obtiene el HTML de la página /community."
 
-#: e31d8d8febac44d381c3d330f390cd79 of
+#: 2ab03fa9768d47c1ac8bf182d95cf6a0 of
 #: pytube.contrib.channel.Channel.featured_channels_html:1
 msgid "Get the html for the /channels page."
-msgstr ""
+msgstr "Obtiene el HTML de la página /channels."
 
-#: 1a039409762a4ab092ddda9478a573bc of pytube.contrib.channel.Channel.html:1
+#: f80b2065ce974e46831055955463ff46 of pytube.contrib.channel.Channel.html:1
 msgid "Get the html for the /videos page."
-msgstr ""
+msgstr "Obtiene el HTML de la página /videos."
 
-#: ca6e732be17149928018f803e3785280 of
+#: a51706ac5e4342cda30a33cd1ed88e1e of
 #: pytube.contrib.channel.Channel.playlists_html:1
 msgid "Get the html for the /playlists page."
-msgstr ""
+msgstr "Obtiene el HTML de la página /playlists."
 
-#: 2267c75b368d421a847804e053110152 of
+#: 4a6614c2846645b19faac0f8ae1915a6 of
 #: pytube.contrib.channel.Channel.vanity_url:1
 msgid "Get the vanity URL of the YouTube channel."
-msgstr ""
+msgstr "Obtiene la URL personalizada del canal de YouTube."
 
-#: 6516a462d258454e84592cb0bbcaac21 of
+#: ac47f7b0c99e4a8a9795771674f98ea9 of
 #: pytube.contrib.channel.Channel.vanity_url:3
 msgid "Returns None if it doesn't exist."
-msgstr ""
+msgstr "Devuelve None si no existe."
 
-#: ../../api.rst:31 1625d46f7522443a9785c99b7617a426
+#: ../../api.rst:31 6fd7463a38d3460eae9c81528e4b6072
 msgid "Stream Object"
-msgstr ""
+msgstr "Objeto Stream"
 
-#: 7f91846809fd461ca0fef34bd020563e of pytube.streams.Stream:1
+#: 23f7592fdd654ee2aada54634d5053e7 of pytube.streams.Stream:1
 msgid "Container for stream manifest data."
-msgstr ""
+msgstr "Contenedor de los datos del manifiesto del flujo."
 
-#: 007c8e4d0bc0498980e3b0a38eae5697 of pytube.Stream.default_filename:1
+#: 4b0ab29cefda4ef0a1dc82d7f6c827e0 of pytube.Stream.default_filename:1
 msgid "Generate filename based on the video title."
-msgstr ""
+msgstr "Genera el nombre de archivo a partir del título del video."
 
-#: 2f5217558e2047bcaf952dec5d6f2c44 of pytube.Stream.default_filename:4
+#: 106bcb2b0fcb4f30b8faa5c0ebc03a87 of pytube.Stream.default_filename:4
 msgid "An os file system compatible filename."
 msgstr ""
+"Un nombre de archivo compatible con el sistema de archivos del sistema "
+"operativo."
 
-#: 93c9c7ec3fb844f1ba9d4a35162c5f4e a23c75cf9396481f9896ce6aeb0e8269 of
+#: 59d86b8c2d41402ea970fdc5b457b0e7 9fb12b92b2aa424491a73425a5fb55e5 of
 #: pytube.captions.Caption.download:1 pytube.streams.Stream.download:1
 msgid "Write the media stream to disk."
-msgstr ""
+msgstr "Escribe el flujo multimedia en el disco."
 
-#: 4c01060aa651400d99a74904b962a102 6b7cbce7d58a49f2bee15081698ec3db of
+#: 423611208ca54c5ebf55d1a992342eaf c7262fada0ac4c88a2afe4a724264de1 of
 #: pytube.captions.Caption.download:11 pytube.streams.Stream.download:3
 msgid ""
 "(optional) Output path for writing media file. If one is not specified, "
 "defaults to the current working directory."
 msgstr ""
+"(opcional) Ruta de salida donde se escribirá el archivo multimedia. Si no se"
+" especifica, se usa el directorio de trabajo actual."
 
-#: 4c70ae7d96b345dc9e539b168351a850 of pytube.streams.Stream.download:7
+#: 8c5a438bf40d47bdb1eba158b06cd838 of pytube.streams.Stream.download:7
 msgid ""
-"(optional) Output filename (stem only) for writing media file. If one is "
-"not specified, the default filename is used."
+"(optional) Output filename (stem only) for writing media file. If one is not"
+" specified, the default filename is used."
 msgstr ""
+"(opcional) Nombre del archivo de salida (solo el nombre base) para escribir "
+"el archivo multimedia. Si no se especifica, se usa el nombre de archivo "
+"predeterminado."
 
-#: 0a15e6eb781c4905a7c6dd755d7e9c9c b4cb5441d5a34f88ac9b5672ab72c150 of
+#: 9fc0e96e38e346bd93b571ec5d159c04 aab70c26d50b42088846ef90207b2fb4 of
 #: pytube.captions.Caption.download:14 pytube.streams.Stream.download:11
 msgid ""
-"(optional) A string that will be prepended to the filename. For example a"
-" number in a playlist or the name of a series. If one is not specified, "
-"nothing will be prepended This is separate from filename so you can use "
-"the default filename but still add a prefix."
+"(optional) A string that will be prepended to the filename. For example a "
+"number in a playlist or the name of a series. If one is not specified, "
+"nothing will be prepended This is separate from filename so you can use the "
+"default filename but still add a prefix."
 msgstr ""
+"(opcional) Cadena que se antepondrá al nombre de archivo. Por ejemplo, un "
+"número en una lista de reproducción o el nombre de una serie. Si no se "
+"especifica, no se antepondrá nada. Es independiente de filename para que "
+"puedas usar el nombre de archivo predeterminado y aun así añadir un prefijo."
 
-#: e83848c2ff54432b87f63f795ecb5745 of pytube.streams.Stream.download:18
+#: eaf102e61f854684ba15dd74c5e2f1a0 of pytube.streams.Stream.download:18
 msgid "(optional) Skip existing files, defaults to True"
 msgstr ""
+"(opcional) Omite archivos existentes; el valor predeterminado es True."
 
-#: e8c27c371a7b4f46a9a103d27fd21f10 of pytube.streams.Stream.download:21
+#: 9b2534c693a94d1889b1d4755261d664 of pytube.streams.Stream.download:21
 msgid "(optional) Request timeout length in seconds. Uses system default."
 msgstr ""
+"(opcional) Tiempo de espera de la solicitud en segundos. Usa el valor "
+"predeterminado del sistema."
 
-#: de25a4068cd94029a83d6667fc846ea7 of pytube.streams.Stream.download:24
+#: 44b23be5c93d40809c365c854d1ac0da of pytube.streams.Stream.download:24
 msgid ""
-"(optional) Number of retries to attempt after socket timeout. Defaults to"
-" 0."
+"(optional) Number of retries to attempt after socket timeout. Defaults to 0."
 msgstr ""
+"(opcional) Número de reintentos tras agotarse el tiempo de espera del "
+"socket. El valor predeterminado es 0."
 
-#: c3e7a35b674f4b08b942a14e4b933a22 of pytube.streams.Stream.download:27
+#: c6c87841def144c48b61a9d732f38e6c of pytube.streams.Stream.download:27
 msgid ""
-"(optional) Download to a temporary ``.part`` file and move into place "
-"only after completion, removing the partial file on error. Defaults to "
-"False."
+"(optional) Download to a temporary ``.part`` file and move into place only "
+"after completion, removing the partial file on error. Defaults to False."
 msgstr ""
+"(opcional) Descarga a un archivo temporal ``.part`` y lo mueve a su "
+"ubicación final solo al completarse, eliminando el archivo parcial en caso "
+"de error. El valor predeterminado es False."
 
-#: 337a96654cdb4937809844a30f62d0c8 of pytube.streams.Stream.download:32
+#: 4bce81931a094dcfba5d04beb2d90ca3 of pytube.streams.Stream.download:32
 msgid "Path to the saved video"
-msgstr ""
+msgstr "Ruta al video guardado"
 
-#: 89391b965a2048ab99a921f98a302919 of pytube.Stream.filesize:1
+#: 4e3cf4e72a6e4098b4263d04e01e1f8d of pytube.Stream.filesize:1
 msgid "File size of the media stream in bytes."
-msgstr ""
+msgstr "Tamaño del archivo del flujo multimedia en bytes."
 
-#: dd511cd99deb4001984e7a66e3b78617 of pytube.Stream.filesize:4
+#: 3db689e469c84cebb889408236ad513f of pytube.Stream.filesize:4
 msgid "Filesize (in bytes) of the stream."
-msgstr ""
+msgstr "Tamaño del archivo (en bytes) del flujo."
 
-#: 6a9f8de464cc4fa2b8fa9fa24dfc3803 of pytube.Stream.filesize_approx:1
+#: 50cdb58c91594001b32600cb257a2363 of pytube.Stream.filesize_approx:1
 msgid "Get approximate filesize of the video"
-msgstr ""
+msgstr "Obtiene el tamaño aproximado del archivo del video"
 
-#: e52d311cca87489fa085cdfc741c2642 of pytube.Stream.filesize_approx:3
+#: e5de0d1bf4f2498b9ef09f4d26ec7b9c of pytube.Stream.filesize_approx:3
 msgid ""
 "Falls back to HTTP call if there is not sufficient information to "
 "approximate"
 msgstr ""
+"Recurre a una llamada HTTP si no hay suficiente información para hacer la "
+"aproximación"
 
-#: dae91ae3f6ff43b184bfc1e532ba9511 of pytube.Stream.filesize_approx:6
+#: 6618310067f54166910dee84ce6b5dd6 of pytube.Stream.filesize_approx:6
 msgid "size of video in bytes"
-msgstr ""
+msgstr "tamaño del video en bytes"
 
-#: 1db6d0c6ec6943d5b368e30b8161bee2 of pytube.Stream.filesize_gb:1
+#: 7af1d5b09a784f6c8e4936b484629a85 of pytube.Stream.filesize_gb:1
 msgid "File size of the media stream in gigabytes."
-msgstr ""
+msgstr "Tamaño del archivo del flujo multimedia en gigabytes."
 
-#: 0bcd5ee977924d318e5428aa6ff65057 of pytube.Stream.filesize_gb:4
+#: 30930af354434f2287772a12fd982c5c of pytube.Stream.filesize_gb:4
 msgid "Rounded filesize (in gigabytes) of the stream."
-msgstr ""
+msgstr "Tamaño redondeado del archivo (en gigabytes) del flujo."
 
-#: 2af5cbf8391447f2a16c5c736a99d447 of pytube.Stream.filesize_kb:1
+#: 969d1c0b787b45859f1ba35e7392fd57 of pytube.Stream.filesize_kb:1
 msgid "File size of the media stream in kilobytes."
-msgstr ""
+msgstr "Tamaño del archivo del flujo multimedia en kilobytes."
 
-#: 095e74c1a3f947cd8a35ef1fc6523418 of pytube.Stream.filesize_kb:4
+#: d25e3b4eebee40a682c2988f99859f3c of pytube.Stream.filesize_kb:4
 msgid "Rounded filesize (in kilobytes) of the stream."
-msgstr ""
+msgstr "Tamaño redondeado del archivo (en kilobytes) del flujo."
 
-#: 1d5bff1ca1634db597d97f81c67353b2 of pytube.Stream.filesize_mb:1
+#: 97b957d9236f4a8e826b28708907ebc7 of pytube.Stream.filesize_mb:1
 msgid "File size of the media stream in megabytes."
-msgstr ""
+msgstr "Tamaño del archivo del flujo multimedia en megabytes."
 
-#: 0bcbf55b39a445c280d424509160506b of pytube.Stream.filesize_mb:4
+#: bb63d82db1d04a90b998602d77340439 of pytube.Stream.filesize_mb:4
 msgid "Rounded filesize (in megabytes) of the stream."
-msgstr ""
+msgstr "Tamaño redondeado del archivo (en megabytes) del flujo."
 
-#: 1a269f516772432390536671e73c374e of pytube.Stream.includes_audio_track:1
+#: 03b4a4a14302488d82e776099513ba81 of pytube.Stream.includes_audio_track:1
 msgid "Whether the stream only contains audio."
-msgstr ""
+msgstr "Indica si el flujo contiene solo audio."
 
-#: 9fd056b5234d47129e23b025f751f89a of pytube.Stream.includes_video_track:1
+#: ece8f8335556465db14185845aa12b5e of pytube.Stream.includes_video_track:1
 msgid "Whether the stream only contains video."
-msgstr ""
+msgstr "Indica si el flujo contiene solo video."
 
-#: 176d69ce1c254d5cbc30deb305ed0970 of pytube.Stream.is_adaptive:1
+#: 144dfe19538443f6956a0d3cb004702c of pytube.Stream.is_adaptive:1
 msgid "Whether the stream is DASH."
-msgstr ""
+msgstr "Indica si el flujo es DASH."
 
-#: 4c968f1dea474c7091d060bf65fa295e of pytube.Stream.is_progressive:1
+#: 68f0853703dc480ba10d51937c064f5e of pytube.Stream.is_progressive:1
 msgid "Whether the stream is progressive."
-msgstr ""
+msgstr "Indica si el flujo es progresivo."
 
-#: f3270e75aa954cdf9062093ba39914cf of pytube.streams.Stream.on_complete:1
+#: e4dcfb8392214d75b309ad889ff6a576 of pytube.streams.Stream.on_complete:1
 msgid "On download complete handler function."
-msgstr ""
+msgstr "Función controladora al completarse la descarga."
 
-#: bd20eaf7f5cf43e2a3d863d602008979 c7e24f76a6374f4899eb8c65dfeb9b79 of
+#: 516baf4de7604cfcb77d221534f3cabf 65b63151fcf94b7087cfe8df2557a549 of
 #: pytube.streams.Stream.on_complete:3 pytube.streams.Stream.on_progress:9
 msgid "The file handle where the media is being written to."
 msgstr ""
+"El identificador de archivo donde se está escribiendo el contenido "
+"multimedia."
 
-#: 5a87b070c4e547e09c152cb0f251df21 of pytube.streams.Stream.on_progress:1
+#: f1c4fb75c65b42e59e60396979202a7d of pytube.streams.Stream.on_progress:1
 msgid "On progress callback function."
-msgstr ""
+msgstr "Función de callback de progreso."
 
-#: 380289ee141d4691af30b07b7842b7ae of pytube.streams.Stream.on_progress:3
+#: 8e2b9e20608e483094caf195ce474d71 of pytube.streams.Stream.on_progress:3
 msgid ""
 "This function writes the binary data to the file, then checks if an "
-"additional callback is defined in the monostate. This is exposed to allow"
-" things like displaying a progress bar."
+"additional callback is defined in the monostate. This is exposed to allow "
+"things like displaying a progress bar."
 msgstr ""
+"Esta función escribe los datos binarios en el archivo y luego comprueba si "
+"hay una función de callback adicional definida en monostate. Se expone para "
+"permitir cosas como mostrar una barra de progreso."
 
-#: f6cdc4728fef45008d84e140ee47b3a0 of pytube.streams.Stream.on_progress:7
+#: 5509059597b048869a1cfb92e3e262af of pytube.streams.Stream.on_progress:7
 msgid "Segment of media file binary data, not yet written to disk."
 msgstr ""
+"Segmento de datos binarios del archivo multimedia aún no escrito en el "
+"disco."
 
-#: 4f99a28eecd64d3dbd28f73538123f21 of pytube.streams.Stream.on_progress:13
+#: 717600e7646d47619863aa3558f128b3 of pytube.streams.Stream.on_progress:13
 msgid ""
 "The delta between the total file size in bytes and amount already "
 "downloaded."
 msgstr ""
+"La diferencia entre el tamaño total del archivo en bytes y la cantidad ya "
+"descargada."
 
-#: d434790fbee04b46b230cd5892b3c270 of pytube.streams.Stream.parse_codecs:1
+#: fa0cccb683754aeabfcb36418cf59bfb of pytube.streams.Stream.parse_codecs:1
 msgid "Get the video/audio codecs from list of codecs."
-msgstr ""
+msgstr "Obtiene los códecs de video y audio a partir de una lista de códecs."
 
-#: a5667bc9963d4bab9476ceb591108deb of pytube.streams.Stream.parse_codecs:3
+#: d8c86a5a0e6946388dd0a6afd9e36ebb of pytube.streams.Stream.parse_codecs:3
 msgid ""
 "Parse a variable length sized list of codecs and returns a constant two "
-"element tuple, with the video codec as the first element and audio as the"
-" second. Returns None if one is not available (adaptive only)."
+"element tuple, with the video codec as the first element and audio as the "
+"second. Returns None if one is not available (adaptive only)."
 msgstr ""
+"Analiza una lista de códecs de longitud variable y devuelve una tupla "
+"constante de dos elementos, con el códec de video como primer elemento y el "
+"de audio como segundo. Devuelve None si uno no está disponible (solo "
+"adaptativo)."
 
-#: 28a84ca5ddaa4259bf8f53c1047fc1b5 of pytube.streams.Stream.parse_codecs:9
+#: 529687c3f1d14fc09eb2b7c224baeefa of pytube.streams.Stream.parse_codecs:9
 msgid "A two element tuple with audio and video codecs."
-msgstr ""
+msgstr "Una tupla de dos elementos con los códecs de audio y video."
 
-#: 5c47963014004242abccd19cd152f8ef of pytube.streams.Stream.stream_to_buffer:1
+#: 9c8c85ce8fed4a4eaa844e02062fcbf2 of
+#: pytube.streams.Stream.stream_to_buffer:1
 msgid "Write the media stream to buffer"
-msgstr ""
+msgstr "Escribe el flujo multimedia en un búfer"
 
-#: b7a0e2c106114a64ba485347b543f105 of pytube.Stream.title:1
+#: 99c26f6018594dcb8bc043a68beb9451 of pytube.Stream.title:1
 msgid "Get title of video"
-msgstr ""
+msgstr "Obtiene el título del video"
 
-#: a2bddbd9a73c424fbed64ce86e673605 of pytube.Stream.title:4
+#: 464eb4afd9f54774b3be14f7dc99803f of pytube.Stream.title:4
 msgid "Youtube video title"
-msgstr ""
+msgstr "Título del video de YouTube"
 
-#: ../../api.rst:38 fff02782da154812aa49c8a2133076b3
+#: ../../api.rst:38 91ccd7ab9e87435183cfdc69424fa7d3
 msgid "MergedStream Object"
-msgstr ""
+msgstr "Objeto MergedStream"
 
-#: dafcff0343134c4db3b044d4f49bec56 of pytube.merged_stream.MergedStream:1
+#: 530e597b9f7b42b88f71f234180307a1 of pytube.merged_stream.MergedStream:1
 msgid "A video-only stream and an audio-only stream, merged on download."
 msgstr ""
+"Un flujo de solo video y un flujo de solo audio fusionados al descargar."
 
-#: 7a2cc030fb1a4140a8221daf748a3ded of pytube.merged_stream.MergedStream:3
+#: c88be0032407487ba7191e05fa4c2517 of pytube.merged_stream.MergedStream:3
 msgid ""
 "It has the :class:`Stream <pytube.Stream>` interface for describing and "
-"downloading a video, so it can be used where a progressive stream would "
-"be. There is no single ``url``: use ``video_stream.url`` and "
+"downloading a video, so it can be used where a progressive stream would be. "
+"There is no single ``url``: use ``video_stream.url`` and "
 "``audio_stream.url``."
 msgstr ""
+"Tiene la interfaz :class:`Stream <pytube.Stream>` para describir y descargar"
+" un video, por lo que puede usarse donde se usaría un flujo progresivo. No "
+"tiene una única ``url``: usa ``video_stream.url`` y ``audio_stream.url``."
 
-#: 56262d6f755d455e938c364aaf03945b of pytube.MergedStream.bitrate:1
+#: 6116756483c8461182559a64abbf5702 of pytube.MergedStream.bitrate:1
 msgid "Combined bitrate of the two streams."
-msgstr ""
+msgstr "Tasa de bits combinada de los dos flujos."
 
-#: 69f3fb1212b34089ac201c107ea0670f of
+#: 2c5aee00e3f84639abb15ab0d8c8cda3 of
 #: pytube.merged_stream.MergedStream.download:1
 msgid "Download both streams and merge them into one file with ffmpeg."
-msgstr ""
+msgstr "Descarga ambos flujos y los fusiona en un solo archivo con ffmpeg."
 
-#: 579fd85cd51e4045b97d62060f26a8e6 of
+#: f7c9056c3a274e18b253c43aa696cceb of
 #: pytube.merged_stream.MergedStream.download:3
 msgid ""
 "Takes the same arguments as :meth:`Stream.download "
-"<pytube.Stream.download>`. The parts are downloaded and merged in a "
-"private temporary directory next to the output, and the merged file is "
-"moved into place only once ffmpeg succeeds, so an interrupted or failed "
-"merge leaves nothing at the output path. The on_progress callback is "
-"called for each part as it downloads, and on_complete once, with this "
-"MergedStream and the merged file."
+"<pytube.Stream.download>`. The parts are downloaded and merged in a private "
+"temporary directory next to the output, and the merged file is moved into "
+"place only once ffmpeg succeeds, so an interrupted or failed merge leaves "
+"nothing at the output path. The on_progress callback is called for each part"
+" as it downloads, and on_complete once, with this MergedStream and the "
+"merged file."
 msgstr ""
+"Acepta los mismos argumentos que :meth:`Stream.download "
+"<pytube.Stream.download>`. Las partes se descargan y fusionan en un "
+"directorio temporal privado junto a la salida, y el archivo fusionado se "
+"mueve a su ubicación final solo cuando ffmpeg termina correctamente, por lo "
+"que una fusión interrumpida o fallida no deja nada en la ruta de salida. El "
+"callback on_progress se invoca para cada parte mientras se descarga, y "
+"on_complete una sola vez con este MergedStream y el archivo fusionado."
 
-#: ../../api.rst 911fc9391eaf418180ff45e5103231b1
+#: ../../api.rst fac1d4a6d7ae4c7e9be78afb662266a1
 msgid "Raises"
-msgstr ""
+msgstr "Lanza"
 
-#: 29e9241f449d408dbb4960d049fb2114 of
+#: 5c48674842664ff5995432e4a09af2cd of
 #: pytube.merged_stream.MergedStream.download:11
 msgid "If ffmpeg isn't installed. Nothing is downloaded then."
-msgstr ""
+msgstr "Si ffmpeg no está instalado. En ese caso no se descarga nada."
 
-#: b2a09c89531a4d45ba9f5b551aab3cbf of
+#: 13b0fbedbb734e61b4e9812289f7eeaa of
 #: pytube.merged_stream.MergedStream.download:13
 msgid "If ffmpeg fails to merge the parts."
-msgstr ""
+msgstr "Si ffmpeg no logra fusionar las partes."
 
-#: 6deed033ba504745981c606d8ba92a2c of
+#: 205a49742c834702a06129ea33153ce7 of
 #: pytube.merged_stream.MergedStream.download:15
 msgid "Path to the merged file"
-msgstr ""
+msgstr "Ruta al archivo fusionado"
 
-#: c09abb1903994b8bb76b0454092fb3c2 of
+#: 9b3b9c1d460e49eba4575e2b30806b65 of
 #: pytube.merged_stream.MergedStream.exists_at_path:1
 msgid "Whether file_path is a finished download of this same merge."
-msgstr ""
+msgstr "Indica si file_path es una descarga completada de esta misma fusión."
 
-#: 0472bf13ed8a40e1811410ebf629e044 of
+#: 84580be289a7478692c9950033eb0d25 of
 #: pytube.merged_stream.MergedStream.exists_at_path:3
 msgid ""
-"The merged size isn't known in advance, so the file's comment tag, "
-"written by :meth:`download`, is compared with this merge's video and "
-"itags. A file from another video, resolution or download method doesn't "
-"match, nor does any file when ffprobe isn't installed."
+"The merged size isn't known in advance, so the file's comment tag, written "
+"by :meth:`download`, is compared with this merge's video and itags. A file "
+"from another video, resolution or download method doesn't match, nor does "
+"any file when ffprobe isn't installed."
 msgstr ""
+"El tamaño fusionado no se conoce de antemano, por lo que la etiqueta de "
+"comentario del archivo, escrita por :meth:`download`, se compara con el "
+"video y los itags de esta fusión. Un archivo de otro video, resolución o "
+"método de descarga no coincide, ni tampoco ningún archivo cuando ffprobe no "
+"está instalado."
 
-#: 04f2e646e36c4a0282120ba465c9646d of pytube.MergedStream.expiration:1
+#: 9367d0efa4d545cab7717bf9484055b6 of pytube.MergedStream.expiration:1
 msgid "When the first of the two stream urls expires."
-msgstr ""
+msgstr "Cuándo expira la primera de las dos URL de los flujos."
 
-#: 781f56bf141144a0aa85258bc67db563 of pytube.MergedStream.filesize:1
+#: f32d886d35014c2d996e8c3c7a5f36db of pytube.MergedStream.filesize:1
 msgid "Combined size of the two streams in bytes."
-msgstr ""
+msgstr "Tamaño combinado de los dos flujos en bytes."
 
-#: 4889090e864e41a793a3745a7f9e4b47 of pytube.MergedStream.filesize:3
+#: fb41ef04362640fbaa9d51f6f8372e3d of pytube.MergedStream.filesize:3
 msgid ""
 "The merged file is usually a little smaller, since the containers are "
 "rewritten."
 msgstr ""
+"El archivo fusionado suele ser un poco más pequeño, ya que los contenedores "
+"se reescriben."
 
-#: 1ec41d64f9da4dc88c86027e0c883c47 of pytube.MergedStream.itag:1
+#: d4dffa8856854117bb5b1ec994399bb8 of pytube.MergedStream.itag:1
 msgid "The itag of the video stream."
-msgstr ""
+msgstr "El itag del flujo de video."
 
-#: 2bd484448c5343099dba787da4509dd6 of
+#: b4c19a87a96643738c62bd6ef9d0b2f1 of
 #: pytube.merged_stream.MergedStream.stream_to_buffer:1
 msgid "Write the merged media to a buffer."
-msgstr ""
+msgstr "Escribe el contenido multimedia fusionado en un búfer."
 
-#: 6a1524149b6541e983908b70d545d38d of
+#: d60ad3fb946f4b7c9f431fcf345c0fb3 of
 #: pytube.merged_stream.MergedStream.stream_to_buffer:3
 msgid ""
 "The parts are merged in a temporary directory first, since ffmpeg needs "
 "files to read from."
 msgstr ""
+"Las partes se fusionan primero en un directorio temporal, ya que ffmpeg "
+"necesita archivos de los que leer."
 
-#: 1025b800bca34dd0b624bcc6d966424d of pytube.MergedStream.subtype:1
+#: 45bc97a41a0b4142bd72cdd431734b61 of pytube.MergedStream.subtype:1
 msgid "Container of the merged file."
-msgstr ""
+msgstr "Contenedor del archivo fusionado."
 
-#: 2af7ca9170bd4ddeadf7791579ef45f1 of pytube.MergedStream.subtype:3
+#: 4428160e3dc14ff7ac88e20b7bd0ebd8 of pytube.MergedStream.subtype:3
 msgid ""
-"mp4 or webm when both streams share it, otherwise mkv, which holds any "
-"pair of codecs without re-encoding."
+"mp4 or webm when both streams share it, otherwise mkv, which holds any pair "
+"of codecs without re-encoding."
 msgstr ""
+"mp4 o webm cuando ambos flujos lo comparten; de lo contrario, mkv, que "
+"admite cualquier par de códecs sin recodificar."
 
-#: ../../api.rst:44 96498a32f6d148b0a7ed0828ff2c035a
+#: ../../api.rst:44 99afe129ee90448eb9343460cf65a312
 msgid "StreamQuery Object"
-msgstr ""
+msgstr "Objeto StreamQuery"
 
-#: 79fa9064a4d8426abeb8360900f9b43e of pytube.query.StreamQuery:1
+#: 1faf36eb7a0e4f57a30e7af369f8b70c of pytube.query.StreamQuery:1
 msgid "Interface for querying the available media streams."
-msgstr ""
+msgstr "Interfaz para consultar los flujos multimedia disponibles."
 
-#: 0155fb4f78934061af6fd64e463f25fd 4eec8b8292774cc5a88eed0455f784c4 of
+#: 3bd224003b1e415d9361faa1be60ca28 c8add06e48f549d6b6c48767d9ec79bf of
 #: pytube.query.CaptionQuery.all:1 pytube.query.StreamQuery.all:1
 msgid "Get all the results represented by this query as a list."
 msgstr ""
+"Obtiene como lista todos los resultados representados por esta consulta."
 
-#: 84267c60aca64e5db343020e2674e39d of pytube.query.StreamQuery.asc:1
+#: b285e44c5c374bf4be83213a7526d7b6 of pytube.query.StreamQuery.asc:1
 msgid "Sort streams in ascending order."
-msgstr ""
+msgstr "Ordena los flujos en orden ascendente."
 
-#: b871d519ae9d4aac9a1272032bd5f5aa bd702879a38d4d1bb67da73de38b2e7f
-#: cf299a62dc7844c4bfcd98dcbc6969a2 of pytube.query.StreamQuery.asc:3
+#: 695da44841e1488ea5702a8b3f30e633 f06556a869b34953b97c8029685de77c
+#: f8e6477349c44168a6a435ca89a0ba5a of pytube.query.StreamQuery.asc:3
 #: pytube.query.StreamQuery.desc:3 pytube.query.StreamQuery.otf:4
 msgid ":class:`StreamQuery <StreamQuery>`"
-msgstr ""
+msgstr ":class:`StreamQuery <StreamQuery>`"
 
-#: 198d8b92ace646a487eced1ee6867840 of pytube.query.StreamQuery.count:1
+#: c8523c6e81294f0c96e74cf3bf73ea6c of pytube.query.StreamQuery.count:1
 msgid "Get the count of items in the list."
-msgstr ""
+msgstr "Obtiene la cantidad de elementos de la lista."
 
-#: e75d96d1e9314ac5817eafee5fee11cd of pytube.query.StreamQuery.desc:1
+#: f1ff3c86df4f466f875c9b394979b793 of pytube.query.StreamQuery.desc:1
 msgid "Sort streams in descending order."
-msgstr ""
+msgstr "Ordena los flujos en orden descendente."
 
-#: aeb0997330344769b6ccbcae7ecdf3a8 of pytube.query.StreamQuery.filter:1
+#: de37151bf1ed4d1cbb2b790ca4cf2a39 of pytube.query.StreamQuery.filter:1
 msgid "Apply the given filtering criterion."
-msgstr ""
+msgstr "Aplica el criterio de filtrado indicado."
 
-#: 6c37cffebc29483c9be4c4787fa6decc of pytube.query.StreamQuery.filter:3
+#: 02ac0315cdec4911a5dd015537ff0643 of pytube.query.StreamQuery.filter:3
 msgid "(optional) The frames per second."
-msgstr ""
+msgstr "(opcional) Los fotogramas por segundo."
 
-#: 32ab2aa5aba14c85b3292113bc39b4c2 of pytube.query.StreamQuery.filter:8
+#: 15bd6ddc2d344e958c7047027a9fc62d of pytube.query.StreamQuery.filter:8
 msgid "(optional) Alias to ``res``."
-msgstr ""
+msgstr "(opcional) Alias de ``res``."
 
-#: 916146a5a6f94cde8c8f7c687cd805a9 of pytube.query.StreamQuery.filter:13
+#: c6f478aac9e24b2780208f76df99ef1b of pytube.query.StreamQuery.filter:13
 msgid "(optional) The video resolution."
-msgstr ""
+msgstr "(opcional) La resolución del video."
 
-#: 55a2720e2029486fa1e287a590f8f1f1 of pytube.query.StreamQuery.filter:18
+#: 29d3972a9ab84ff9bd4d07feda53abd1 of pytube.query.StreamQuery.filter:18
 msgid ""
-"(optional) Two-part identifier for file formats and format contents "
-"composed of a \"type\", a \"subtype\"."
+"(optional) Two-part identifier for file formats and format contents composed"
+" of a \"type\", a \"subtype\"."
 msgstr ""
+"(opcional) Identificador de dos partes para formatos de archivo y contenido "
+"de formato compuesto por un \"tipo\" y un \"subtipo\"."
 
-#: 05d9860ffe5e4b5f97b5a5741119072c of pytube.query.StreamQuery.filter:24
+#: 73bd8219eb414caf9c06f516d00c63ea of pytube.query.StreamQuery.filter:24
 msgid "(optional) Type part of the ``mime_type`` (e.g.: audio, video)."
-msgstr ""
+msgstr "(opcional) Parte de tipo de ``mime_type`` (p. ej.: audio, video)."
 
-#: 7dcc454f48cb4d53b89b453d74785069 of pytube.query.StreamQuery.filter:29
+#: 7555b5a616714d5b8fbf0a37730b2e9d of pytube.query.StreamQuery.filter:29
 msgid "(optional) Sub-type part of the ``mime_type`` (e.g.: mp4, mov)."
-msgstr ""
+msgstr "(opcional) Parte de subtipo de ``mime_type`` (p. ej.: mp4, mov)."
 
-#: 8fceb3da810f47e683ccb6fd23f547d3 of pytube.query.StreamQuery.filter:34
+#: 69d7d9161a094f38a5aab49b59a786fe of pytube.query.StreamQuery.filter:34
 msgid "(optional) Alias to ``sub_type``."
-msgstr ""
+msgstr "(opcional) Alias de ``sub_type``."
 
-#: dabd7caca3e94ab6bda8c3b53cbb2891 of pytube.query.StreamQuery.filter:39
+#: 11abf87f59e24f57b793f0cd3674ac68 of pytube.query.StreamQuery.filter:39
 msgid ""
 "(optional) Average bitrate (ABR) refers to the average amount of data "
 "transferred per unit of time (e.g.: 64kbps, 192kbps)."
 msgstr ""
+"(opcional) La tasa de bits promedio (ABR) se refiere a la cantidad promedio "
+"de datos transferidos por unidad de tiempo (p. ej.: 64kbps, 192kbps)."
 
-#: f511fc75c83646489007564de2902d9c of pytube.query.StreamQuery.filter:45
+#: 34ba1f24ef4b47039a36b8d711288387 of pytube.query.StreamQuery.filter:45
 msgid "(optional) Alias to ``abr``."
-msgstr ""
+msgstr "(opcional) Alias de ``abr``."
 
-#: c0c92f0eecc145e7bf6c9557b6b9caa4 of pytube.query.StreamQuery.filter:50
+#: 88c7c2814b954cf3bc124219725f941b of pytube.query.StreamQuery.filter:50
 msgid "(optional) Video compression format."
-msgstr ""
+msgstr "(opcional) Formato de compresión de video."
 
-#: c0668a07ae6645ccabdf3697d7a6d595 of pytube.query.StreamQuery.filter:55
+#: f2a862f4411d4a5aa5ef5d596da58911 of pytube.query.StreamQuery.filter:55
 msgid "(optional) Audio compression format."
-msgstr ""
+msgstr "(opcional) Formato de compresión de audio."
 
-#: 17ca27b44ade464b964c13116b5340bb of pytube.query.StreamQuery.filter:60
-msgid "Excludes adaptive streams (one file contains both audio and video tracks)."
+#: 857c605729ea4cf1bd252ad343c026d5 of pytube.query.StreamQuery.filter:60
+msgid ""
+"Excludes adaptive streams (one file contains both audio and video tracks)."
 msgstr ""
+"Excluye flujos adaptativos (un archivo contiene tanto las pistas de audio "
+"como las de video)."
 
-#: ce610383198045fa86b96b4cfcd9dbe0 of pytube.query.StreamQuery.filter:64
+#: fa67d4bb0ab94170820008406ecb5649 of pytube.query.StreamQuery.filter:64
 msgid "Excludes progressive streams (audio and video are on separate tracks)."
 msgstr ""
+"Excluye flujos progresivos (el audio y el video están en pistas separadas)."
 
-#: aca59eecb1a34377be5505ce14c24bb4 of pytube.query.StreamQuery.filter:68
+#: 0b7636400bfb4ed891974cfab6a7185d of pytube.query.StreamQuery.filter:68
 msgid "Include/exclude dash streams."
-msgstr ""
+msgstr "Incluye o excluye flujos DASH."
 
-#: 7aa6e7d858194a78ad8a4bcda618c809 of pytube.query.StreamQuery.filter:71
+#: c65479cc18dd48de82e57a7516b9dd1d of pytube.query.StreamQuery.filter:71
 msgid "Excludes streams with video tracks."
-msgstr ""
+msgstr "Excluye flujos con pistas de video."
 
-#: 74fdbd682d834cd4b1f5909068cbd960 of pytube.query.StreamQuery.filter:74
+#: ce06702536b8496590bb100866ece04f of pytube.query.StreamQuery.filter:74
 msgid "Excludes streams with audio tracks."
-msgstr ""
+msgstr "Excluye flujos con pistas de audio."
 
-#: 315ae28b7e1949628e6a53e1d15d6db4 of pytube.query.StreamQuery.filter:77
+#: b29d0f5f403b471199dffab3caff5861 of pytube.query.StreamQuery.filter:77
 msgid "(optional) Interface for defining complex filters without subclassing."
 msgstr ""
+"(opcional) Interfaz para definir filtros complejos sin crear subclases."
 
-#: b4af8a3f4fa04be180c3badfa9371f89 of pytube.query.StreamQuery.first:1
+#: 3b440dc2eb084a1da49cbaa2e56b1b9f of pytube.query.StreamQuery.first:1
 msgid "Get the first :class:`Stream <Stream>` in the results."
-msgstr ""
+msgstr "Obtiene el primer :class:`Stream <Stream>` de los resultados."
 
-#: 137508595e854c09b96e9fb84b9e33af 38d19fa9149f40f09db34dc0894cb207
-#: 4559276fb194442d8c330d86aaded2a1 dd098b56b99047418f50f815ccb44064 of
+#: 17ce92e852564ede80bf63a18d15ff2c c68e8feab9424c91a3d9635aba02c64d
+#: d84cc396e1e2485cb08a11b46afbd763 fce397c6e59d44bb9b84308995083b79 of
 #: pytube.query.StreamQuery.first:3 pytube.query.StreamQuery.get_audio_only:5
 #: pytube.query.StreamQuery.get_by_itag:5 pytube.query.StreamQuery.last:3
 msgid ":class:`Stream <Stream>` or None"
-msgstr ""
+msgstr ":class:`Stream <Stream>` o None"
 
-#: 82e9fb5f910b469db01fd249e1766d79 of pytube.query.StreamQuery.first:4
+#: dfd7f0abc39b4f2494e19f6fd0b7ee1b of pytube.query.StreamQuery.first:4
 msgid ""
 "the first result of this query or None if the result doesn't contain any "
 "streams."
 msgstr ""
+"el primer resultado de esta consulta o None si el resultado no contiene "
+"ningún flujo."
 
-#: 1598accaa5b8443c8b8f44955eba8b0f of
+#: 1aa8c5bb82354cd98f2e11e6d1699051 of
 #: pytube.query.StreamQuery.get_audio_only:1
 msgid "Get highest bitrate audio stream for given codec (defaults to mp4)"
 msgstr ""
+"Obtiene el flujo de audio de mayor tasa de bits para el códec indicado (por "
+"defecto mp4)"
 
-#: 3ce139042628421387d828e5944743b0 of
+#: f958b239d9ec4736831f3ce998bfe194 of
 #: pytube.query.StreamQuery.get_audio_only:3
 msgid "Audio subtype, defaults to mp4"
-msgstr ""
+msgstr "Subtipo de audio; por defecto mp4"
 
-#: 3b2bb2c91e574348a2d1881337d106ae b8e88a81bd054cc7ac4e26ac5169bd83 of
+#: 8cf88fcdce854a549cf199ac1af41304 e61477f63d1c4c308d2105f3af9beefb of
 #: pytube.query.StreamQuery.get_audio_only:6
 #: pytube.query.StreamQuery.get_by_itag:6
-msgid "The :class:`Stream <Stream>` matching the given itag or None if not found."
+msgid ""
+"The :class:`Stream <Stream>` matching the given itag or None if not found."
 msgstr ""
+"El :class:`Stream <Stream>` que coincide con el itag indicado o None si no "
+"se encuentra."
 
-#: 62274cdaffb249cfb91afe82b2828fee of pytube.query.StreamQuery.get_by_itag:1
+#: 32328ead541846fdbfc69d248aa2a474 of pytube.query.StreamQuery.get_by_itag:1
 msgid "Get the corresponding :class:`Stream <Stream>` for a given itag."
-msgstr ""
+msgstr "Obtiene el :class:`Stream <Stream>` correspondiente a un itag dado."
 
-#: a3db6bb7b866436dbd8d937090da3587 of pytube.query.StreamQuery.get_by_itag:3
+#: b8753c27ca6c4b0e86e7f6583772f62a of pytube.query.StreamQuery.get_by_itag:3
 msgid "YouTube format identifier code."
-msgstr ""
+msgstr "Código identificador de formato de YouTube."
 
-#: 73460908257345848dcc9d4059242535 of
+#: 64315db1116c403791d4b51f4880529e of
 #: pytube.query.StreamQuery.get_by_resolution:1
 msgid "Get the corresponding :class:`Stream <Stream>` for a given resolution."
 msgstr ""
+"Obtiene el :class:`Stream <Stream>` correspondiente a una resolución dada."
 
-#: ebfb05431bb64283bc3d0712dc088860 of
+#: f4de77b3c26346cc82fdd59d6e1fea6e of
 #: pytube.query.StreamQuery.get_by_resolution:3
 msgid ""
 "A progressive mp4 stream is returned when there is one. Otherwise a "
-":class:`MergedStream <pytube.MergedStream>` of the video-only stream at "
-"that resolution and an audio stream, which needs ffmpeg to download."
+":class:`MergedStream <pytube.MergedStream>` of the video-only stream at that"
+" resolution and an audio stream, which needs ffmpeg to download."
 msgstr ""
+"Se devuelve un flujo progresivo mp4 cuando existe. De lo contrario, se "
+"devuelve un :class:`MergedStream <pytube.MergedStream>` del flujo de solo "
+"video a esa resolución y un flujo de audio, que necesita ffmpeg para "
+"descargarse."
 
-#: 5b7658b59ca94226919baf3481cba139 of
+#: 252dd3e7d563463a90cb0b21975e3d9a of
 #: pytube.query.StreamQuery.get_by_resolution:8
 msgid "Video resolution i.e. \"720p\", \"480p\", \"360p\", \"240p\", \"144p\""
-msgstr ""
+msgstr "Resolución de video, p. ej., \"720p\", \"480p\", \"360p\", \"240p\", \"144p\""
 
-#: 110afc26a2fa47d0a391e1b1f315a336 57074c0c358a4c239b74b3fe35d1f0e1
-#: 641776c747ca464aadafc685d0c3d003 of
+#: 890b61939dc04913995c8d769c319c40 9b65ea49587747c3bc52972792127113
+#: d6ff86002fa9462ba1aad8066ad0a722 of
 #: pytube.query.StreamQuery.get_by_resolution:10
 #: pytube.query.StreamQuery.get_highest_resolution:11
 #: pytube.query.StreamQuery.get_lowest_resolution:8
@@ -1087,379 +1220,500 @@ msgid ""
 ":class:`Stream <Stream>`, :class:`MergedStream <pytube.MergedStream>` or "
 "None"
 msgstr ""
+":class:`Stream <Stream>`, :class:`MergedStream <pytube.MergedStream>` o None"
 
-#: 08d043b714344fdaa90b7bc9e186481d of
+#: ced53b5fced549799187d3bebc17f212 of
 #: pytube.query.StreamQuery.get_by_resolution:12
 msgid "The stream at the given resolution, or None if not found."
-msgstr ""
+msgstr "El flujo en la resolución dada, o None si no se encuentra."
 
-#: 712d7007d6a9421eadf60c491ba89c7e of
+#: 9812d4f2c5054c63b0baf6a5c3855381 of
 #: pytube.query.StreamQuery.get_highest_resolution:1
 msgid "Get the highest resolution stream with both video and audio."
-msgstr ""
+msgstr "Obtiene el flujo de mayor resolución con video y audio."
 
-#: 92430cbadc1d480c8c6c032d01589e0f of
+#: 2f628135f42547dbaef9aa5a19255c07 of
 #: pytube.query.StreamQuery.get_highest_resolution:3
 msgid ""
-"The highest resolution progressive stream when there is one. Otherwise, "
-"as when YouTube only serves video and audio separately, a "
-":class:`MergedStream <pytube.MergedStream>` of the highest resolution "
-"video-only stream and the best matching audio stream. Its ``download()`` "
-"merges them with ffmpeg, and raises :class:`FFmpegNotFound "
-"<pytube.exceptions.FFmpegNotFound>` if ffmpeg isn't installed."
+"The highest resolution progressive stream when there is one. Otherwise, as "
+"when YouTube only serves video and audio separately, a :class:`MergedStream "
+"<pytube.MergedStream>` of the highest resolution video-only stream and the "
+"best matching audio stream. Its ``download()`` merges them with ffmpeg, and "
+"raises :class:`FFmpegNotFound <pytube.exceptions.FFmpegNotFound>` if ffmpeg "
+"isn't installed."
 msgstr ""
+"El flujo progresivo de mayor resolución cuando existe. De lo contrario, como"
+" cuando YouTube solo sirve video y audio por separado, un "
+":class:`MergedStream <pytube.MergedStream>` del flujo de solo video de mayor"
+" resolución y el mejor flujo de audio correspondiente. Su ``download()`` los"
+" fusiona con ffmpeg y lanza :class:`FFmpegNotFound "
+"<pytube.exceptions.FFmpegNotFound>` si ffmpeg no está instalado."
 
-#: 25d0674629b04fb883ebaf1f53c9fa48 665103a0a7ea4e69a2c39f28c35b6e94 of
+#: e6a4d3e3d3dd470b9e5d069af1cdcdef fe3cdfb0e64d411db69e75f5645acf7f of
 #: pytube.query.StreamQuery.get_highest_resolution:13
 #: pytube.query.StreamQuery.get_lowest_resolution:10
 msgid "The stream, or None if there is no video."
-msgstr ""
+msgstr "El flujo, o None si no hay video."
 
-#: 5e7a775daa6e4a069dd4e6a8a72732d7 of
+#: 2543b79cf0c249139c8f4cec5a2b033d of
 #: pytube.query.StreamQuery.get_lowest_resolution:1
 msgid "Get the lowest resolution stream with both video and audio."
-msgstr ""
+msgstr "Obtiene el flujo de menor resolución con video y audio."
 
-#: ea3e2b1d513a4b37adc95a424e88bcdf of
+#: abecf74047814032a91240613d1eb0f2 of
 #: pytube.query.StreamQuery.get_lowest_resolution:3
 msgid ""
-"The lowest resolution progressive mp4 stream when there is one. Otherwise"
-" a :class:`MergedStream <pytube.MergedStream>` of the lowest resolution "
-"video-only stream and an audio stream, which needs ffmpeg to download."
+"The lowest resolution progressive mp4 stream when there is one. Otherwise a "
+":class:`MergedStream <pytube.MergedStream>` of the lowest resolution video-"
+"only stream and an audio stream, which needs ffmpeg to download."
 msgstr ""
+"El flujo progresivo mp4 de menor resolución cuando existe. De lo contrario, "
+"un :class:`MergedStream <pytube.MergedStream>` del flujo de solo video de "
+"menor resolución y un flujo de audio, que necesita ffmpeg para descargarse."
 
-#: 3b4491105ab04f95a31705d7b322e002 of pytube.query.StreamQuery.last:1
+#: f42db36edc254bb8bf84ac1ad31dc4db of pytube.query.StreamQuery.last:1
 msgid "Get the last :class:`Stream <Stream>` in the results."
-msgstr ""
+msgstr "Obtiene el último :class:`Stream <Stream>` de los resultados."
 
-#: 34ad9ee545624ce390147304b29314aa of pytube.query.StreamQuery.last:4
+#: 2532c3b9990a4130bfcd52ebc4d958e2 of pytube.query.StreamQuery.last:4
 msgid ""
-"Return the last result of this query or None if the result doesn't "
-"contain any streams."
+"Return the last result of this query or None if the result doesn't contain "
+"any streams."
 msgstr ""
+"Devuelve el último resultado de esta consulta o None si el resultado no "
+"contiene ningún flujo."
 
-#: 64d29b77dd6a4056ba4b338b5664e192 of pytube.query.StreamQuery.order_by:1
+#: 0d4e123f5a6146fba41f78ffdf627130 of pytube.query.StreamQuery.order_by:1
 msgid "Apply a sort order. Filters out stream the do not have the attribute."
 msgstr ""
+"Aplica un criterio de ordenación. Filtra los flujos que no tienen el "
+"atributo."
 
-#: 6e26545285d54e15b8ed2eb4f6f9d166 of pytube.query.StreamQuery.order_by:3
+#: 1339c5edb0374fb08d37e79f78381dfa of pytube.query.StreamQuery.order_by:3
 msgid "The name of the attribute to sort by."
-msgstr ""
+msgstr "El nombre del atributo por el cual ordenar."
 
-#: 3ce9d12521c5482ea7ed97a99b6ae012 of pytube.query.StreamQuery.otf:1
+#: b289968679f340519603c833c19b0f4d of pytube.query.StreamQuery.otf:1
 msgid "Filter stream by OTF, useful if some streams have 404 URLs"
-msgstr ""
+msgstr "Filtra flujos por OTF; útil si algunos flujos tienen URL 404"
 
-#: 7062a02e10504afa9a61e6867086e4b1 of pytube.query.StreamQuery.otf:3
+#: a58cd63cf8e24eb4b46f52c724030d11 of pytube.query.StreamQuery.otf:3
 msgid "Set to False to retrieve only non-OTF streams"
-msgstr ""
+msgstr "Establécelo en False para obtener solo flujos no OTF"
 
-#: ffe0142ed89543a988ec855e416cdb17 of pytube.query.StreamQuery.otf:5
+#: a590cb272c7f465fab5924e290bf398e of pytube.query.StreamQuery.otf:5
 msgid "A StreamQuery object with otf filtered streams"
-msgstr ""
+msgstr "Un objeto StreamQuery con los flujos filtrados por otf"
 
-#: ../../api.rst:51 a43b3fee31fc4f1c8ab00d64ce9bc62b
+#: ../../api.rst:51 d4002252b9604cd98dc461666194e722
 msgid "Caption Object"
-msgstr ""
+msgstr "Objeto Caption"
 
-#: 47d1197828e44b48b09222fc0baa8b9a of pytube.captions.Caption:1
+#: 2546571c529344acb2caaf661a819ef0 of pytube.captions.Caption:1
 msgid "Container for caption tracks."
-msgstr ""
+msgstr "Contenedor de pistas de subtítulos."
 
-#: c6d1c786e65a4060bb319df44c015629 of pytube.captions.Caption.download:3
+#: 073e6a7586484ef49cc3a1cfabef1f6b of pytube.captions.Caption.download:3
 msgid ""
-"Output filename (stem only) for writing media file. If one is not "
-"specified, the default filename is used."
+"Output filename (stem only) for writing media file. If one is not specified,"
+" the default filename is used."
 msgstr ""
+"Nombre del archivo de salida (solo el nombre base) para escribir el archivo "
+"multimedia. Si no se especifica, se usa el nombre de archivo predeterminado."
 
-#: 89899b9969cc4837babb8bea498d0153 of pytube.captions.Caption.download:7
+#: e70b8539371d42f39362c9e18bbce688 of pytube.captions.Caption.download:7
 msgid "Set to True to download srt, false to download xml. Defaults to True."
 msgstr ""
+"Establécelo en True para descargar srt o en False para descargar xml. El "
+"valor predeterminado es True."
 
-#: d965377d5f7b4a0fab78b97ddd7b291c of pytube.captions.Caption.download:9
+#: cd2c8ec6c9ff4e74b5a12dc869a70f77 of pytube.captions.Caption.download:9
 msgid ":type srt bool :param output_path:"
-msgstr ""
+msgstr ":type srt bool :param output_path:"
 
-#: 50d1b014f8724c5fba3ecb57e3405166 of
+#: d24da7b6d31c405bb2bc96d2bbc4e573 of
 #: pytube.captions.Caption.float_to_srt_time_format:1
 msgid "Convert decimal durations into proper srt format."
-msgstr ""
+msgstr "Convierte duraciones decimales al formato srt adecuado."
 
-#: 583782f952ee43739726c1a0dcccfa05 of
+#: e0a8a3ab86894706add84c2f367f9ce0 of
 #: pytube.captions.Caption.float_to_srt_time_format:4
 msgid "SubRip Subtitle (str) formatted time duration."
-msgstr ""
+msgstr "Duración de tiempo en formato SubRip Subtitle (str)."
 
-#: 4a7e9b9db8f9486fbf4dc1fe4b83bd29 of
+#: ceccaf99a55a4021a84aa8aac1c7dca3 of
 #: pytube.captions.Caption.float_to_srt_time_format:7
 msgid "float_to_srt_time_format(3.89) -> '00:00:03,890'"
-msgstr ""
+msgstr "float_to_srt_time_format(3.89) -> '00:00:03,890'"
 
-#: 02a8506bbe0b4b31ab9e726749f86b4c of
+#: 957fc89ba86742188a60a9852760165e of
+#: pytube.captions.Caption.float_to_vtt_time_format:1
+msgid "Convert decimal durations into WebVTT format (``.`` ms separator)."
+msgstr ""
+"Convierte duraciones decimales al formato WebVTT (separador de ms ``.``)."
+
+#: 092b1930315644f5aabca0bd4b140c68 of
+#: pytube.captions.Caption.generate_json_captions:1
+msgid "Generate JSON-formatted caption cues (start, duration, text)."
+msgstr ""
+"Genera entradas de subtítulos en formato JSON (start, duration, text)."
+
+#: 89e09729cb804cd08fe946faca1b46f2 of
 #: pytube.captions.Caption.generate_srt_captions:1
 msgid "Generate \"SubRip Subtitle\" captions."
-msgstr ""
+msgstr "Genera subtítulos en formato \"SubRip Subtitle\"."
 
-#: f1832a20142944ec8990c09c36a33d25 of
+#: b3fb9c6cbae04f13a0aed74492e35d99 of
 #: pytube.captions.Caption.generate_srt_captions:3
 msgid ""
 "Takes the xml captions from :meth:`~pytube.Caption.xml_captions` and "
 "recompiles them into the \"SubRip Subtitle\" format."
 msgstr ""
+"Toma los subtítulos xml de :meth:`~pytube.Caption.xml_captions` y los "
+"recompila en formato \"SubRip Subtitle\"."
 
-#: 81a593c5a0b44be2b6d3684529e4076e of pytube.Caption.json_captions:1
+#: 8107d23c894743efbd6c26171f8381fe of
+#: pytube.captions.Caption.generate_txt_captions:1
+msgid "Generate plain-text captions without timestamps."
+msgstr "Genera subtítulos en texto plano sin marcas de tiempo."
+
+#: 29d16a9a3543493d907740d32ae5342d of
+#: pytube.captions.Caption.generate_vtt_captions:1
+msgid "Generate WebVTT (``.vtt``) captions from XML captions."
+msgstr "Genera subtítulos WebVTT (``.vtt``) a partir de subtítulos XML."
+
+#: 6d5cfbcdfc1a4879ba5deec5dc22dcde of pytube.Caption.json_captions:1
 msgid "Download and parse the json caption tracks."
-msgstr ""
+msgstr "Descarga y analiza las pistas de subtítulos json."
 
-#: c4d817cc7a4642af8c85356b75883607 of
+#: 81a74175a8d14c758ea5abbbaac6c4f6 of
+#: pytube.captions.Caption.xml_caption_to_json:1
+msgid "Convert XML caption tracks to a JSON list of cue dicts."
+msgstr ""
+"Convierte pistas de subtítulos XML en una lista JSON de diccionarios de "
+"entradas."
+
+#: d3bc6743fd0a4c9e97fcf795cc60c6cd of
 #: pytube.captions.Caption.xml_caption_to_srt:1
 msgid "Convert xml caption tracks to \"SubRip Subtitle (srt)\"."
-msgstr ""
+msgstr "Convierte pistas de subtítulos xml a \"SubRip Subtitle (srt)\"."
 
-#: e9c99814034945eb80d88b21b4a5a81f of
+#: c6e5c9589e40430789dbf29e4ffdc13b of
 #: pytube.captions.Caption.xml_caption_to_srt:3
 msgid ""
 "Handles both the original ``<transcript><text start dur>`` format, with "
-"times in seconds, and YouTube's format 3 (``<timedtext "
-"format=\"3\"><body><p t d>``), with times in milliseconds and the words "
-"of a line split into ``<s>`` elements."
+"times in seconds, and YouTube's format 3 (``<timedtext format=\"3\"><body><p"
+" t d>``), with times in milliseconds and the words of a line split into "
+"``<s>`` elements."
 msgstr ""
+"Admite tanto el formato original ``<transcript><text start dur>``, con "
+"tiempos en segundos, como el formato 3 de YouTube (``<timedtext "
+"format=\"3\"><body><p t d>``), con tiempos en milisegundos y las palabras de"
+" una línea divididas en elementos ``<s>``."
 
-#: fbf6282b2321496bbcbb362621cdb73b of
+#: 4532c564dead49b2bf2d21dffb668e8d of
 #: pytube.captions.Caption.xml_caption_to_srt:8
 msgid "XML formatted caption tracks."
-msgstr ""
+msgstr "Pistas de subtítulos en formato XML."
 
-#: 591486016a2c42c49102d0f7974c0eb8 of pytube.Caption.xml_captions:1
+#: 944ba55923434f17823e5d41577d48ab of
+#: pytube.captions.Caption.xml_caption_to_txt:1
+msgid "Convert XML caption tracks to plain text (one cue per line)."
+msgstr ""
+"Convierte pistas de subtítulos XML a texto plano (una entrada por línea)."
+
+#: a6ec51d8b5c241e98a6e7fd0150bbf85 of
+#: pytube.captions.Caption.xml_caption_to_vtt:1
+msgid "Convert XML caption tracks to WebVTT format."
+msgstr "Convierte pistas de subtítulos XML al formato WebVTT."
+
+#: f049f3d3699149f49bd1910f371db2bf of pytube.Caption.xml_captions:1
 msgid "Download the xml caption tracks."
-msgstr ""
+msgstr "Descarga las pistas de subtítulos xml."
 
-#: ../../api.rst:58 d2467d1e6f184d4998722d4afe92b183
+#: ../../api.rst:58 aabbfe38070143d1897e1ac60653dec8
 msgid "CaptionQuery Object"
-msgstr ""
+msgstr "Objeto CaptionQuery"
 
-#: 2fc79226b2fa413b9ba7831df1936e1d of pytube.query.CaptionQuery:1
+#: 9285237379284901923b0ac4909d0b3f of pytube.query.CaptionQuery:1
 msgid "Interface for querying the available captions."
-msgstr ""
+msgstr "Interfaz para consultar los subtítulos disponibles."
 
-#: 0dd7a0f9cbae438b95d7e04cf29ffa87 of
+#: c22f87b49e104337905ca2c083bf2474 of
 #: pytube.query.CaptionQuery.get_by_language_code:1
 msgid "Get the :class:`Caption <Caption>` for a given ``lang_code``."
-msgstr ""
+msgstr "Obtiene el :class:`Caption <Caption>` para un ``lang_code`` dado."
 
-#: fb2377bb44d542fd9c0a6f2a5297bcc5 of
+#: 98d46ea787db448a8b241800454fb21e of
 #: pytube.query.CaptionQuery.get_by_language_code:3
 msgid "The code that identifies the caption language."
-msgstr ""
+msgstr "El código que identifica el idioma de los subtítulos."
 
-#: 59e031c7da194b5e85f6f730d51670e4 of
+#: c3998734335841b2bffa017f5be21865 of
 #: pytube.query.CaptionQuery.get_by_language_code:5
 msgid ":class:`Caption <Caption>` or None"
-msgstr ""
+msgstr ":class:`Caption <Caption>` o None"
 
-#: 0fded32a9dab43c2a599b75e694b2dba of
+#: 71ace16863904eaab5fe762b1c16e802 of
 #: pytube.query.CaptionQuery.get_by_language_code:6
 msgid ""
-"The :class:`Caption <Caption>` matching the given ``lang_code`` or None "
-"if it does not exist."
+"The :class:`Caption <Caption>` matching the given ``lang_code`` or None if "
+"it does not exist."
 msgstr ""
+"El :class:`Caption <Caption>` que coincide con el ``lang_code`` dado o None "
+"si no existe."
 
-#: ../../api.rst:65 88eb29b1bd3043c7a40d436949d0f829
+#: ../../api.rst:65 c502edb4b0e34c82957a4446d6eec631
 msgid "Chapters and Key Moments"
-msgstr ""
+msgstr "Capítulos y momentos clave"
 
-#: 980bea4756474a259adf475e541d5907 of pytube.chapters:1
+#: 2f7164b76ccd41c887d8f979ad7e6c1e of pytube.chapters:1
 msgid "Containers for YouTube video chapters and key moments."
-msgstr ""
+msgstr "Contenedores para capítulos y momentos clave de videos de YouTube."
 
-#: 3781ceaa6e814d3c828d666a1af5b741 of pytube.chapters.Chapter:1
+#: e97e7d958ca44bf2b7285027a1101446 of pytube.chapters.Chapter:1
 msgid "Container for a YouTube video chapter."
-msgstr ""
+msgstr "Contenedor de un capítulo de video de YouTube."
 
-#: 722b456e1f604b92b644e9d229986e3f of pytube.chapters.ChapterThumbnail:1
+#: f724afcb60e2464088552c1a3416aa9c of pytube.chapters.ChapterThumbnail:1
 msgid "Container for a chapter or key moment thumbnail."
-msgstr ""
+msgstr "Contenedor de una miniatura de capítulo o momento clave."
 
-#: e4be1a6d72754d11a668c18e3f902f37 of pytube.chapters.KeyMoment:1
+#: a6428570c4a94ef683cb1035a0237202 of pytube.chapters.HeatmapMarker:1
+msgid "Container for a single YouTube 'Most Replayed' heatmap bucket."
+msgstr ""
+"Contenedor de un intervalo individual del mapa de calor «Más reproducido» de"
+" YouTube."
+
+#: 2ba9c69c5ab44e7c9fc8c6136f3e87ea of pytube.chapters.KeyMoment:1
 msgid "Container for a YouTube video key moment."
-msgstr ""
+msgstr "Contenedor de un momento clave de video de YouTube."
 
-#: ../../api.rst:71 3964e69b6f0247fc87189eaac33c18ec
+#: df017ecc8b7e48f0b89e28f3d1070197 of pytube.chapters.StoryboardLevel:1
+msgid "Container for a single YouTube storyboard scrubbing preview level."
+msgstr ""
+"Contenedor de un nivel individual de storyboard de vista previa al "
+"desplazarse por YouTube."
+
+#: ../../api.rst:71 d70f909a7faa4baa9e05717be099208b
 msgid "SABR / UMP Framing"
-msgstr ""
+msgstr "Entramado SABR / UMP"
 
-#: 1f08d1ea7648440ebf2ca547f62599a5 of pytube.sabr:1
-msgid "Minimal stdlib-only YouTube UMP (Universal Media Protocol) / SABR parser."
-msgstr ""
-
-#: 4737efd81d6a48b69978b826550bfa4d of pytube.sabr:3
+#: 0f2795a9f7814b20aeb26dfecd06f1b6 of pytube.sabr:1
 msgid ""
-"Provides varint encoding/decoding and UMP part framing with zero external"
-" dependencies, so pytube can parse SABR responses if YouTube stops "
-"returning direct ``adaptiveFormats`` URLs."
+"Minimal stdlib-only YouTube UMP (Universal Media Protocol) / SABR parser."
 msgstr ""
+"Analizador mínimo de YouTube UMP (Universal Media Protocol) / SABR basado "
+"solo en la biblioteca estándar."
 
-#: 3dda71b720a04f168c1dcaec276286f3 of pytube.sabr.UmpPart:1
+#: 61252216793c498c9c08c4e8d62899fd of pytube.sabr:3
+msgid ""
+"Provides varint encoding/decoding and UMP part framing with zero external "
+"dependencies, so pytube can parse SABR responses if YouTube stops returning "
+"direct ``adaptiveFormats`` URLs."
+msgstr ""
+"Proporciona codificación y decodificación varint y entramado de partes UMP "
+"sin dependencias externas, para que pytube pueda analizar respuestas SABR si"
+" YouTube deja de devolver URL directas en ``adaptiveFormats``."
+
+#: 08916bc626c9435e9ad4ee915eed8f6b of pytube.sabr.UmpPart:1
 msgid "Single framed part inside a YouTube UMP response body."
 msgstr ""
+"Parte individual entramada dentro del cuerpo de una respuesta UMP de "
+"YouTube."
 
-#: 0a46af75e0214abe99c1ad1554ae2311 of pytube.sabr.has_sabr_url:1
+#: 6baf2f7925d34ad582330acc9a405fb2 of pytube.sabr.has_sabr_url:1
 msgid "Return True if ``streamingData`` carries a ``serverAbrStreamingUrl``."
 msgstr ""
+"Devuelve True si ``streamingData`` incluye una ``serverAbrStreamingUrl``."
 
-#: 07470e9d95ff42bbad8eedf390c232b4 of pytube.sabr.is_sabr_only:1
-msgid "Return True if ``streamingData`` offers SABR without direct format URLs."
+#: 6b4cfb09acc942b5b36e964e1190cd0a of pytube.sabr.is_sabr_only:1
+msgid ""
+"Return True if ``streamingData`` offers SABR without direct format URLs."
 msgstr ""
+"Devuelve True si ``streamingData`` ofrece SABR sin URL de formato directas."
 
-#: b21e9e3dd9764900b997a08dddf44182 of pytube.sabr.iter_ump_parts:1
+#: 3c1539dc3da8492fbb81fcc5e0b92d78 of pytube.sabr.iter_ump_parts:1
 msgid "Yield :class:`UmpPart` frames from a raw UMP binary buffer."
 msgstr ""
+"Produce tramas :class:`UmpPart` a partir de un búfer binario UMP sin "
+"procesar."
 
-#: 263633c271bd498ab08ca5b96b0945d8 of pytube.sabr.parse_ump_parts:1
+#: f28c44535fa5401fb07bf9316ff9ae34 of pytube.sabr.parse_ump_parts:1
 msgid "Parse all :class:`UmpPart` frames from a raw UMP binary buffer."
 msgstr ""
+"Analiza todas las tramas :class:`UmpPart` de un búfer binario UMP sin "
+"procesar."
 
-#: 64c654833d0a4409994e4f0d0b16cc3f of pytube.sabr.read_varint:1
+#: f001834b2ec6446f93f4e8086166ce9a of pytube.sabr.read_varint:1
 msgid "Read a YouTube UMP varint from ``buf`` starting at ``offset``."
-msgstr ""
+msgstr "Lee un varint UMP de YouTube desde ``buf`` comenzando en ``offset``."
 
-#: d39e274d4baa48bdbf431d7b508ef49e of pytube.sabr.read_varint:3
+#: b2112eddd9114854a012db094729b222 of pytube.sabr.read_varint:3
 msgid ""
 "Returns ``(value, new_offset)``. Raises ``ValueError`` if ``buf`` is "
 "truncated before the varint completes."
 msgstr ""
+"Devuelve ``(value, new_offset)``. Lanza ``ValueError`` si ``buf`` se trunca "
+"antes de que el varint se complete."
 
-#: bf89e77cf11745c392c74294dbe6ffdb of pytube.sabr.write_varint:1
+#: 7c4c94dd1b6d4cc4806c7ce3ea315bad of pytube.sabr.write_varint:1
 msgid "Encode a non-negative integer as a YouTube UMP varint."
-msgstr ""
+msgstr "Codifica un entero no negativo como un varint UMP de YouTube."
 
-#: ../../api.rst:77 300625b85c604fce9da346a066e7d788
+#: ../../api.rst:77 8bbdb7698ad8482897046321cb4d54cf
 msgid "Search Object"
-msgstr ""
+msgstr "Objeto Search"
 
-#: 9119c605754f402bb7c6e39858ba5692 of pytube.contrib.search.Search.channels:1
+#: e95d1a6f8b724a0ea736d2bcb7b0ef28 of pytube.contrib.search.Search.channels:1
 msgid "Return channel search results as :class:`Channel` objects."
 msgstr ""
+"Devuelve los resultados de búsqueda de canales como objetos "
+":class:`Channel`."
 
-#: 144c73e97bdf4d16b232d1d73581e59c of
+#: ece36d6d1a564ddfa92a517653fb4b94 of
 #: pytube.contrib.search.Search.completion_suggestions:1
 msgid "Return query autocompletion suggestions for the query."
-msgstr ""
+msgstr "Devuelve sugerencias de autocompletado para la consulta."
 
-#: 7644ea0bab7e4fe7aad5a653457e3de7 of
+#: 55d2913f83364d9e901caec31be1bb32 of
 #: pytube.contrib.search.Search.completion_suggestions:4
 msgid "A list of autocomplete suggestions provided by YouTube for the query."
 msgstr ""
+"Una lista de sugerencias de autocompletado proporcionadas por YouTube para "
+"la consulta."
 
-#: d5040237626a4372a070c5d27fb32a34 of
+#: ad1ea2c7f804424096960c84ee04bf83 of
 #: pytube.contrib.search.Search.fetch_and_parse:1
 msgid "Fetch from the innertube API and parse the results."
-msgstr ""
+msgstr "Obtiene datos de la API innertube y analiza los resultados."
 
-#: bd344577ed29476d974478f836476de0 dc09a6bc1b5447cc9f1367ac1c052631 of
+#: 0b178105ee0740e0b02cae558bfda67a 797273cb14cf486c8101b54394e271de of
 #: pytube.contrib.search.Search.fetch_and_parse:3
 #: pytube.contrib.search.Search.fetch_query:3
 msgid "Continuation string for fetching results."
-msgstr ""
+msgstr "Cadena de continuación para obtener resultados."
 
-#: d0af2e29a05645beb03be8be29d99a17 of
+#: ae71081c66124624ab628755f86ab1fd of
 #: pytube.contrib.search.Search.fetch_and_parse:6
 msgid "A tuple of a list of YouTube objects and a continuation string."
 msgstr ""
+"Una tupla formada por una lista de objetos YouTube y una cadena de "
+"continuación."
 
-#: 0b03535d09f74fbaa3ffc44f04aedbc5 of
+#: 7dabd5194f384e72b1307b0263acdb92 of
 #: pytube.contrib.search.Search.fetch_query:1
 msgid "Fetch raw results from the innertube API."
-msgstr ""
+msgstr "Obtiene los resultados sin procesar de la API innertube."
 
-#: 04470ae8a8ad43379f50b182557c7472 of
+#: c929df76b6454f95b318bf13d9260613 of
 #: pytube.contrib.search.Search.fetch_query:6
 msgid "The raw json object returned by the innertube API."
-msgstr ""
+msgstr "El objeto json sin procesar devuelto por la API innertube."
 
-#: f7c216d6bbdc4499b43be1c401302412 of
+#: 66eaf714cae14a3ca87d5544eefa7721 of
 #: pytube.contrib.search.Search.get_next_results:1
 msgid "Use the stored continuation string to fetch the next set of results."
 msgstr ""
+"Usa la cadena de continuación almacenada para obtener el siguiente conjunto "
+"de resultados."
 
-#: 824cdee4070d41198691ce360326087d of
+#: 7d7f392368d34ff89346770de225076a of
 #: pytube.contrib.search.Search.get_next_results:3
 msgid ""
 "This method does not return the results, but instead updates the results "
 "property."
 msgstr ""
+"Este método no devuelve los resultados, sino que actualiza la propiedad "
+"results."
 
-#: 0ad3ce09fd3a4a3ebf0e8718c087720c of pytube.contrib.search.Search.playlists:1
+#: acd2cbf10c104e408a9c006f3b19c26f of
+#: pytube.contrib.search.Search.playlists:1
 msgid "Return playlist search results as :class:`Playlist` objects."
 msgstr ""
+"Devuelve los resultados de búsqueda de listas de reproducción como objetos "
+":class:`Playlist`."
 
-#: fb1fa19729b2456789a62365e7643512 of pytube.contrib.search.Search.playlists:3
+#: 73388958587644588dd8245179cf9dc4 of
+#: pytube.contrib.search.Search.playlists:3
 msgid ""
 "Supports both current ``lockupViewModel`` entries "
 "(``LOCKUP_CONTENT_TYPE_PLAYLIST`` / ``LOCKUP_CONTENT_TYPE_COURSE``) and "
 "legacy ``playlistRenderer`` entries."
 msgstr ""
+"Admite tanto las entradas actuales ``lockupViewModel`` "
+"(``LOCKUP_CONTENT_TYPE_PLAYLIST`` / ``LOCKUP_CONTENT_TYPE_COURSE``) como las"
+" entradas heredadas ``playlistRenderer``."
 
-#: 03e43559a932436780cb7fc1a345f1fa of pytube.contrib.search.Search.results:1
+#: 210623835b2c4bbb9d9ee3ff016593e6 of pytube.contrib.search.Search.results:1
 msgid "Return search results."
-msgstr ""
+msgstr "Devuelve los resultados de búsqueda."
 
-#: d03d7731a5004055aed95e2af7b68a6c of pytube.contrib.search.Search.results:3
+#: 0784bff21f704da9abea17cd4a2a699d of pytube.contrib.search.Search.results:3
 msgid ""
-"On first call, will generate and return the first set of results. "
-"Additional results can be generated using ``.get_next_results()``."
+"On first call, will generate and return the first set of results. Additional"
+" results can be generated using ``.get_next_results()``."
 msgstr ""
+"En la primera llamada generará y devolverá el primer conjunto de resultados."
+" Se pueden generar resultados adicionales usando ``.get_next_results()``."
 
-#: 2cff9bc16ef34ebcbaa3e173c54220f1 of pytube.contrib.search.Search.results:7
+#: 89a0f3bcd10041e2856aabd8daf64994 of pytube.contrib.search.Search.results:7
 msgid "A list of YouTube objects."
-msgstr ""
+msgstr "Una lista de objetos YouTube."
 
-#: ../../api.rst:84 c1fa81620728400199b216588752262d
+#: ../../api.rst:84 a8d24c9484bc45f4ae807056730fbaf6
 msgid "Extract"
-msgstr ""
+msgstr "Extract"
 
-#: 3aaee3b256714bfb816c5faedb78533b of pytube.extract:1
+#: 5afe8c0b82d0493da3df2d86e9b19a0d of pytube.extract:1
 msgid "This module contains all non-cipher related data extraction logic."
 msgstr ""
+"Este módulo contiene toda la lógica de extracción de datos no relacionada "
+"con el cifrado."
 
-#: ac9181514a404e01b1844fc3799ded8a of pytube.extract.apply_descrambler:1
+#: f0fed92f97ab49058fbc475ecfce08df of pytube.extract.apply_descrambler:1
 msgid "Apply various in-place transforms to YouTube's media stream data."
 msgstr ""
+"Aplica varias transformaciones en el sitio a los datos de flujos multimedia "
+"de YouTube."
 
-#: 290dea9920254493ab7b591851a694aa of pytube.extract.apply_descrambler:3
+#: f8c8a5fced0040d0851572dbc63d6974 of pytube.extract.apply_descrambler:3
 msgid ""
 "Creates a ``list`` of dictionaries by string splitting on commas, then "
 "taking each list item, parsing it as a query string, converting it to a "
 "``dict`` and unquoting the value."
 msgstr ""
+"Crea una ``list`` de diccionarios dividiendo la cadena por comas y luego "
+"tomando cada elemento de la lista, analizándolo como cadena de consulta, "
+"convirtiéndolo en un ``dict`` y decodificando el valor."
 
-#: d9f38a9b192f4658b2bb8d916e2737c0 of pytube.extract.apply_descrambler:7
+#: f142119a43a94b238567746b98c3a93b of pytube.extract.apply_descrambler:7
 msgid "Dictionary containing query string encoded values."
-msgstr ""
+msgstr "Diccionario que contiene valores codificados como cadena de consulta."
 
-#: 186443f9dc5e4c9786beec70fc7c7960 77bf80932970482fba6ae3582849eff1
-#: 7db43c5d8e3845c28f22238f7708e209 c4d45d4ebf134c6fa094630c756e1188
-#: d73b54e0f928434ca61f20dd565b4707 d9a0452e6cb1489890074825bdf8d7e2
-#: eba87da04639452fa754aa70af82255c of pytube.cipher.get_transform_object:14
+#: 0d887216d9da4d0aa470ec3ad4c41c64 52d2df1c41734df69686189e715c8356
+#: 585455a8d4894e9bbc29b490c8f7d914 8171b533549244048502b48623f8e8ff
+#: 92f2cae057e14dff90f9ff42ca8aa21c d4c164a48fff45b18a32ec90e4f7b5e1
+#: e1e21c86fe504e0fa27d02b5579a744b of pytube.cipher.get_transform_object:14
 #: pytube.cipher.get_transform_plan:9 pytube.cipher.reverse:12
 #: pytube.cipher.splice:9 pytube.cipher.swap:9
 #: pytube.extract.apply_descrambler:10 pytube.extract.mime_type_codec:7
 msgid "**Example**:"
-msgstr ""
+msgstr "**Ejemplo**:"
 
-#: f091b9c18a27404a9583d4b41e7e9aa9 of pytube.extract.apply_signature:1
+#: 42c814bfa0904dadac23447a968f4370 of pytube.extract.apply_signature:1
 msgid "Apply the decrypted signature to the stream manifest."
-msgstr ""
+msgstr "Aplica la firma descifrada al manifiesto del flujo."
 
-#: f2276a2be0704ec88820c47b36bde53b of pytube.extract.apply_signature:3
+#: 31e6dfbe3a954377b155286b5c38085b of pytube.extract.apply_signature:3
 msgid "Details of the media streams available."
-msgstr ""
+msgstr "Detalles de los flujos multimedia disponibles."
 
-#: 1239b5c3351e44c391c8589768a87323 28a52ce35fdf414aa8ac0e17c26327b7
-#: 441a38099c6848c09653a68adf4997d7 668119292e664c9fb99755e639dd81a6
-#: 6dcb471cdc9740bd8da07cd46ca99678 917909ab55494263963902f89afdde7d
-#: ac0476c42b9b4946a8066ea2948982c0 c55b422eee614de6958e159b00d680f6
-#: d17107b4197f4e8faeddf2b1f1584f1d of
+#: 2b24bd6e5ba84f1d894ad22ca71fab20 4f26984b2f224ad890f7a8090df7c486
+#: 6e13714130574c189faac13c769cbfa1 773e47899a1b435fb00e5b5b38ff9942
+#: a193b8df889c413d9cecadbbd9df3a01 aae49dd441fb4ccdb6e585a3acf3f7ef
+#: bc588393468e46b49813f47183bf1b82 f02a5fad4f9b469fa02997413334745e
+#: f48f402bd78941c2bcb7274d17ceb984 of
 #: pytube.cipher.get_initial_function_name:3
 #: pytube.cipher.get_throttling_function_array:3
 #: pytube.cipher.get_throttling_function_code:3
@@ -1468,981 +1722,1159 @@ msgstr ""
 #: pytube.cipher.get_transform_object:8 pytube.cipher.get_transform_plan:6
 #: pytube.extract.apply_signature:5
 msgid "The contents of the base.js asset file."
-msgstr ""
+msgstr "El contenido del archivo de recurso base.js."
 
-#: f2cdb623ce5d4aa39099c03cb80ff0e5 of pytube.extract.channel_name:1
+#: 2984c1069e18409f9a238c9f09ead01f of pytube.extract.channel_name:1
 msgid "Extract the ``channel_name`` or ``channel_id`` from a YouTube url."
-msgstr ""
+msgstr "Extrae ``channel_name`` o ``channel_id`` de una URL de YouTube."
 
-#: 033aafcbe88e4565bd9f15f399dc1a41 57a9a48d0397447c8d91998c50d0dcf0
-#: 71ede71f6d1b4c238b20c3678c0b3d4e of pytube.extract.channel_name:3
+#: 3de7a0d43997434db428b793098469dc d18ca4dfe4864b2296d2e653ace00d21
+#: ef05b81d084047238c285a8ac534b3a7 of pytube.extract.channel_name:3
 #: pytube.extract.playlist_id:3 pytube.extract.video_id:3
 msgid "This function supports the following patterns:"
-msgstr ""
+msgstr "Esta función admite los siguientes patrones:"
 
-#: 729e23939ede447d97c66ebba7f5464d of pytube.extract.channel_name:5
+#: e5339489a8974ad7a846f4dd89928094 of pytube.extract.channel_name:5
 #, python-brace-format
 msgid ":samp:`https://youtube.com/c/{channel_name}/*`"
-msgstr ""
+msgstr ":samp:`https://youtube.com/c/{channel_name}/*`"
 
-#: ac18e3ed8ea74dd7adaccd63d213d20b of pytube.extract.channel_name:6
+#: 85b4713326934071a92181cc72a4f394 of pytube.extract.channel_name:6
 #, python-brace-format
 msgid ":samp:`https://youtube.com/channel/{channel_id}/*"
-msgstr ""
+msgstr ":samp:`https://youtube.com/channel/{channel_id}/*"
 
-#: 13b012455fa14eb680859b63165af727 of pytube.extract.channel_name:7
+#: 0ddfeaf8410149f786ea31f330266380 of pytube.extract.channel_name:7
 #, python-brace-format
 msgid ":samp:`https://youtube.com/u/{channel_name}/*`"
-msgstr ""
+msgstr ":samp:`https://youtube.com/u/{channel_name}/*`"
 
-#: bbd5b79b67374b7984316b109a91f8f8 of pytube.extract.channel_name:8
+#: 97f8ae2f9fd94846b378bbdc656ae148 of pytube.extract.channel_name:8
 #, python-brace-format
 msgid ":samp:`https://youtube.com/user/{channel_id}/*"
-msgstr ""
+msgstr ":samp:`https://youtube.com/user/{channel_id}/*"
 
-#: 839991784f584c3b94db2ca1cd65ee74 of pytube.extract.channel_name:9
+#: 2f5f4b1045f848d385230c8050bc8d80 of pytube.extract.channel_name:9
 #, python-brace-format
 msgid ":samp:`https://youtube.com/@{handle}/*`"
-msgstr ""
+msgstr ":samp:`https://youtube.com/@{handle}/*`"
 
-#: 39ef04fbb6ca406aa41c0a9c0d628e61 of pytube.extract.channel_name:11
+#: d736f2902d564faf815ece11d2619a94 of pytube.extract.channel_name:11
 msgid "A YouTube url containing a channel name."
-msgstr ""
+msgstr "Una URL de YouTube que contiene un nombre de canal."
 
-#: 063318326c37446683a3d3d8706afbb0 of pytube.extract.channel_name:14
+#: 0e7ba248a6884aaf813d6d395ab3fb9f of pytube.extract.channel_name:14
 msgid "YouTube channel name."
-msgstr ""
+msgstr "Nombre del canal de YouTube."
 
-#: 62a31a332695479390c9c6b47b086d4e of pytube.extract.chapters:1
+#: 5ad10b209a1646fcbab4a58bafee3011 of pytube.extract.chapters:1
 msgid "Extract video chapters from ``ytInitialData``."
-msgstr ""
+msgstr "Extrae los capítulos del video de ``ytInitialData``."
 
-#: fcaaf96efb1042469a8fbad976f936d6 of pytube.extract.chapters:3
+#: 1d9e50fbb9544aed8fc5a9a4352cc360 of pytube.extract.chapters:3
 msgid ""
 "Reads ``multiMarkersPlayerBarRenderer.markersMap`` first (preferring "
 "``DESCRIPTION_CHAPTERS`` then ``AUTO_CHAPTERS``), and falls back to "
 "``engagementPanels`` ``macroMarkersListRenderer`` if needed."
 msgstr ""
+"Lee primero ``multiMarkersPlayerBarRenderer.markersMap`` (prefiriendo "
+"``DESCRIPTION_CHAPTERS`` y luego ``AUTO_CHAPTERS``) y recurre a "
+"``engagementPanels`` ``macroMarkersListRenderer`` si es necesario."
 
-#: 8cd1e4a5e7234dd58e35c4826b48aafe db23045dbdce43b9b9ec631f287d1e47 of
+#: 035b7ffcf39c420fb01b9d67c0be7231 79cf1258db114356a0edbd42a87d9897 of
 #: pytube.extract.chapters:7 pytube.extract.key_moments:3
 msgid "The parsed ``ytInitialData`` from a watch page."
-msgstr ""
+msgstr "El ``ytInitialData`` analizado de una página de reproducción."
 
-#: 968b5741f2d84b749bd9896cbbf7d643 of pytube.extract.chapters:9
+#: 391a0aa2bfda41adbf4a5d93ebd66102 of pytube.extract.chapters:9
 msgid ""
 "Optional total video length in seconds, used for the last chapter's "
 "duration."
 msgstr ""
+"Duración total opcional del video en segundos, utilizada para la duración "
+"del último capítulo."
 
-#: cbeac38ffe484f85be6c6d149d1e35fc of pytube.extract.get_ytcfg:1
+#: 784e208088954992af94f0ff459140e9 of pytube.extract.get_ytcfg:1
 msgid "Get the entirety of the ytcfg object."
-msgstr ""
+msgstr "Obtiene la totalidad del objeto ytcfg."
 
-#: a83d14fe00bf493fb8db2f277492567b of pytube.extract.get_ytcfg:3
+#: 2742a496d9594452a3221992b26efc62 of pytube.extract.get_ytcfg:3
 msgid ""
 "This is built over multiple pieces, so we have to find all matches and "
 "combine the dicts together."
 msgstr ""
+"Se construye a partir de varias partes, por lo que debemos buscar todas las "
+"coincidencias y combinar los diccionarios."
 
-#: 23020af9e20344dda2d49e719b1dac63 81903b42172240f199abe85110eb6858
-#: 8e207084583d4824a02fc9e6f0d97c51 974cf82d16a644648adf15a770e346c3
-#: 9c9ff472dbbf4f03b0618a5c13e3ae8e b5f2473213c64069ba984a3081f338b0
-#: c30b91b430804b46b09451c1b842365e ffb22122315b475798f0246e277122db of
+#: 1216606ab0454859a9d1becf83143545 18e678f46dae4d7a82acd3997a23cdee
+#: 49157589f424441cb4133a4035cc8fa3 6c191010c71142508edf4639c50bc4bb
+#: 7b60510d91ce4cf1bcbfe54fce1959dc 9b0bd4b2257a450fb2f3911b0ed544b4
+#: b1fddc4b3ede44e3a21d98e7fede5dd7 be4d7b55f2e149f38df7563ebe5f2711 of
 #: pytube.extract.get_ytcfg:6 pytube.extract.get_ytplayer_config:7
 #: pytube.extract.get_ytplayer_js:4 pytube.extract.is_age_restricted:3
 #: pytube.extract.is_private:3 pytube.extract.js_url:6
 #: pytube.extract.publish_date:3 pytube.extract.recording_available:3
 msgid "The html contents of the watch page."
-msgstr ""
+msgstr "El contenido HTML de la página de reproducción."
 
-#: cdea4fd178ae4d67ba3b04a72989da64 d6abfe2fceed4ec29d7fd456c2998cae of
+#: 5dbb3db29b574eb5a8be43c5dcd825ef b36b88353e464af7b588a11d310145da of
 #: pytube.extract.get_ytcfg:9 pytube.extract.get_ytplayer_config:10
 msgid "Substring of the html containing the encoded manifest data."
-msgstr ""
+msgstr "Subcadena del HTML que contiene los datos codificados del manifiesto."
 
-#: 91cff79672a0427bb79b64899afb0f8c of pytube.extract.get_ytplayer_config:1
+#: 87421ee48e75465d9ffdd34510a96e19 of pytube.extract.get_ytplayer_config:1
 msgid "Get the YouTube player configuration data from the watch html."
 msgstr ""
+"Obtiene los datos de configuración del reproductor de YouTube a partir del "
+"HTML de la página de visualización."
 
-#: 5f61f4544ef04684a3ca0d4deebdf6b4 of pytube.extract.get_ytplayer_config:3
+#: 27848037b5dd4f0bb7965d3531e95892 of pytube.extract.get_ytplayer_config:3
 msgid ""
 "Extract the ``ytplayer_config``, which is json data embedded within the "
-"watch html and serves as the primary source of obtaining the stream "
-"manifest data."
+"watch html and serves as the primary source of obtaining the stream manifest"
+" data."
 msgstr ""
+"Extrae ``ytplayer_config``, que son datos JSON incrustados en el HTML de la "
+"página de visualización y sirven como fuente principal para obtener los "
+"datos del manifiesto de transmisiones."
 
-#: b0f3b8b9b72e4e43afc840bfd52f10d8 of pytube.extract.get_ytplayer_js:1
+#: 98b88856c8574fe3864095bfec1249a9 of pytube.extract.get_ytplayer_js:1
 msgid "Get the YouTube player base JavaScript path."
 msgstr ""
+"Obtiene la ruta del archivo JavaScript base del reproductor de YouTube."
 
-#: 73bdc1f031794c73bc89c85eeb136d33 of pytube.extract.get_ytplayer_js:3
+#: 2efeb4f84c754998915339da5c3192aa of pytube.extract.get_ytplayer_js:3
 msgid ":param str html"
-msgstr ""
+msgstr ":param str html"
 
-#: 2131b25183fd426c9bff94fcb9c5ef1e of pytube.extract.get_ytplayer_js:6
+#: e08862adffe14110b307624bcb94ab98 of pytube.extract.get_ytplayer_js:6
 msgid "Path to YouTube's base.js file."
-msgstr ""
+msgstr "Ruta al archivo base.js de YouTube."
 
-#: 266645493c704603a2e9f19f82b47114 of pytube.extract.initial_data:1
+#: 3047d5c59f7a494d8207262da2f84235 of pytube.extract.heatmap:1
+msgid ""
+"Extract YouTube 'Most Replayed' heatmap markers from ``ytInitialData``."
+msgstr ""
+"Extrae los marcadores del mapa de calor «Más repetidos» de YouTube desde "
+"``ytInitialData``."
+
+#: 79a886cdf48340f9964d8f082f655789 of pytube.extract.heatmap:3
+msgid "The parsed ``ytInitialData`` from a watch page or ``/next`` response."
+msgstr ""
+"El objeto ``ytInitialData`` analizado de una página de visualización o de "
+"una respuesta ``/next``."
+
+#: 38451830a8184e119f82d8ae22681bc9 of pytube.extract.initial_data:1
 msgid "Extract the ytInitialData json from the watch_html page."
-msgstr ""
+msgstr "Extrae el JSON ytInitialData de la página watch_html."
 
-#: 4b5910d35c4144e5a37a62bf53f6aeae 809cc2f738264d52b4990406adbda081 of
+#: 3149f1c407b542cba47277e44cb70d25 7cbed4a784ba45e1acfbc9f2766c39cc of
 #: pytube.extract.initial_data:3 pytube.extract.initial_player_response:3
 msgid ""
-"This mostly contains metadata necessary for rendering the page on-load, "
-"such as video information, copyright notices, etc."
+"This mostly contains metadata necessary for rendering the page on-load, such"
+" as video information, copyright notices, etc."
 msgstr ""
+"Contiene principalmente metadatos necesarios para renderizar la página al "
+"cargar, como información del video, avisos de derechos de autor, etc."
 
-#: 9bd3058fdab64dda8fa05073130b08c0 fc7280cf90034390ac2d0f269983b2ff of
+#: 141cb9adc7654435bafa7ca3307f9134 5cacf38de32f42da8af92849e63689f6 of
 #: pytube.extract.initial_data:6 pytube.extract.initial_player_response:6
 msgid "@param watch_html: Html of the watch page @return:"
-msgstr ""
+msgstr "@param watch_html: HTML de la página de visualización @return:"
 
-#: 747e9887218441d7a967e018251a55f4 of pytube.extract.initial_player_response:1
+#: e9d80d51720c429a99e5a765e5b2d923 of
+#: pytube.extract.initial_player_response:1
 msgid "Extract the ytInitialPlayerResponse json from the watch_html page."
-msgstr ""
+msgstr "Extrae el JSON ytInitialPlayerResponse de la página watch_html."
 
-#: 129fac4c1c7048f5a522d498f8729cbc of pytube.extract.is_age_restricted:1
+#: 852a05628c1f483da786d104e8a73b39 of pytube.extract.is_age_restricted:1
 msgid "Check if content is age restricted."
-msgstr ""
+msgstr "Comprueba si el contenido tiene restricción de edad."
 
-#: c4670aaf2f2d43e5a4cf3ee13c80ad63 of pytube.extract.is_age_restricted:6
+#: 96abfc23492e466bb0da87922ad51eb0 of pytube.extract.is_age_restricted:6
 msgid "Whether or not the content is age restricted."
-msgstr ""
+msgstr "Si el contenido tiene o no restricción de edad."
 
-#: c92c36bfcb1e49d793df1aa80fe2be9d of pytube.extract.is_private:1
+#: 2ed9650e9be647f1884f5673b46b4ce5 of pytube.extract.is_private:1
 msgid "Check if content is private."
-msgstr ""
+msgstr "Comprueba si el contenido es privado."
 
-#: c17f43551cb249d990d6e5aed9b0386c de62230d04f54e509c160a138ec6193b of
+#: a2ba14a1ddc747bbb994167947dfa136 cc6bcbc3c88243a98607c8f848e6e44b of
 #: pytube.extract.is_private:6 pytube.extract.recording_available:6
 msgid "Whether or not the content is private."
-msgstr ""
+msgstr "Si el contenido es o no privado."
 
-#: bf3d28fa8bfa4e9693f9c263a076bd40 of pytube.extract.js_url:1
+#: 56a9273e49724328beb3efa53930b7b8 of pytube.extract.js_url:1
 msgid "Get the base JavaScript url."
-msgstr ""
+msgstr "Obtiene la URL del JavaScript base."
 
-#: d6e2d36efb3446b6b3d7753821f40b0f of pytube.extract.js_url:3
+#: 04042931e41b42c79e7d35e597188ac4 of pytube.extract.js_url:3
 msgid ""
 "Construct the base JavaScript url, which contains the decipher "
 "\"transforms\"."
 msgstr ""
+"Construye la URL del JavaScript base, que contiene las «transformaciones» de"
+" descifrado."
 
-#: f4610caa9d6a427494995cec2dc6ab4d of pytube.extract.key_moments:1
+#: 56231bef65b145eabb44bcc6b766542d of pytube.extract.key_moments:1
 msgid "Extract video key moments from ``ytInitialData``."
-msgstr ""
+msgstr "Extrae los momentos clave del video desde ``ytInitialData``."
 
-#: 0305079ae0a1410fb4fd897a55c6399d of pytube.extract.key_moments:5
+#: 5d0de4f8a3ac4bae835742a50f0c0b06 of pytube.extract.key_moments:5
 msgid ""
 "Optional total video length in seconds, used when a marker omits "
 "``durationMillis``."
 msgstr ""
+"Duración total opcional del video en segundos, usada cuando un marcador "
+"omite ``durationMillis``."
 
-#: b0d2a20eb8eb4b22bb469395d78c8920 of pytube.extract.metadata:1
+#: 10835f8668c8485caf3d543dc9db1129 of pytube.extract.metadata:1
 msgid "Get the informational metadata for the video."
-msgstr ""
+msgstr "Obtiene los metadatos informativos del video."
 
-#: a3187022a88f439aae0c176ade8b4477 of pytube.extract.metadata:3
+#: 459e5cc36d2e43c08b7cbf3fab8664c9 of pytube.extract.metadata:3
 msgid "e.g.: ["
-msgstr ""
+msgstr "p. ej.: ["
 
-#: 505e4e8f74114a2abf35eaa008f710fd of pytube.extract.metadata:5
+#: 7a1f4d2b178d43c2b36bf05c2f31dd76 of pytube.extract.metadata:5
 msgid "{"
-msgstr ""
+msgstr "{"
 
-#: 810161735d09472c984e3b53e3943e32 of pytube.extract.metadata:6
+#: 206a5720a06b41a8bc392ccb942f52a8 of pytube.extract.metadata:6
 msgid ""
 "'Song': '강남스타일(Gangnam Style)', 'Artist': 'PSY', 'Album': 'PSY SIX RULES "
 "Pt.1', 'Licensed to YouTube by': 'YG Entertainment Inc. [...]'"
 msgstr ""
+"'Song': '강남스타일(Gangnam Style)', 'Artist': 'PSY', 'Album': 'PSY SIX RULES "
+"Pt.1', 'Licensed to YouTube by': 'YG Entertainment Inc. [...]'"
 
-#: 00353ba9219246b0b8c2ce9c140c270f 1cd1f2241326483fb7bb1b075007ba08
-#: 458dc648e4474acbb5c066a3aa02cddf 985261f411d24541b31cd3c8a7e1863b of
-#: pytube.cipher.throttling_nested_splice:15 pytube.cipher.throttling_prepend:7
-#: pytube.cipher.throttling_prepend:9 pytube.extract.metadata:10
+#: 14666b50dc5b46b681d6e1ed568db7d4 1be297f651e2411b8240ed9c653dee42
+#: 6b8963054d4c4b33b657ca3731df470f f642b287bf364873b04a2b6cc797d097 of
+#: pytube.cipher.throttling_nested_splice:15
+#: pytube.cipher.throttling_prepend:7 pytube.cipher.throttling_prepend:9
+#: pytube.extract.metadata:10
 msgid "}"
-msgstr ""
+msgstr "}"
 
-#: 59010197ddc84110b172da7a12e6b968 9ad27bd07dc34dc7973bc32da032e9aa of
+#: 0fee22d99ede42fd893d6e1bf3dd718d 12360489654d4c6ca89c4e96e0e244ff of
 #: pytube.cipher.throttling_cipher_function:10 pytube.extract.metadata:11
 msgid "]"
-msgstr ""
+msgstr "]"
 
-#: cdff86464af44d0e93068a0f64b39f0f of pytube.extract.mime_type_codec:1
+#: 0197b930da5d42c58c926e5d90c0293c of pytube.extract.mime_type_codec:1
 msgid "Parse the type data."
-msgstr ""
+msgstr "Analiza los datos de tipo."
 
-#: 02aac57062b64866bbc625c48c750fed of pytube.extract.mime_type_codec:3
+#: b56a83d2d4934d3db9f170fb06a4bcfa of pytube.extract.mime_type_codec:3
 msgid ""
-"Breaks up the data in the ``type`` key of the manifest, which contains "
-"the mime type and codecs serialized together, and splits them into "
-"separate elements."
+"Breaks up the data in the ``type`` key of the manifest, which contains the "
+"mime type and codecs serialized together, and splits them into separate "
+"elements."
 msgstr ""
+"Divide los datos de la clave ``type`` del manifiesto, que contiene el tipo "
+"MIME y los códecs serializados juntos, y los separa en elementos "
+"individuales."
 
-#: dbe3bbf084e8482795e6631589408e3e of pytube.extract.mime_type_codec:9
+#: 88c7983d173445239294da245cd8520d of pytube.extract.mime_type_codec:9
 msgid "mime_type_codec('audio/webm; codecs=\"opus\"') -> ('audio/webm', ['opus'])"
 msgstr ""
+"mime_type_codec('audio/webm; codecs=\"opus\"') -> ('audio/webm', ['opus'])"
 
-#: 6fa90263bc2346e895ea62cb9f328a8c of pytube.extract.mime_type_codec:11
+#: d3fb7f531a064098bf43a71028cc87f9 of pytube.extract.mime_type_codec:11
 msgid "String containing mime type and codecs."
-msgstr ""
+msgstr "Cadena que contiene el tipo MIME y los códecs."
 
-#: 5ccb4319e3c74607b4954177db00fcfe of pytube.extract.mime_type_codec:14
+#: 127f810e58664e129ab8802f0aa38f15 of pytube.extract.mime_type_codec:14
 msgid "The mime type and a list of codecs."
-msgstr ""
+msgstr "El tipo MIME y una lista de códecs."
 
-#: 8ac358a37cfc43c0b957b0dc0e60a694 of pytube.extract.playability_status:1
+#: 557f26107db34e32a6ed0b39378e418b of pytube.extract.playability_status:1
 msgid "Return the playability status and status explanation of a video."
-msgstr ""
+msgstr "Devuelve el estado de reproducción y su explicación para un video."
 
-#: 865aa5399854442f90b55a0527e8a3a8 of pytube.extract.playability_status:3
+#: 3b5b7cb8def1466a901c64dea7c13b07 of pytube.extract.playability_status:3
 msgid ""
-"For example, a video may have a status of LOGIN_REQUIRED, and an "
-"explanation of \"This is a private video. Please sign in to verify that "
-"you may see it.\""
+"For example, a video may have a status of LOGIN_REQUIRED, and an explanation"
+" of \"This is a private video. Please sign in to verify that you may see "
+"it.\""
 msgstr ""
+"Por ejemplo, un video puede tener un estado LOGIN_REQUIRED y una explicación"
+" como «This is a private video. Please sign in to verify that you may see "
+"it.»"
 
-#: 62c9a6ddaa654e2f808c57a242022ba9 of pytube.extract.playability_status:6
-msgid "This explanation is what gets incorporated into the media player overlay."
+#: 395efc5ea4524b66b871124f7333c121 of pytube.extract.playability_status:6
+msgid ""
+"This explanation is what gets incorporated into the media player overlay."
 msgstr ""
+"Esta explicación es la que se incorpora en la superposición del reproductor "
+"multimedia."
 
-#: 44d02f2a14a64163acf7a944049addae of pytube.extract.playability_status:8
+#: 0d197a2d0ee54bbe80c7dc5f9bae9e94 of pytube.extract.playability_status:8
 msgid "The html contents of the watch page, or an innertube player response."
 msgstr ""
+"El contenido HTML de la página de visualización o una respuesta de "
+"reproductor de InnerTube."
 
-#: e768b2e6a3ee49e8b4b44a35ec8f6b5d of pytube.extract.playability_status:11
+#: aa237afdef73489f81601ee4987a3efb of pytube.extract.playability_status:11
 msgid "Playability status and reason of the video."
-msgstr ""
+msgstr "Estado de reproducción y motivo del video."
 
-#: b44de656b9b94075993bfc25f0e7ec7a of pytube.extract.playlist_id:1
+#: b17942dadb5c4ee9b0772d901277432d of pytube.extract.playlist_id:1
 msgid "Extract the ``playlist_id`` from a YouTube url."
-msgstr ""
+msgstr "Extrae el ``playlist_id`` de una URL de YouTube."
 
-#: 946ecffa0473434f9300a010552e04f2 of pytube.extract.playlist_id:5
+#: 104f6a152a8c4a87837665c61de4e826 of pytube.extract.playlist_id:5
 #, python-brace-format
 msgid ":samp:`https://youtube.com/playlist?list={playlist_id}`"
-msgstr ""
+msgstr ":samp:`https://youtube.com/playlist?list={playlist_id}`"
 
-#: a481ce3139954a0ca3472a94531e2a61 of pytube.extract.playlist_id:6
+#: dcb21d993f5d4258acd9fa0880803670 of pytube.extract.playlist_id:6
 #, python-brace-format
 msgid ":samp:`https://youtube.com/watch?v={video_id}&list={playlist_id}`"
-msgstr ""
+msgstr ":samp:`https://youtube.com/watch?v={video_id}&list={playlist_id}`"
 
-#: 5ae926bf2ea24cc8b67ecbfac77073d9 of pytube.extract.playlist_id:8
+#: 4b6a9182850242ba9ce1d618dbc6ba85 of pytube.extract.playlist_id:8
 msgid "A YouTube url containing a playlist id."
 msgstr ""
+"Una URL de YouTube que contiene un identificador de lista de reproducción."
 
-#: 544b8fd566b54ed5b727d24ac32fd04a of pytube.extract.playlist_id:11
+#: c44f4f0c44cd44078a369470899ac080 of pytube.extract.playlist_id:11
 msgid "YouTube playlist id."
-msgstr ""
+msgstr "Identificador de lista de reproducción de YouTube."
 
-#: 1ad279c7bff84447bfbfcea45043b0d4 of pytube.extract.publish_date:1
+#: 50b445d971264ae1b431ccc7004072b4 of pytube.extract.publish_date:1
 msgid "Extract publish date :param str watch_html:"
-msgstr ""
+msgstr "Extrae la fecha de publicación :param str watch_html:"
 
-#: 28fb292a5c8542e5a2b9c546227b3c72 of pytube.extract.publish_date:5
+#: 6dff246243f245ef9fe5b14146a2991c of pytube.extract.publish_date:5
 msgid "Publish date of the video."
-msgstr ""
+msgstr "Fecha de publicación del video."
 
-#: 35f2bb53e5a54e439d777192e83b89e2 of pytube.extract.recording_available:1
+#: 6aa561a9232d4ab8917039bc552c0d89 of pytube.extract.recording_available:1
 msgid "Check if live stream recording is available."
 msgstr ""
+"Comprueba si la grabación de la transmisión en directo está disponible."
 
-#: 52548bc4cc0c4290bf24baeec96b746d of pytube.extract.video_id:1
-msgid "Extract the ``video_id`` from a YouTube url."
+#: 742cf047467a46f8880c1da5b158da17 of pytube.extract.storyboards:1
+msgid ""
+"Extract scrubbing preview storyboard levels from an InnerTube player "
+"response."
 msgstr ""
+"Extrae los niveles de guion gráfico (storyboard) de vista previa de una "
+"respuesta de reproductor de InnerTube."
 
-#: eb20a16fd6844b04bde6b49cc68d4e5a of pytube.extract.video_id:5
+#: 7981676349634db89366e81784fedd28 e5563f97c87b4b538cd814c6211f3068 of
+#: pytube.extract.storyboards:3 pytube.extract.thumbnails:3
+msgid "The InnerTube ``/player`` response dict."
+msgstr "El diccionario de respuesta de ``/player`` de InnerTube."
+
+#: db519b68da2b4c079db26e403c379f4d of pytube.extract.thumbnails:1
+msgid ""
+"Extract all available video thumbnails from an InnerTube player response."
+msgstr ""
+"Extrae todas las miniaturas de video disponibles de una respuesta de "
+"reproductor de InnerTube."
+
+#: c275d47b166a49a2b015576f522fa96d of pytube.extract.video_id:1
+msgid "Extract the ``video_id`` from a YouTube url."
+msgstr "Extrae el ``video_id`` de una URL de YouTube."
+
+#: 06bce76f6ea84d279e5a0654d579e367 of pytube.extract.video_id:5
 #, python-brace-format
 msgid ":samp:`https://youtube.com/watch?v={video_id}`"
-msgstr ""
+msgstr ":samp:`https://youtube.com/watch?v={video_id}`"
 
-#: 1313473e36ef4360b7da0e6686872727 of pytube.extract.video_id:6
+#: 62ee915c81444c82b619ef2edb320e98 of pytube.extract.video_id:6
 #, python-brace-format
 msgid ":samp:`https://youtube.com/embed/{video_id}`"
-msgstr ""
+msgstr ":samp:`https://youtube.com/embed/{video_id}`"
 
-#: 90a2a5437c934b99b42aa3905808dca5 of pytube.extract.video_id:7
+#: a9bd6fbb07654efe80393a76472e4888 of pytube.extract.video_id:7
 #, python-brace-format
 msgid ":samp:`https://youtu.be/{video_id}`"
-msgstr ""
+msgstr ":samp:`https://youtu.be/{video_id}`"
 
-#: 9db16d10aca74b0ea920a3d40dae1fca of pytube.extract.video_id:9
+#: 195179df4fb84996b9ace43c3358a3f2 of pytube.extract.video_id:9
 msgid "A YouTube url containing a video id."
-msgstr ""
+msgstr "Una URL de YouTube que contiene un identificador de video."
 
-#: 4cea6cafd8a0419d900e1b0d5ac71ef6 of pytube.extract.video_id:12
+#: 16e15974fdfe431baff480a459702271 of pytube.extract.video_id:12
 msgid "YouTube video id."
-msgstr ""
+msgstr "Identificador de video de YouTube."
 
-#: 003aa239b9e34142a3285634cd4a5867 7b0f5949d2974b3b95cd0bd32d699132 of
+#: 7a46b195204d44a382d740dc547c0ef6 cb91d38c18e54258a1cfa233206586ce of
 #: pytube.extract.video_info_url:1
 #: pytube.extract.video_info_url_age_restricted:1
 msgid "Construct the video_info url."
-msgstr ""
+msgstr "Construye la URL de video_info."
 
-#: 9a45717df6504efcb4e58b7ed12a0074 c7ccce660c32457f9cf0246939d3c6dc of
+#: 84a5cec0e2b64b1f8c69c93e5467d8b8 b57af686b6da47e4892db7b15f513c69 of
 #: pytube.extract.video_info_url:3
 #: pytube.extract.video_info_url_age_restricted:3
 msgid "A YouTube video identifier."
-msgstr ""
+msgstr "Un identificador de video de YouTube."
 
-#: 21ee739c693248b7adab89959d79b3d1 of pytube.extract.video_info_url:5
+#: f4f5ea54b472412c9f4b075fc5b62351 of pytube.extract.video_info_url:5
 msgid "A YouTube watch url."
-msgstr ""
+msgstr "Una URL de visualización de YouTube."
 
-#: 3d90f51877c14195b4f2a299aadf314b 762f3e0f1f4e4471a1396189a712e197 of
+#: e88a9d30acfb46c1a0748da40b145ae8 f5bf03ef921d4dab9aac32411467e92d of
 #: pytube.extract.video_info_url:8
 #: pytube.extract.video_info_url_age_restricted:8
-msgid ":samp:`https://youtube.com/get_video_info` with necessary GET parameters."
+msgid ""
+":samp:`https://youtube.com/get_video_info` with necessary GET parameters."
 msgstr ""
+":samp:`https://youtube.com/get_video_info` con los parámetros GET "
+"necesarios."
 
-#: b27c470713624fb293f589e64fc4d0e4 of
+#: d70216c5c22c41b3a3d0d3a14ac396c5 of
 #: pytube.extract.video_info_url_age_restricted:5
 msgid "The html contents of the embed page (for age restricted videos)."
 msgstr ""
+"El contenido HTML de la página incrustada (para videos con restricción de "
+"edad)."
 
-#: 05bd9e07df6343f388ce580387ae84dd of pytube.extract.visitor_data:1
-msgid "Extract the ``visitorData`` value from an innertube ``responseContext``."
-msgstr ""
-
-#: 17f7f2c4354c4db9944026bf763200d0 of pytube.extract.visitor_data:3
+#: 48303ddd555d466e8b6fe4d67fbbbb57 of pytube.extract.visitor_data:1
 msgid ""
-"It is either a top level ``visitorData`` key or a ``visitor_data`` entry "
-"in ``serviceTrackingParams``."
+"Extract the ``visitorData`` value from an innertube ``responseContext``."
 msgstr ""
+"Extrae el valor ``visitorData`` de un ``responseContext`` de InnerTube."
 
-#: 016009868a064493a00d699f5bfbf788 of pytube.extract.visitor_data:6
+#: 2a323b25de844850b4a5e296e34849b4 of pytube.extract.visitor_data:3
+msgid ""
+"It is either a top level ``visitorData`` key or a ``visitor_data`` entry in "
+"``serviceTrackingParams``."
+msgstr ""
+"Es una clave de nivel superior ``visitorData`` o una entrada "
+"``visitor_data`` en ``serviceTrackingParams``."
+
+#: 956a40af97a34f7da2af02530986f451 of pytube.extract.visitor_data:6
 msgid "The ``responseContext`` of a player response or of ytInitialData."
 msgstr ""
+"El ``responseContext`` de una respuesta de reproductor o de ytInitialData."
 
-#: 06007eac57ba4564913056443b8d90c4 of pytube.extract.visitor_data:9
+#: eb3bb4bf0d984e3ab95ea4b99931f324 of pytube.extract.visitor_data:9
 msgid "The visitorData value."
-msgstr ""
+msgstr "El valor visitorData."
 
-#: ../../api.rst:90 2748ccd82c114c88b569a46199a5d15f
+#: ../../api.rst:90 d3ee19e373434824b5d16c6e7240adb0
 msgid "Cipher"
-msgstr ""
+msgstr "Cifrado"
 
-#: 83076413d9c941dab53817fcc7fb88bf of pytube.cipher:1
+#: 9066750c138e49188f29917be80a3b99 of pytube.cipher:1
 msgid "This module contains all logic necessary to decipher the signature."
 msgstr ""
+"Este módulo contiene toda la lógica necesaria para descifrar la firma."
 
-#: cf746d3b5ec24615acd14b5ecf346f1d of pytube.cipher:3
+#: 390ffaeb3ab04f068616d08d2a8e644b of pytube.cipher:3
 msgid ""
 "YouTube's strategy to restrict downloading videos is to send a ciphered "
-"version of the signature to the client, along with the decryption "
-"algorithm obfuscated in JavaScript. For the clients to play the videos, "
-"JavaScript must take the ciphered version, cycle it through a series of "
-"\"transform functions,\" and then signs the media URL with the output."
+"version of the signature to the client, along with the decryption algorithm "
+"obfuscated in JavaScript. For the clients to play the videos, JavaScript "
+"must take the ciphered version, cycle it through a series of \"transform "
+"functions,\" and then signs the media URL with the output."
 msgstr ""
+"La estrategia de YouTube para restringir la descarga de videos consiste en "
+"enviar una versión cifrada de la firma al cliente, junto con el algoritmo de"
+" descifrado ofuscado en JavaScript. Para que los clientes puedan reproducir "
+"los videos, JavaScript debe tomar la versión cifrada, pasarla por una serie "
+"de «funciones de transformación» y luego firmar la URL del medio con el "
+"resultado."
 
-#: 49db870030864615a372739a5c649fcc of pytube.cipher:9
+#: 3727bf9f5a94462cac0cee4aea2f7241 of pytube.cipher:9
 msgid ""
-"This module is responsible for (1) finding and extracting those "
-"\"transform functions\" (2) maps them to Python equivalents and (3) "
-"taking the ciphered signature and decoding it."
+"This module is responsible for (1) finding and extracting those \"transform "
+"functions\" (2) maps them to Python equivalents and (3) taking the ciphered "
+"signature and decoding it."
 msgstr ""
+"Este módulo se encarga de (1) encontrar y extraer esas «funciones de "
+"transformación», (2) asignarlas a sus equivalentes en Python y (3) tomar la "
+"firma cifrada y decodificarla."
 
-#: 9f90a0f714e44e16914265ab8141ca60 of
+#: 6a51b2ef8f5147b192c83b0df3430091 of
 #: pytube.cipher.get_initial_function_name:1
 msgid ""
-"Extract the name of the function responsible for computing the signature."
-" :param str js:"
+"Extract the name of the function responsible for computing the signature. "
+":param str js:"
 msgstr ""
+"Extrae el nombre de la función responsable de calcular la firma. :param str "
+"js:"
 
-#: f2ee9fcd025c4fb3ba80cbc172e29cf5 of
+#: 1a736bbcd9ae44099c64512f7e2d3682 of
 #: pytube.cipher.get_initial_function_name:5
 msgid "Function name from regex match"
 msgstr ""
+"Nombre de la función obtenido de la coincidencia de la expresión regular"
 
-#: 6e1832db388346199f0e780bab1bf1cd of
+#: 5d42e7b2dadc4262a7f9e307352efb2b of
 #: pytube.cipher.get_throttling_function_array:1
 msgid "Extract the \"c\" array."
-msgstr ""
+msgstr "Extrae el arreglo «c»."
 
-#: db6a4c90f3e64d06b7fb15e067306840 of
+#: 2c28357d46ea4791a2a5912b1b6f3472 of
 #: pytube.cipher.get_throttling_function_array:5
 msgid "The array of various integers, arrays, and functions."
-msgstr ""
+msgstr "El arreglo de varios enteros, arreglos y funciones."
 
-#: 0e32ee6b52c94ed7abfdb40e6f0633e4 of
+#: 0b2744a86ec548e7b56a4afb3363ffed of
 #: pytube.cipher.get_throttling_function_code:1
 msgid "Extract the raw code for the throttling function."
 msgstr ""
+"Extrae el código sin procesar de la función de limitación de velocidad "
+"(throttling)."
 
-#: b781abd78b21410c86b91f8a5c37220e ba92053ca2a546a7b4949354b23bf532 of
+#: c5b67078b0994549a39277dd1ac7ba83 fde9b5f30acb4d8d9a6792e22fd41aa3 of
 #: pytube.cipher.get_throttling_function_code:6
 #: pytube.cipher.get_throttling_function_name:6
 msgid "The name of the function used to compute the throttling parameter."
 msgstr ""
+"El nombre de la función usada para calcular el parámetro de limitación de "
+"velocidad."
 
-#: 4aedf51004554e3298bea8bcf2fb05c9 of
+#: 2f6e91c40ef24079b6935cb4580db91a of
 #: pytube.cipher.get_throttling_function_name:1
-msgid "Extract the name of the function that computes the throttling parameter."
-msgstr ""
-
-#: ebfe128ceda348568e3b0e2547d39fff of pytube.cipher.get_throttling_plan:1
-msgid "Extract the \"throttling plan\"."
-msgstr ""
-
-#: e84687e8965d4501a5d815740ab29524 of pytube.cipher.get_throttling_plan:3
 msgid ""
-"The \"throttling plan\" is a list of tuples used for calling functions in"
-" the c array. The first element of the tuple is the index of the function"
-" to call, and any remaining elements of the tuple are arguments to pass "
-"to that function."
+"Extract the name of the function that computes the throttling parameter."
 msgstr ""
+"Extrae el nombre de la función que calcula el parámetro de limitación de "
+"velocidad."
 
-#: f28b5311b8ca44138fddc92af45f1501 of pytube.cipher.get_throttling_plan:10
+#: aa263267bcd1456ba765bafe94f963dd of pytube.cipher.get_throttling_plan:1
+msgid "Extract the \"throttling plan\"."
+msgstr "Extrae el «plan de limitación de velocidad»."
+
+#: a727c1885d244065b28948a18da5913c of pytube.cipher.get_throttling_plan:3
+msgid ""
+"The \"throttling plan\" is a list of tuples used for calling functions in "
+"the c array. The first element of the tuple is the index of the function to "
+"call, and any remaining elements of the tuple are arguments to pass to that "
+"function."
+msgstr ""
+"El «plan de limitación de velocidad» es una lista de tuplas usadas para "
+"llamar funciones en el arreglo c. El primer elemento de la tupla es el "
+"índice de la función a llamar y los elementos restantes son los argumentos "
+"que se pasan a esa función."
+
+#: 3bc81c206a2d4c2e9dbb8c2f71b740fb of pytube.cipher.get_throttling_plan:10
 msgid "The full function code for computing the throttlign parameter."
 msgstr ""
+"El código completo de la función para calcular el parámetro de limitación de"
+" velocidad."
 
-#: 47ae2427c6b646ad85c5ff4ad1a8f73c of pytube.cipher.get_transform_map:1
+#: facd8c5939984f4384b82a4ca2c9caec of pytube.cipher.get_transform_map:1
 msgid "Build a transform function lookup."
-msgstr ""
+msgstr "Construye una tabla de búsqueda de funciones de transformación."
 
-#: 2c7252a31d8a4cb697b9201a4e78608f of pytube.cipher.get_transform_map:3
+#: 9c6c853f3a8740db8d267ed72018dd1b of pytube.cipher.get_transform_map:3
 msgid ""
-"Build a lookup table of obfuscated JavaScript function names to the "
-"Python equivalents."
+"Build a lookup table of obfuscated JavaScript function names to the Python "
+"equivalents."
 msgstr ""
+"Construye una tabla de búsqueda que asocia nombres de funciones ofuscadas de"
+" JavaScript con sus equivalentes en Python."
 
-#: 4eaab725ad144292a4a1af55b8b006a6 6094d6e13403484f95213b81afb43db5 of
+#: 8fff61e161304349b66eb5da23f08cd4 ff7d591abd454e468bd55ddef7267ee5 of
 #: pytube.cipher.get_transform_map:8 pytube.cipher.get_transform_object:10
 msgid ""
-"The obfuscated variable name that stores an object with all functions "
-"that descrambles the signature."
+"The obfuscated variable name that stores an object with all functions that "
+"descrambles the signature."
 msgstr ""
+"El nombre de la variable ofuscada que almacena un objeto con todas las "
+"funciones que descifran la firma."
 
-#: 0673fb42238f4421831d12e8166ecde0 of pytube.cipher.get_transform_object:1
+#: 47cea40b36e34d8db6ab1018cca868f2 of pytube.cipher.get_transform_object:1
 msgid "Extract the \"transform object\"."
-msgstr ""
+msgstr "Extrae el «objeto de transformación»."
 
-#: 5e4f0c10bd7644349d5a6cd0221d4f2b of pytube.cipher.get_transform_object:3
+#: c04416664e8941b2b8fc2b218a27d9ec of pytube.cipher.get_transform_object:3
 msgid ""
-"The \"transform object\" contains the function definitions referenced in "
-"the \"transform plan\". The ``var`` argument is the obfuscated variable "
-"name which contains these functions, for example, given the function call"
-" ``DE.AJ(a,15)`` returned by the transform plan, \"DE\" would be the var."
+"The \"transform object\" contains the function definitions referenced in the"
+" \"transform plan\". The ``var`` argument is the obfuscated variable name "
+"which contains these functions, for example, given the function call "
+"``DE.AJ(a,15)`` returned by the transform plan, \"DE\" would be the var."
 msgstr ""
+"El «objeto de transformación» contiene las definiciones de funciones "
+"referenciadas en el «plan de transformación». El argumento ``var`` es el "
+"nombre de la variable ofuscada que contiene estas funciones; por ejemplo, "
+"dada la llamada a función ``DE.AJ(a,15)`` devuelta por el plan de "
+"transformación, «DE» sería la variable."
 
-#: 1621df2eae364a149ac087c2de08602d of pytube.cipher.get_transform_plan:1
+#: 90d6473649ae4eeba5845924c757f1aa of pytube.cipher.get_transform_plan:1
 msgid "Extract the \"transform plan\"."
-msgstr ""
+msgstr "Extrae el «plan de transformación»."
 
-#: df7f0526475c4bdfb17a30f2925bb89a of pytube.cipher.get_transform_plan:3
+#: 870e312b82474b678e5b806f7be1e79b of pytube.cipher.get_transform_plan:3
 msgid ""
 "The \"transform plan\" is the functions that the ciphered signature is "
 "cycled through to obtain the actual signature."
 msgstr ""
+"El «plan de transformación» consiste en las funciones por las que pasa la "
+"firma cifrada para obtener la firma real."
 
-#: fa62e5124d974e4ab026098aa76ac091 of pytube.cipher.get_transform_plan:11
+#: d3f75c1fb0b74e829734b0a35224c985 of pytube.cipher.get_transform_plan:11
 msgid ""
-"['DE.AJ(a,15)', 'DE.VR(a,3)', 'DE.AJ(a,51)', 'DE.VR(a,3)', 'DE.kT(a,51)',"
-" 'DE.kT(a,8)', 'DE.VR(a,3)', 'DE.kT(a,21)']"
+"['DE.AJ(a,15)', 'DE.VR(a,3)', 'DE.AJ(a,51)', 'DE.VR(a,3)', 'DE.kT(a,51)', "
+"'DE.kT(a,8)', 'DE.VR(a,3)', 'DE.kT(a,21)']"
 msgstr ""
+"['DE.AJ(a,15)', 'DE.VR(a,3)', 'DE.AJ(a,51)', 'DE.VR(a,3)', 'DE.kT(a,51)', "
+"'DE.kT(a,8)', 'DE.VR(a,3)', 'DE.kT(a,21)']"
 
-#: 2121fec7a3764923a54de686e1cdd354 of pytube.cipher.js_splice:1
+#: f2d707ca0cce43c291665fc81bea041b of pytube.cipher.js_splice:1
 msgid "Implementation of javascript's splice function."
-msgstr ""
+msgstr "Implementación de la función splice de JavaScript."
 
-#: 92fa07e579f345e18f35c7aab558378d of pytube.cipher.js_splice:3
+#: 1b45f765c14e4058b579916332477c03 of pytube.cipher.js_splice:3
 msgid "Array to splice"
-msgstr ""
+msgstr "Arreglo sobre el que aplicar splice"
 
-#: 411ae9b507f045c19c1c2168ddf98838 of pytube.cipher.js_splice:5
+#: 29018536c2fa4cdf91072a0770b4a6ee of pytube.cipher.js_splice:5
 msgid "Index at which to start changing the array"
-msgstr ""
+msgstr "Índice en el que empezar a modificar el arreglo"
 
-#: a029b1cbdbe54fd59452062c0c639030 of pytube.cipher.js_splice:7
+#: 151e39411b5e4d16978ae1c6f1ff4cc1 of pytube.cipher.js_splice:7
 msgid "Number of elements to delete from the array"
-msgstr ""
+msgstr "Número de elementos que se eliminarán del arreglo"
 
-#: 2f408918b7b747e5a384ee154aaa23fa c1c02ba8d3ec48228331cf30a468b5b9 of
+#: 1056218b185841d9b0adfbab9da66d97 b7783ca633b549988e9617fe1583dde3 of
 #: pytube.cipher.js_splice:9 pytube.cipher.js_splice:10
 msgid "Items to add to the array"
-msgstr ""
+msgstr "Elementos que se agregarán al arreglo"
 
-#: 0771bf1c5e5f4c05a11c1dd20aa802dd of pytube.cipher.js_splice:12
+#: 60707db4c3954b9e9859af668380c396 of pytube.cipher.js_splice:12
 msgid ""
 "Reference: https://developer.mozilla.org/en-"
 "US/docs/Web/JavaScript/Reference/Global_Objects/Array/splice  # noqa:E501"
 msgstr ""
+"Referencia: https://developer.mozilla.org/en-"
+"US/docs/Web/JavaScript/Reference/Global_Objects/Array/splice  # noqa:E501"
 
-#: db9537e5b3d3459c87fe3525803dcfe4 of pytube.cipher.map_functions:1
-msgid "For a given JavaScript transform function, return the Python equivalent."
+#: 615f97cc36604f499dee5bc1d1f9b879 of pytube.cipher.map_functions:1
+msgid ""
+"For a given JavaScript transform function, return the Python equivalent."
 msgstr ""
+"Para una función de transformación de JavaScript dada, devuelve el "
+"equivalente en Python."
 
-#: d67964657450458297589c0293d1dcd5 of pytube.cipher.map_functions:3
+#: e71b57387df64930b0b326f5db96f86d of pytube.cipher.map_functions:3
 msgid "The JavaScript version of the transform function."
-msgstr ""
+msgstr "La versión en JavaScript de la función de transformación."
 
-#: fdf70b15e1fe44c9ada3653ef1501dd1 of pytube.cipher.reverse:1
+#: 0c23cc2901cf4af5ae194ed9f591a101 of pytube.cipher.reverse:1
 msgid "Reverse elements in a list."
-msgstr ""
+msgstr "Invierte los elementos de una lista."
 
-#: 0b3639d793cf4394ac552ab8246d0430 6d18439b672c44d08261212e3c1d130b
-#: ad4c1a927cb644708f413e4a824d1023 of pytube.cipher.reverse:3
+#: 166ab9a940864241a53aaa9b234d370d 58798eb5206b4ea69223b5709b2c059e
+#: a81aa3e053d34945a80c5dbd629ac368 of pytube.cipher.reverse:3
 #: pytube.cipher.splice:3 pytube.cipher.swap:3
 msgid "This function is equivalent to:"
-msgstr ""
+msgstr "Esta función es equivalente a:"
 
-#: fbd48cb8b1cc4f99b3f875532475e687 of pytube.cipher.reverse:9
+#: eaa00072729b4153b2f9924f2e3be553 of pytube.cipher.reverse:9
 msgid ""
 "This method takes an unused ``b`` variable as their transform functions "
 "universally sent two arguments."
 msgstr ""
+"Este método acepta una variable ``b`` sin usar porque las funciones de "
+"transformación siempre envían dos argumentos."
 
-#: 8b550e3b44254b8298d8718bd42bcd83 of pytube.cipher.splice:1
+#: 60d2d7a405504533b2cd8c8f637aa573 of pytube.cipher.splice:1
 msgid "Add/remove items to/from a list."
-msgstr ""
+msgstr "Agrega o elimina elementos de una lista."
 
-#: ff6d6fe693d9481b8f7319d95b7a6486 of pytube.cipher.swap:1
+#: 62fb7559b59f4b5c88affa6b182298f2 of pytube.cipher.swap:1
 msgid "Swap positions at b modulus the list length."
 msgstr ""
+"Intercambia posiciones en el módulo de b respecto a la longitud de la lista."
 
-#: 2eeb13bb9388442b8a0a337d8ad87824 of
+#: 59dd712bb38b4d729114995a75c67f3a of
 #: pytube.cipher.throttling_cipher_function:1
 msgid "This ciphers d with e to generate a new list."
-msgstr ""
+msgstr "Cifra d con e para generar una nueva lista."
 
-#: cd598ec258824f25979ff68d074ce117 of
+#: 5d19d2bb6413443ba94671fdc3b7bbbb of
 #: pytube.cipher.throttling_cipher_function:3
 msgid ""
-"In the javascript, the operation is as follows: var h = [A-Za-z0-9-_], f "
-"= 96;  // simplified from switch-case loop d.forEach("
+"In the javascript, the operation is as follows: var h = [A-Za-z0-9-_], f = "
+"96;  // simplified from switch-case loop d.forEach("
 msgstr ""
+"En JavaScript, la operación es la siguiente: var h = [A-Za-z0-9-_], f = 96;"
+"  // simplified from switch-case loop d.forEach("
 
-#: ddc66820b6e1438f9aae729730e673cb of
+#: c9ae68961da64d4090343fb7c7e69d62 of
 #: pytube.cipher.throttling_cipher_function:6
 msgid "function(l,m,n){"
-msgstr ""
+msgstr "function(l,m,n){"
 
-#: 0b2e702c6da44f1f940d4c5ce01d3c22 of
+#: 0dfd37846d284e48bac326d1ba7f59d0 of
 #: pytube.cipher.throttling_cipher_function:7
 msgid "this.push("
-msgstr ""
+msgstr "this.push("
 
-#: da4101be9c2f4aa2a795c9ee10d4a527 of
+#: 0399cf7006c84a568139d0719d0ea3ed of
 #: pytube.cipher.throttling_cipher_function:8
 msgid "n[m]=h["
-msgstr ""
+msgstr "n[m]=h["
 
-#: f411c27472a74215bcd2c14b0df2a577 of
+#: 72b074132dc44d1098de4ec1023127b9 of
 #: pytube.cipher.throttling_cipher_function:9
 msgid "(h.indexOf(l)-h.indexOf(this[m])+m-32+f--)%h.length"
-msgstr ""
+msgstr "(h.indexOf(l)-h.indexOf(this[m])+m-32+f--)%h.length"
 
-#: 01d6f756114944f399b53c010be5c8ee d9a45d3870eb43df8b381f56e7dd1c4e
-#: f665dfd6dcbf4c4db10a3888458b0e3e fcebb553ed494070b849104b08944bb6 of
+#: 032d035feed54c238da6fc116ed00a0d 046fc699395c4baa9f2c657b376cabc2
+#: 1d9045a8ee2f437a818c7bc0451a6f28 ae6806ee172c4a0bad3fca8c1893a767 of
 #: pytube.cipher.throttling_cipher_function:11
 #: pytube.cipher.throttling_cipher_function:14
-#: pytube.cipher.throttling_nested_splice:14 pytube.cipher.throttling_prepend:8
+#: pytube.cipher.throttling_nested_splice:14
+#: pytube.cipher.throttling_prepend:8
 msgid ")"
-msgstr ""
+msgstr ")"
 
-#: 193ec77a50784a2c9d0be36c7d234a6b of
+#: 92a68b68860146149085c086d40613d9 of
 #: pytube.cipher.throttling_cipher_function:12
 msgid "}, e.split(\"\")"
-msgstr ""
+msgstr "}, e.split(\"\")"
 
-#: aebc3f025fe0444fabeec7bf7d2d9749 of pytube.cipher.throttling_mod_func:1
+#: 471d07e34b87487086ad2c25ad210256 of pytube.cipher.throttling_mod_func:1
 msgid "Perform the modular function from the throttling array functions."
 msgstr ""
+"Realiza la operación modular de las funciones del arreglo de limitación de "
+"velocidad."
 
-#: 7f2e296df4da453b908d6e3ff0f16fdb of pytube.cipher.throttling_mod_func:3
+#: 568e2229d26c4729b159b91429f0200a of pytube.cipher.throttling_mod_func:3
 #, python-format
 msgid ""
-"In the javascript, the modular operation is as follows: e = (e % d.length"
-" + d.length) % d.length"
+"In the javascript, the modular operation is as follows: e = (e % d.length + "
+"d.length) % d.length"
 msgstr ""
+"En JavaScript, la operación modular es la siguiente: e = (e % d.length + "
+"d.length) % d.length"
 
-#: 6d702c82feb3475caeefdb2dfa23989e of pytube.cipher.throttling_mod_func:6
+#: bf55fc411079425fb3bf8dfcafb7a348 of pytube.cipher.throttling_mod_func:6
 msgid "We simply translate this to python here."
-msgstr ""
+msgstr "Aquí simplemente traducimos esto a Python."
 
-#: 1b3cf6dcc57347558e2bcaba0bbdb405 of pytube.cipher.throttling_nested_splice:1
+#: 8f07c20c389c4e278109060da100f5ee of
+#: pytube.cipher.throttling_nested_splice:1
 msgid "Nested splice function in throttling js."
-msgstr ""
+msgstr "Función splice anidada en el JavaScript de limitación de velocidad."
 
-#: 77ec4211b3234ec9b0bf25a2f99dee0d da6a2556268f43838ffe07a8c0961400 of
+#: 56bee2761991405282d911860c5a39cd adf34f0407714442a47c56509eee76bc of
 #: pytube.cipher.throttling_nested_splice:3 pytube.cipher.throttling_prepend:1
 msgid "In the javascript, the operation is as follows: function(d,e){"
-msgstr ""
+msgstr "En JavaScript, la operación es la siguiente: function(d,e){"
 
-#: c0763caa221f447d8ca03b92f431c66b of pytube.cipher.throttling_nested_splice:5
+#: 8f6aaa27f0304ffcbc1ffeb1b882b238 of
+#: pytube.cipher.throttling_nested_splice:5
 #, python-format
 msgid "e=(e%d.length+d.length)%d.length; d.splice("
-msgstr ""
+msgstr "e=(e%d.length+d.length)%d.length; d.splice("
 
-#: 8705250a51244a37ac13e12a8d859769 of pytube.cipher.throttling_nested_splice:7
+#: 333a8ea687f5471180e9c005d882a2d1 of
+#: pytube.cipher.throttling_nested_splice:7
 msgid "0, 1, d.splice("
-msgstr ""
+msgstr "0, 1, d.splice("
 
-#: 6244621dc35e43309a5dcbbbf7d7f55c of
+#: 6f3d9374043c47eba1d2c6ff124f5df1 of
 #: pytube.cipher.throttling_nested_splice:10
 msgid "e, 1, d[0]"
-msgstr ""
+msgstr "e, 1, d[0]"
 
-#: aac990da83ca4158b83238f80e9d7cb8 of
+#: 4797f34c110f4bb485e77cb1edd03e7a of
 #: pytube.cipher.throttling_nested_splice:13
 msgid ")[0]"
-msgstr ""
+msgstr ")[0]"
 
-#: 3fcbc09a590c4720a8811e5a7ddeb5c7 of
+#: 369a852d9baf445080bffd2d5b3a663f of
 #: pytube.cipher.throttling_nested_splice:17
 msgid ""
-"While testing, all this seemed to do is swap element 0 and e, but the "
-"actual process is preserved in case there was an edge case that was not "
+"While testing, all this seemed to do is swap element 0 and e, but the actual"
+" process is preserved in case there was an edge case that was not "
 "considered."
 msgstr ""
+"Durante las pruebas, todo lo que esto pareció hacer es intercambiar los "
+"elementos 0 y e, pero se conserva el proceso real por si hubiera algún caso "
+"límite no considerado."
 
-#: 7f16e0203adf41ea8237046cc43a4c57 of pytube.cipher.throttling_prepend:3
+#: ddf04b0ee75d48c4a91955fa26d5e200 of pytube.cipher.throttling_prepend:3
 #, python-format
 msgid "e=(e%d.length+d.length)%d.length; d.splice(-e).reverse().forEach("
-msgstr ""
+msgstr "e=(e%d.length+d.length)%d.length; d.splice(-e).reverse().forEach("
 
-#: e31c61c7f5054a95a5b30490678d0243 of pytube.cipher.throttling_prepend:5
+#: 4e6d251d54764ae9b66fca24a6fed70a of pytube.cipher.throttling_prepend:5
 msgid "function(f){"
-msgstr ""
+msgstr "function(f){"
 
-#: bfe41ab780a3452aaac046c6e71dd8d1 of pytube.cipher.throttling_prepend:6
+#: df7c8c1305514e9c9a6c3c4f735fc799 of pytube.cipher.throttling_prepend:6
 msgid "d.unshift(f)"
-msgstr ""
+msgstr "d.unshift(f)"
 
-#: 9512867cece54686b17bae0d71fc5b6b of pytube.cipher.throttling_prepend:11
+#: 8d5949ac4ea849248c92aea2aaac0dd5 of pytube.cipher.throttling_prepend:11
 msgid "Effectively, this moves the last e elements of d to the beginning."
-msgstr ""
+msgstr "En la práctica, esto mueve los últimos e elementos de d al principio."
 
-#: c461b646635d47d58c466e5551f41cbb of pytube.cipher.throttling_push:1
+#: f4cc8269b17c4ab5a85904c8fe65a668 of pytube.cipher.throttling_push:1
 msgid "Pushes an element onto a list."
-msgstr ""
+msgstr "Inserta un elemento al final de una lista."
 
-#: 124fb1e43eb946da93ed09027158d310 of pytube.cipher.throttling_reverse:1
+#: a79e2189eb0f463db9c430438b3ad598 of pytube.cipher.throttling_reverse:1
 msgid "Reverses the input list."
-msgstr ""
+msgstr "Invierte la lista de entrada."
 
-#: 5c24c0076fe74577b5868d17e942343e of pytube.cipher.throttling_reverse:3
+#: 779460c4ef8848309feb812d964073ce of pytube.cipher.throttling_reverse:3
 msgid ""
-"Needs to do an in-place reversal so that the passed list gets changed. To"
-" accomplish this, we create a reversed copy, and then change each "
-"indvidual element."
+"Needs to do an in-place reversal so that the passed list gets changed. To "
+"accomplish this, we create a reversed copy, and then change each indvidual "
+"element."
 msgstr ""
+"Debe realizarse una inversión en el sitio para que la lista pasada se "
+"modifique. Para lograrlo, creamos una copia invertida y luego cambiamos cada"
+" elemento individual."
 
-#: ee4ff772b11542d0b9bc1f2fce468663 of pytube.cipher.throttling_swap:1
+#: 8a7babd046b94738a9e9a021eb43d643 of pytube.cipher.throttling_swap:1
 msgid "Swap positions of the 0'th and e'th elements in-place."
 msgstr ""
+"Intercambia las posiciones de los elementos en los índices 0 y e en el "
+"sitio."
 
-#: be33cdd7c15c496793229ce42049e1b2 of pytube.cipher.throttling_unshift:1
+#: 7c15da72b01445fb9f07b9d7296005f1 of pytube.cipher.throttling_unshift:1
 msgid "Rotates the elements of the list to the right."
-msgstr ""
+msgstr "Rota los elementos de la lista hacia la derecha."
 
-#: 67e2644fb81f49f080edd2d97ee53b61 of pytube.cipher.throttling_unshift:3
+#: 077794cf00134952bee91c9e2e304d07 of pytube.cipher.throttling_unshift:3
 #, python-format
 msgid ""
 "In the javascript, the operation is as follows: "
 "for(e=(e%d.length+d.length)%d.length;e--;)d.unshift(d.pop())"
 msgstr ""
+"En JavaScript, la operación es la siguiente: "
+"for(e=(e%d.length+d.length)%d.length;e--;)d.unshift(d.pop())"
 
-#: ../../api.rst:96 800e3746a28b4f79a31a4b1037c551a2
+#: ../../api.rst:96 3785bd888e4942cd97be33be4aac5e4f
 msgid "Exceptions"
-msgstr ""
+msgstr "Excepciones"
 
-#: 11ebfb40e2ed44aabc5ba68549dcf7ea of pytube.exceptions:1
+#: 5b980d071d4c49379fd51928b1a48e4d of pytube.exceptions:1
 msgid "Library specific exception definitions."
-msgstr ""
+msgstr "Definiciones de excepciones específicas de la biblioteca."
 
-#: 46e3e62c46934505b518e19563e04cc4 of pytube.exceptions.AgeRestrictedError:1
+#: 51f97e84e17b44e1bf9a6b9c3a8d72e8 of pytube.exceptions.AgeRestrictedError:1
 msgid "Video is age restricted, and cannot be accessed without OAuth."
-msgstr ""
+msgstr "El video tiene restricción de edad y no se puede acceder sin OAuth."
 
-#: d426d5c4ad2e41a58775d335ba106601 of pytube.exceptions.ExtractError:1
+#: aaa6815cce2e41db88842a121b8aa662 of pytube.exceptions.ExtractError:1
 msgid "Data extraction based exception."
-msgstr ""
+msgstr "Excepción basada en la extracción de datos."
 
-#: 81e413ebc4be423aa1bdfe5037855638 of pytube.exceptions.FFmpegError:1
+#: 81cba851459046fdbc6ad588ec5e5c0a of pytube.exceptions.FFmpegError:1
 msgid "ffmpeg failed to merge the video and audio streams."
-msgstr ""
+msgstr "ffmpeg no pudo combinar las transmisiones de video y audio."
 
-#: 47ecb18040a744a689a6cd6d50d9aa22 of pytube.exceptions.FFmpegNotFound:1
+#: 5755a860738448dfa043505c09147bd4 of pytube.exceptions.FFmpegNotFound:1
 msgid "A merged download needs ffmpeg, and it isn't installed."
-msgstr ""
+msgstr "Una descarga combinada requiere ffmpeg y no está instalado."
 
-#: 7ac424860f3340c488ee78a4fe6f2e7f of pytube.exceptions.HTMLParseError:1
+#: a8e58997549e4150995aa7b196ebeaf6 of pytube.exceptions.HTMLParseError:1
 msgid "HTML could not be parsed"
-msgstr ""
+msgstr "No se pudo analizar el HTML"
 
-#: fa2165fd6fe6499c91aa32c93623c119 of pytube.exceptions.LiveStreamError:1
+#: 189b3acb91a44351bf0658567771c97f of pytube.exceptions.LiveStreamError:1
 msgid "Video is a live stream."
-msgstr ""
+msgstr "El video es una transmisión en directo."
 
-#: fe3b948d30a0448ca6fcfdafed409a5c of pytube.exceptions.MaxRetriesExceeded:1
+#: a0be17bb598243c296d5bf2901f88603 of pytube.exceptions.MaxRetriesExceeded:1
 msgid "Maximum number of retries exceeded."
-msgstr ""
+msgstr "Se superó el número máximo de reintentos."
 
-#: 1e4a858f008c4eaca962bb94468f9dc1 of pytube.exceptions.MembersOnly:1
+#: 185832ab2cba47d382c59948c2bba953 of pytube.exceptions.MembersOnly:1
 msgid "Video is members-only."
-msgstr ""
+msgstr "El video es exclusivo para miembros."
 
-#: 5f5a6466ecf34225b7f22a8f0964687a of pytube.exceptions.MembersOnly:3
+#: e6deebb50cfc41c2b7bcc82ec4f625d5 of pytube.exceptions.MembersOnly:3
 msgid ""
 "YouTube has special videos that are only viewable to users who have "
 "subscribed to a content creator. ref: "
 "https://support.google.com/youtube/answer/7544492?hl=en"
 msgstr ""
+"YouTube tiene videos especiales que solo pueden ver los usuarios que se han "
+"suscrito a un creador de contenido. ref: "
+"https://support.google.com/youtube/answer/7544492?hl=en"
 
-#: 083f3735a3fa4109af70455386043abb of pytube.exceptions.PlaylistUnavailable:1
+#: f95e70ca3d544aaab959dfe237baa8e5 of pytube.exceptions.PlaylistUnavailable:1
 msgid ""
-"YouTube shows an error instead of the playlist (for example, it was "
-"deleted, made private, or never existed)."
+"YouTube shows an error instead of the playlist (for example, it was deleted,"
+" made private, or never existed)."
 msgstr ""
+"YouTube muestra un error en lugar de la lista de reproducción (por ejemplo, "
+"se eliminó, se marcó como privada o nunca existió)."
 
-#: 4e245082031b4970b1bf14a4199252c4 of pytube.exceptions.PytubeError:1
+#: 83a13a9f76c348608883d7249de88660 of pytube.exceptions.PytubeError:1
 msgid "Base pytube exception that all others inherit."
-msgstr ""
+msgstr "Excepción base de pytube de la que heredan todas las demás."
 
-#: 9968c17800da427ea6ea1758b51a0a72 of pytube.exceptions.PytubeError:3
+#: ba0a014884fa4e8fb2e78acd6de77533 of pytube.exceptions.PytubeError:3
 msgid ""
-"This is done to not pollute the built-in exceptions, which *could* result"
-" in unintended errors being unexpectedly and incorrectly handled within "
+"This is done to not pollute the built-in exceptions, which *could* result in"
+" unintended errors being unexpectedly and incorrectly handled within "
 "implementers code."
 msgstr ""
+"Esto se hace para no contaminar las excepciones integradas, lo que *podría* "
+"provocar que errores no previstos se manejen de forma inesperada e "
+"incorrecta en el código de quienes implementan la biblioteca."
 
-#: c484b7a1747747b7a7dafcea75ae3be5 of pytube.exceptions.RegexMatchError:1
+#: 89ba065dcf2b4aab83fd3a054faa3699 of pytube.exceptions.RegexMatchError:1
 msgid "Regex pattern did not return any matches."
-msgstr ""
+msgstr "El patrón de expresión regular no devolvió ninguna coincidencia."
 
-#: 7bb83c0a4688446c8af336edaa875e0f of pytube.exceptions.VideoUnavailable:1
+#: 7e74f6c18e8e437d83424d8fdfc8db4b of pytube.exceptions.VideoUnavailable:1
 msgid "Base video unavailable error."
-msgstr ""
+msgstr "Error base de video no disponible."
 
-#: ../../api.rst:103 249b1a329dc34d7c8b62c5a2be535dd6
+#: ../../api.rst:103 508edd0afdfb4c659241db0311bc6359
 msgid "Helpers"
-msgstr ""
+msgstr "Funciones auxiliares"
 
-#: cc95114be1c74a58af880d703a23245f of pytube.helpers:1
+#: 3b61d6695dbf4144a812b55ba263df99 of pytube.helpers:1
 msgid "Various helper functions implemented by pytube."
-msgstr ""
+msgstr "Diversas funciones auxiliares implementadas por pytube."
 
-#: bf8a1fd8f56d49a88cdfd162a89008d6 of pytube.helpers.DeferredGeneratorList:1
+#: 74d874eb06554dd78df077880f035459 of pytube.helpers.DeferredGeneratorList:1
 msgid "A wrapper class for deferring list generation."
-msgstr ""
+msgstr "Una clase envoltorio para diferir la generación de listas."
 
-#: c6c8dd7dc6574caca147ed22ef84faac of pytube.helpers.DeferredGeneratorList:3
+#: f62a2ef088c447a4897918acf2cf688e of pytube.helpers.DeferredGeneratorList:3
 msgid ""
-"Pytube has some continuation generators that create web calls, which "
-"means that any time a full list is requested, all of those web calls must"
-" be made at once, which could lead to slowdowns. This will allow "
-"individual elements to be queried, so that slowdowns only happen as "
-"necessary. For example, you can iterate over elements in the list without"
-" accessing them all simultaneously. This should allow for speed "
-"improvements for playlist and channel interactions."
+"Pytube has some continuation generators that create web calls, which means "
+"that any time a full list is requested, all of those web calls must be made "
+"at once, which could lead to slowdowns. This will allow individual elements "
+"to be queried, so that slowdowns only happen as necessary. For example, you "
+"can iterate over elements in the list without accessing them all "
+"simultaneously. This should allow for speed improvements for playlist and "
+"channel interactions."
 msgstr ""
+"Pytube tiene algunos generadores de continuación que realizan llamadas web, "
+"lo que significa que cada vez que se solicita una lista completa deben "
+"realizarse todas esas llamadas a la vez, provocando ralentizaciones. Esta "
+"clase permite consultar elementos individuales para que las demoras solo "
+"ocurran cuando sea necesario. Por ejemplo, puedes iterar sobre los elementos"
+" de la lista sin acceder a todos simultáneamente. Esto debería mejorar la "
+"velocidad en las interacciones con listas de reproducción y canales."
 
-#: 057ee43b870a46cd9c34187a076d783e of
+#: 61af67216b78410b9b8845682abf3f82 of
 #: pytube.helpers.DeferredGeneratorList.generate_all:1
 msgid "Generate all items."
-msgstr ""
+msgstr "Genera todos los elementos."
 
-#: 784b140b7d4945f0ba9bab92d6e2093a of pytube.helpers.cache:1
+#: 0ced7b41435b4fa2ac7b0a5efca34e93 of pytube.helpers.cache:1
 msgid "mypy compatible annotation wrapper for lru_cache"
-msgstr ""
+msgstr "Envoltorio de anotación compatible con mypy para lru_cache"
 
-#: 5be3917af7654c01bdf2ebb5e2ed4bd7 of pytube.helpers.create_mock_html_json:1
+#: 2575466dcd2c48e4ac6a97801efee568 of pytube.helpers.create_mock_html_json:1
 msgid "Generate a json.gz file with sample html responses."
-msgstr ""
+msgstr "Genera un archivo json.gz con respuestas HTML de ejemplo."
 
-#: 820b97e469cd4fb6855101b74341cfeb of pytube.helpers.create_mock_html_json:3
+#: 60fcb936b6604d04a3fb4933d948fe54 of pytube.helpers.create_mock_html_json:3
 msgid ":param str vid_id"
-msgstr ""
+msgstr ":param str vid_id"
 
-#: aead429a80974438bb10c31a4b1cc66b of pytube.helpers.create_mock_html_json:4
+#: 4236ec04e06444d5be86997f8f9ea093 of pytube.helpers.create_mock_html_json:4
 msgid "YouTube video id"
-msgstr ""
+msgstr "Identificador de video de YouTube"
 
-#: f79c6403fd9543c6822680edb23bc83e of pytube.helpers.create_mock_html_json:6
+#: 2216c6c8186a4f9fb0f0763a23d8a3f1 of pytube.helpers.create_mock_html_json:6
 msgid ":return dict data"
-msgstr ""
+msgstr ":return dict data"
 
-#: 5ede0e9826584b4aaa7409ae9c437e4d of pytube.helpers.create_mock_html_json:7
+#: 57f3849d74e9488298adfd8b43ec56fd of pytube.helpers.create_mock_html_json:7
 msgid "Dict used to generate the json.gz file"
-msgstr ""
+msgstr "Diccionario usado para generar el archivo json.gz"
 
-#: cd6e9b6375964280ad39a447a36d5b44 of pytube.helpers.deprecated:1
+#: 43a35721bdb44cf08f3a1ecbdb2338d9 of pytube.helpers.deprecated:1
 msgid ""
-"This is a decorator which can be used to mark functions as deprecated. It"
-" will result in a warning being emitted when the function is used."
+"This is a decorator which can be used to mark functions as deprecated. It "
+"will result in a warning being emitted when the function is used."
 msgstr ""
+"Este es un decorador que puede usarse para marcar funciones como obsoletas. "
+"Emitirá una advertencia cuando se utilice la función."
 
-#: 5a5f3cc58cde4060b394b49780c0ed52 of
+#: c9c839dc85cd477fb8900dc20c23ae8c of
 #: pytube.helpers.generate_all_html_json_mocks:1
 msgid "Regenerate the video mock json files for all current test videos."
 msgstr ""
+"Regenera los archivos JSON simulados para todos los videos de prueba "
+"actuales."
 
-#: 662330a985d04111b9d70dada3567987 of
+#: 2d9dae3506984a4c8776c4bf5c8f0cfc of
 #: pytube.helpers.generate_all_html_json_mocks:3
 msgid "This should automatically output to the test/mocks directory."
-msgstr ""
+msgstr "Esto debería guardarse automáticamente en el directorio test/mocks."
 
-#: acf9f6e0c61e4f9a93a0d2d4248a116a of pytube.helpers.regex_search:1
+#: 49040bd5e4654f5ebfcc87d5edaf46c3 of pytube.helpers.regex_search:1
 msgid "Shortcut method to search a string for a given pattern."
-msgstr ""
+msgstr "Método abreviado para buscar un patrón dado en una cadena."
 
-#: b055e893d58e47f5a7a598d912fa6f8c of pytube.helpers.regex_search:3
+#: 1f70d81bc91d4306a766c1a927081da4 of pytube.helpers.regex_search:3
 msgid "A regular expression pattern."
-msgstr ""
+msgstr "Un patrón de expresión regular."
 
-#: 1cffe68e8cf3448883d2ff89f6cbf9e3 of pytube.helpers.regex_search:5
+#: 8de96157955f40c9aec1bbe49ce09421 of pytube.helpers.regex_search:5
 msgid "A target string to search."
-msgstr ""
+msgstr "Una cadena de destino donde buscar."
 
-#: df0748c27fb749c7846d5db8db58bc73 of pytube.helpers.regex_search:7
+#: 1bf0b3b3f1f14576ac84883beba9f3db of pytube.helpers.regex_search:7
 msgid "Index of group to return."
-msgstr ""
+msgstr "Índice del grupo que se devolverá."
 
-#: 06dfdc507ffb49dd94edd2d69e5b8552 of pytube.helpers.regex_search:11
+#: dfb15b694a214445aa181b624791c858 of pytube.helpers.regex_search:11
 msgid "Substring pattern matches."
-msgstr ""
+msgstr "Subcadena que coincide con el patrón."
 
-#: 9a74c333125743d89de9bfbc3f3a138b of pytube.helpers.safe_filename:1
+#: 4c7587d92c4d46d497e97f9fa7c1f364 of pytube.helpers.safe_filename:1
 msgid "Sanitize a string making it safe to use as a filename."
-msgstr ""
+msgstr "Limpia una cadena para que sea seguro usarla como nombre de archivo."
 
-#: 362f92cdc46949ca982928ec35f62351 of pytube.helpers.safe_filename:3
+#: ccd3edd5e6184311916d7195ee6283d2 of pytube.helpers.safe_filename:3
 msgid ""
 "This function was based off the limitations outlined here: "
 "https://en.wikipedia.org/wiki/Filename."
 msgstr ""
+"Esta función se basó en las limitaciones descritas aquí: "
+"https://en.wikipedia.org/wiki/Filename."
 
-#: 6144ad9ad72f44cda43111991f6e8394 of pytube.helpers.safe_filename:6
+#: cb1c4ab607c44ad988c0bcf6501653c4 of pytube.helpers.safe_filename:6
 msgid "A string to make safe for use as a file name."
 msgstr ""
+"Una cadena que se quiere hacer segura para usar como nombre de archivo."
 
-#: 69ed4bf693f94963ad930e16fc99aa25 of pytube.helpers.safe_filename:8
+#: 4d2a6abeb69b4f57891c906555421039 of pytube.helpers.safe_filename:8
 msgid "The maximum filename character length."
-msgstr ""
+msgstr "La longitud máxima de caracteres para el nombre de archivo."
 
-#: 59cc825a72334e11bcd32361d132f96a of pytube.helpers.safe_filename:11
+#: 38cb990f690449409bca6bcb0b4016ac of pytube.helpers.safe_filename:11
 msgid "A sanitized string."
-msgstr ""
+msgstr "Una cadena saneada."
 
-#: 735a56e9b0054471965c91e31a147c98 of pytube.helpers.setup_logger:1
+#: 6171164fadd244c89e986d6586140947 of pytube.helpers.setup_logger:1
 msgid "Create a configured instance of logger."
-msgstr ""
+msgstr "Crea una instancia configurada del registrador (logger)."
 
-#: 87425448ce0f416583b49a18c7e66c1d of pytube.helpers.setup_logger:3
+#: d20a1f4778a446ec895c9f49fb9cbadc of pytube.helpers.setup_logger:3
 msgid "Describe the severity level of the logs to handle."
-msgstr ""
+msgstr "Describe el nivel de gravedad de los registros a gestionar."
 
-#: 29ff73cf641440a98b19d841d84627f1 of pytube.helpers.target_directory:1
+#: 6393746e08e74a5883fd06ec13eddddc of pytube.helpers.target_directory:1
 msgid ""
-"Function for determining target directory of a download. Returns an "
-"absolute path (if relative one given) or the current path (if none "
-"given). Makes directory if it does not exist."
+"Function for determining target directory of a download. Returns an absolute"
+" path (if relative one given) or the current path (if none given). Makes "
+"directory if it does not exist."
 msgstr ""
+"Función para determinar el directorio de destino de una descarga. Devuelve "
+"una ruta absoluta (si se proporciona una relativa) o la ruta actual (si no "
+"se proporciona ninguna). Crea el directorio si no existe."
 
-#: ea5e3213de6b4cad9f92cb404b0e6c09 of pytube.helpers.target_directory:7
+#: 235915b557274f3c8297efb5e8b5d042 of pytube.helpers.target_directory:7
 msgid "An absolute directory path as a string."
-msgstr ""
+msgstr "Una ruta absoluta de directorio como cadena."
 
-#: 0537332808084ff09bb78b5e12943a4d of pytube.helpers.uniqueify:1
+#: c508c2bb512b4cb9a82eeaf4c2074fa6 of pytube.helpers.uniqueify:1
 msgid "Remove duplicate items from a list, while maintaining list order."
 msgstr ""
+"Elimina elementos duplicados de una lista manteniendo el orden original."
 
-#: 3dcda0b8e89041469cae92082c67d295 of pytube.helpers.uniqueify:3
+#: 4fa2c37b1b154747bae72507185a7611 of pytube.helpers.uniqueify:3
 msgid ":param List duped_list"
-msgstr ""
+msgstr ":param List duped_list"
 
-#: 2f7437c8bcb446eabcbfc20b900fa992 of pytube.helpers.uniqueify:4
+#: 7a87533506634ae7b77f6b2121f3a498 of pytube.helpers.uniqueify:4
 msgid "List to remove duplicates from"
-msgstr ""
+msgstr "Lista de la que eliminar duplicados"
 
-#: 92ea2defe5c845ec92f288009d8781cb of pytube.helpers.uniqueify:6
+#: c103542ce4c045b5b0da08ac24335bef of pytube.helpers.uniqueify:6
 msgid ":return List result"
-msgstr ""
+msgstr ":return List result"
 
-#: d2005e4a6a134164914947378ec7c0ef of pytube.helpers.uniqueify:7
+#: b07dfc40dd3d4127a3695facaf30a327 of pytube.helpers.uniqueify:7
 msgid "De-duplicated list"
-msgstr ""
+msgstr "Lista sin duplicados"
 
-#: ../../api.rst:110 a37848c3a142408aacecad4f2ef15249
+#: ../../api.rst:110 35073be9c4c14fc7b517c468ac3d4279
 msgid "Request"
-msgstr ""
+msgstr "Solicitudes"
 
-#: ee591b6cd3dd4afcab88beb390a717cd of pytube.request:1
+#: fd4fe421d76e40a3add2820854b53173 of pytube.request:1
 msgid "Implements a simple wrapper around urlopen."
-msgstr ""
+msgstr "Implementa un envoltorio sencillo alrededor de urlopen."
 
-#: 6add5184d30c4074b2da6a24f4e06fb8 of pytube.request.filesize:1
+#: 911d5533e7ca44559f4c6d3b2a7f987e of pytube.request.filesize:1
 msgid "Fetch size in bytes of file at given URL"
-msgstr ""
+msgstr "Obtiene el tamaño en bytes del archivo en la URL dada"
 
-#: 89474480c0264159895f40d85d069890 f690f57f057440a4b4b189c4256cdccb of
+#: 7c6f90012b2b404ab35034f3165ab80c bbedcd66cc1644dd806c70b382724ff9 of
 #: pytube.request.filesize:3 pytube.request.seq_filesize:3
 msgid "The URL to get the size of"
-msgstr ""
+msgstr "La URL de la que obtener el tamaño"
 
-#: b3fc1b93f0ab4703afc5cecfe06ea202 ff596ebaa98747a489c6f1cc7c2df39e of
+#: 604d5e20a0db4281b7fa8011e12f8f08 e73409ae43bf42dfadd6bf0b75a67273 of
 #: pytube.request.filesize:4 pytube.request.seq_filesize:4
 msgid "int: size in bytes of remote file"
-msgstr ""
+msgstr "int: tamaño en bytes del archivo remoto"
 
-#: 754382d70a81432087081dad5c7144a0 of pytube.request.get:1
+#: 0f03ca761c634d7eadea73c6de9818b1 of pytube.request.get:1
 msgid "Send an http GET request."
-msgstr ""
+msgstr "Envía una solicitud HTTP GET."
 
-#: 06bdbdc2d24b476abedc400c08901b93 76b2e4caedc44a5bb8af62fece356a24 of
+#: 9a6d2a5f15d9470f9f23950f821d5020 ba0c58c6bab1444eb247e36a8a0752b1 of
 #: pytube.request.get:3 pytube.request.head:3
 msgid "The URL to perform the GET request for."
-msgstr ""
+msgstr "La URL a la que realizar la solicitud GET."
 
-#: c953d16e098943a0854122f1b8b414a3 ded351da549146eeb9e307206021c0e4 of
+#: 85529ba94935448fab922fc5f0365a76 961c39dd5b61427799ef23fa56c7e764 of
 #: pytube.request.get:5 pytube.request.post:5
 msgid "Extra headers to add to the request"
-msgstr ""
+msgstr "Encabezados adicionales para agregar a la solicitud"
 
-#: 2497df89b2364799a422ed6739040b8a b0a154c3eda643e7aad00c082deadd70 of
+#: dc9138f5bcb240f6986e7d279db1e038 f42f201583574f0ea9ea69a64c7448d5 of
 #: pytube.request.get:8 pytube.request.post:10
 msgid "UTF-8 encoded string of response"
-msgstr ""
+msgstr "Cadena de respuesta codificada en UTF-8"
 
-#: 0e6deba3c61a4e7c86efb282a42b7f84 of pytube.request.head:1
+#: 2f9239308c3140e8a0f75fb1b3d0f621 of pytube.request.head:1
 msgid "Fetch headers returned http GET request."
-msgstr ""
+msgstr "Obtiene los encabezados devueltos por una solicitud HTTP GET."
 
-#: b6ee680f65ce437cb2521f9ff2452abf of pytube.request.head:6
+#: c9f028e3c8874944b8f80a37674f99e5 of pytube.request.head:6
 msgid "dictionary of lowercase headers"
-msgstr ""
+msgstr "diccionario de encabezados en minúsculas"
 
-#: 6600d843d2204e858b53de7f515b0b2e of pytube.request.post:1
+#: 7fde72a79135444fbdf4057bcc052206 of pytube.request.post:1
 msgid "Send an http POST request."
-msgstr ""
+msgstr "Envía una solicitud HTTP POST."
 
-#: 56b4ee42463f4966bf4b3c86ebbe1d6c of pytube.request.post:3
+#: 9737a6a90f0e4fd0981640e3bfa8ac64 of pytube.request.post:3
 msgid "The URL to perform the POST request for."
-msgstr ""
+msgstr "La URL a la que realizar la solicitud POST."
 
-#: ff25702eda324d839159c50939f32c44 of pytube.request.post:7
+#: 58e49c733f0149eeb0084c95fb7d2bf6 of pytube.request.post:7
 msgid "The data to send on the POST request"
-msgstr ""
+msgstr "Los datos que se enviarán en la solicitud POST"
 
-#: 351dede537354647aaf8c00e356facfb of pytube.request.seq_filesize:1
+#: e823df8c70ce4a339bffd2fa99880d91 of pytube.request.seq_filesize:1
 msgid "Fetch size in bytes of file at given URL from sequential requests"
 msgstr ""
+"Obtiene el tamaño en bytes del archivo en la URL dada mediante solicitudes "
+"secuenciales"
 
-#: 5884e3210ad6430c9d1782de9a537c2b of pytube.request.seq_stream:1
+#: 53646c5dd2f54723be94f5c723189de6 of pytube.request.seq_stream:1
 msgid ""
-"Read the response in sequence. :param str url: The URL to perform the GET"
-" request for. :rtype: Iterable[bytes]"
+"Read the response in sequence. :param str url: The URL to perform the GET "
+"request for. :rtype: Iterable[bytes]"
 msgstr ""
+"Lee la respuesta en secuencia. :param str url: La URL a la que realizar la "
+"solicitud GET. :rtype: Iterable[bytes]"
 
-#: ecdf06866e7f4f25878ffca83b87a6ee of pytube.request.stream:1
+#: fb639b12f9ba4ea09fad7f14d239526b of pytube.request.stream:1
 msgid ""
 "Read the response in chunks. :param str url: The URL to perform the GET "
 "request for. :rtype: Iterable[bytes]"
 msgstr ""
-
+"Lee la respuesta en fragmentos. :param str url: La URL a la que realizar la "
+"solicitud GET. :rtype: Iterable[bytes]"

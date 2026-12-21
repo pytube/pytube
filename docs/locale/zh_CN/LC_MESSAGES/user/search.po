@@ -11,61 +11,67 @@ msgstr ""
 "POT-Creation-Date: 2026-12-21 10:23-0800\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
-"Language: zh_CN\n"
 "Language-Team: zh_CN <LL@li.org>\n"
-"Plural-Forms: nplurals=1; plural=0;\n"
+"Language: zh_CN\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=utf-8\n"
 "Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
 "Generated-By: Babel 2.19.0\n"
 
 #: ../../user/search.rst:4 363283355c8d4c419dc6715735f5b4aa
 msgid "Using the search feature"
-msgstr ""
+msgstr "使用搜索功能"
 
 #: ../../user/search.rst:6 ad1526fb2ca74677ab1cb1cc3dd39aba
 msgid ""
-"Pytube includes functionality to search YouTube and return results almost"
-" identical to those you would find using the search bar on YouTube's "
-"website. The integration into pytube means that we can directly provide "
-"you with YouTube objects that can be inspected and dowloaded, instead of "
-"needing to do additional processing."
+"Pytube includes functionality to search YouTube and return results almost "
+"identical to those you would find using the search bar on YouTube's website."
+" The integration into pytube means that we can directly provide you with "
+"YouTube objects that can be inspected and dowloaded, instead of needing to "
+"do additional processing."
 msgstr ""
+"pytube 内置了搜索 YouTube 的功能，返回的结果与你在 YouTube 网站搜索栏中看到的几乎一致。集成到 pytube "
+"后，你可以直接获得可供检查和下载的 YouTube 对象，而无需额外处理。"
 
 #: ../../user/search.rst:12 644c5d75940d46959778e8a4706994c6
 msgid "Using the Search object is really easy::"
-msgstr ""
+msgstr "使用 Search 对象非常简单： ::"
 
 #: ../../user/search.rst:26 bf5943317b46434fa2247c141c76c652
 msgid ""
 "Due to the potential for an endless stream of results, and in order to "
 "prevent a user from accidentally entering an infinite loop of requesting "
-"additional results, the ``.results`` attribute will only ever request the"
-" first set of search results. Additional results can be explicitly "
-"requested by using the ``.get_next_results()`` method, which will append "
-"any additional results to the ``.results`` attribute::"
+"additional results, the ``.results`` attribute will only ever request the "
+"first set of search results. Additional results can be explicitly requested "
+"by using the ``.get_next_results()`` method, which will append any "
+"additional results to the ``.results`` attribute::"
 msgstr ""
+"由于搜索结果可能无穷无尽，为防止用户意外进入不断请求更多结果的死循环，``.results`` "
+"属性始终只会请求第一组搜索结果。如需更多结果，可以显式调用 ``.get_next_results()`` 方法，它会将后续结果追加到 "
+"``.results`` 属性中： ::"
 
 #: ../../user/search.rst:39 47bd8f363c884eba9365f9945f6c4b68
 msgid "Additional functionality"
-msgstr ""
+msgstr "其他功能"
 
 #: ../../user/search.rst:41 135a6fc686fc486db76ab66f20a45908
 msgid ""
-"In addition to the basic search functionality which returns YouTube "
-"objects, searches also have associated autocomplete suggestions. These "
-"can be accessed as follows::"
-msgstr ""
+"In addition to the basic search functionality which returns YouTube objects,"
+" searches also have associated autocomplete suggestions. These can be "
+"accessed as follows::"
+msgstr "除了返回 YouTube 对象的基本搜索功能外，搜索还提供相关的自动补全建议。可以按如下方式获取： ::"
 
 #: ../../user/search.rst:52 614b1970e0a340cba5a43fe9e4ab85de
 msgid ""
-"You can also pass raw InnerTube ``params`` to filter or sort results (for"
-" example, ``'EgIQAQ=='`` filters to videos only)::"
+"You can also pass raw InnerTube ``params`` to filter or sort results (for "
+"example, ``'EgIQAQ=='`` filters to videos only)::"
 msgstr ""
+"你还可以传入原始的 InnerTube ``params`` 来筛选或排序结果（例如，``'EgIQAQ=='`` 表示仅筛选视频）： ::"
 
 #: ../../user/search.rst:60 dc727c82dd364f37975273ac79a5bc51
 msgid "Searching Playlists and Channels"
-msgstr ""
+msgstr "搜索播放列表和频道"
 
 #: ../../user/search.rst:62 48a1964a5e7d49fcbf50e9330d0c3f43
 msgid ""
@@ -73,4 +79,6 @@ msgid ""
 "<pytube.contrib.playlist.Playlist>` and :class:`Channel "
 "<pytube.contrib.channel.Channel>` objects from search::"
 msgstr ""
-
+"使用 ``.playlists`` 和 ``.channels`` 从搜索结果中获取 :class:`Playlist "
+"<pytube.contrib.playlist.Playlist>` 和 :class:`Channel "
+"<pytube.contrib.channel.Channel>` 对象： ::"

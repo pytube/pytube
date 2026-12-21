@@ -11,72 +11,85 @@ msgstr ""
 "POT-Creation-Date: 2026-12-21 10:23-0800\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
-"Language: es\n"
 "Language-Team: es <LL@li.org>\n"
-"Plural-Forms: nplurals=3; plural=(n == 1 ? 0 : n != 0 && n % 1000000 == 0"
-" ? 1 : 2);\n"
+"Language: es\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=utf-8\n"
 "Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=3; plural=(n == 1 ? 0 : n != 0 && n % 1000000 == 0 ? 1 : 2);\n"
 "Generated-By: Babel 2.19.0\n"
 
 #: ../../user/channel.rst:4 503567471b7d43b8a84f74c7c40c29c5
 msgid "Using Channels"
-msgstr ""
+msgstr "Uso de canales"
 
 #: ../../user/channel.rst:6 a312cf0626c64cb6adcee91081697929
 msgid ""
-"This guide will walk you through the basics of working with pytube "
-"Channels."
+"This guide will walk you through the basics of working with pytube Channels."
 msgstr ""
+"Esta guía te mostrará los conceptos básicos para trabajar con canales en "
+"pytube."
 
 #: ../../user/channel.rst:9 46d7f57fc7324ccba587164906275d63
 msgid "Creating a Channel"
-msgstr ""
+msgstr "Crear un canal"
 
 #: ../../user/channel.rst:11 acc6eac51a66454a8a61c71160f1a014
 msgid ""
 "Using pytube to interact with channels is similar to interacting with "
 "playlists. Begin by importing the Channel class::"
 msgstr ""
+"Usar pytube para interactuar con canales es similar a interactuar con listas"
+" de reproducción. Empieza importando la clase Channel::"
 
 #: ../../user/channel.rst:16 854242bd86eb4aef9f9500fdc24f9ea6
 msgid ""
 "Now let's create a channel object. You can do this by initializing the "
 "object with a channel URL::"
 msgstr ""
+"Ahora vamos a crear un objeto de canal. Puedes hacerlo inicializando el "
+"objeto con la URL de un canal::"
 
 #: ../../user/channel.rst:20 f0bc9d3497664baa8cf8a4e7abb07410
 msgid "Or you can create one from a link to the channel's video page::"
 msgstr ""
+"O puedes crearlo a partir de un enlace a la página de videos del canal::"
 
 #: ../../user/channel.rst:24 b71d1fcb6a7045c986e3dd15ea9968d3
 msgid ""
-"Now, we have a :class:`Channel <pytube.Channel>` object called ``c`` that"
-" we can do some work with."
+"Now, we have a :class:`Channel <pytube.Channel>` object called ``c`` that we"
+" can do some work with."
 msgstr ""
+"Ahora tenemos un objeto :class:`Channel <pytube.Channel>` llamado ``c`` con "
+"el que podemos trabajar."
 
 #: ../../user/channel.rst:27 ade53870a7a643cbaf9dc74cd4ec69d0
 msgid "Interacting with a channel"
-msgstr ""
+msgstr "Interactuar con un canal"
 
 #: ../../user/channel.rst:29 d35390ea551c4a959efb12419994c070
-msgid "Fundamentally, a Channel object is just a container for YouTube objects."
+msgid ""
+"Fundamentally, a Channel object is just a container for YouTube objects."
 msgstr ""
+"Fundamentalmente, un objeto Channel es solo un contenedor de objetos "
+"YouTube."
 
 #: ../../user/channel.rst:31 01091f79dd9e4c2c9cf37d9ad824d0fd
 msgid ""
 "If, for example, we wanted to download all of the videos created by a "
 "channel, we would do the following::"
 msgstr ""
+"Si, por ejemplo, quisiéramos descargar todos los videos creados por un "
+"canal, haríamos lo siguiente::"
 
 #: ../../user/channel.rst:38 d2182bc223a64947b732a0bb91130d60
 msgid ""
 "Or, if we're only interested in the URLs for the videos, we can look at "
 "those as well::"
 msgstr ""
+"O, si solo nos interesan las URL de los videos, también podemos "
+"consultarlas::"
 
 #: ../../user/channel.rst:46 a415b619c455446daff073cdeb9243cc
 msgid "And that's basically all there is to it!"
-msgstr ""
-
+msgstr "¡Y eso es básicamente todo!"
