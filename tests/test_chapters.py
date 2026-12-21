@@ -275,6 +275,38 @@ def test_extract_heatmap_markers():
     assert extract.heatmap(None) == []
 
 
+def test_extract_heatmap_entity_batch_update():
+    from pytube import HeatmapMarker
+
+    data = {
+        "frameworkUpdates": {
+            "entityBatchUpdate": {
+                "mutations": [
+                    {
+                        "payload": {
+                            "macroMarkersListEntity": {
+                                "markersList": {
+                                    "markerType": "MARKER_TYPE_HEATMAP",
+                                    "markers": [
+                                        {
+                                            "startMillis": "0",
+                                            "durationMillis": "2000",
+                                            "intensityScoreNormalized": 0.42,
+                                        }
+                                    ],
+                                }
+                            }
+                        }
+                    }
+                ]
+            }
+        }
+    }
+    assert extract.heatmap(data) == [
+        HeatmapMarker(start_seconds=0.0, duration_seconds=2.0, value=0.42)
+    ]
+
+
 def test_extract_thumbnails_and_storyboards():
     from pytube import StoryboardLevel
 

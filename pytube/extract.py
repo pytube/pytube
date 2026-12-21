@@ -934,6 +934,46 @@ def heatmap(initial_data: Dict) -> List[HeatmapMarker]:
                 value=float(renderer["heatMarkerIntensityScoreNormalized"]),
             )
         )
+    if result:
+        return result
+
+    mutations = (
+        initial_data.get("frameworkUpdates", {})
+        .get("entityBatchUpdate", {})
+        .get("mutations", [])
+    )
+    if not isinstance(mutations, list):
+        return []
+    for mutation in mutations:
+        if not isinstance(mutation, dict):
+            continue
+        markers_list = (
+            mutation.get("payload", {})
+            .get("macroMarkersListEntity", {})
+            .get("markersList", {})
+        )
+        if (
+            not isinstance(markers_list, dict)
+            or markers_list.get("markerType") != "MARKER_TYPE_HEATMAP"
+        ):
+            continue
+        for marker in markers_list.get("markers", []):
+            if not isinstance(marker, dict):
+                continue
+            if (
+                "startMillis" not in marker
+                or "intensityScoreNormalized" not in marker
+            ):
+                continue
+            result.append(
+                HeatmapMarker(
+                    start_seconds=float(marker["startMillis"]) / 1000.0,
+                    duration_seconds=float(marker.get("durationMillis", 0)) / 1000.0,
+                    value=float(marker["intensityScoreNormalized"]),
+                )
+            )
+        if result:
+            break
     return result
 
 
