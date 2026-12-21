@@ -4,7 +4,7 @@ import pytest
 
 import pytube
 from pytube import YouTube
-from pytube.exceptions import RegexMatchError
+from pytube.exceptions import VideoUnavailable
 
 
 @mock.patch("urllib.request.install_opener")
@@ -17,11 +17,14 @@ def test_install_proxy(opener):
     opener.assert_called()
 
 
-@mock.patch("pytube.request.get")
-def test_video_unavailable(get):
-    get.return_value = ""
+@mock.patch.object(YouTube, "visitor_data", new_callable=mock.PropertyMock)
+@mock.patch("pytube.innertube.InnerTube.player")
+def test_video_unavailable(player, visitor_data):
+    player.return_value = {
+        'playabilityStatus': {'status': 'ERROR', 'reason': 'Video unavailable'}
+    }
     youtube = YouTube("https://www.youtube.com/watch?v=9bZkp7q19f0")
-    with pytest.raises(RegexMatchError):
+    with pytest.raises(VideoUnavailable):
         youtube.check_availability()
 
 
@@ -73,7 +76,8 @@ def test_channel_url(cipher_signature):
         ({"videoDetails": {"lengthSeconds": "337"}}, 337),
     ],
 )
-def test_length_handles_missing_length_seconds(vid_info, expected):
+@mock.patch.object(YouTube, "visitor_data", new_callable=mock.PropertyMock)
+def test_length_handles_missing_length_seconds(visitor_data, vid_info, expected):
     youtube = YouTube("https://www.youtube.com/watch?v=9bZkp7q19f0")
     with mock.patch("pytube.__main__.InnerTube") as mock_innertube:
         mock_innertube.return_value.player.return_value = vid_info

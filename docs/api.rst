@@ -34,6 +34,12 @@ Stream Object
    :members:
    :inherited-members:
 
+MergedStream Object
+-------------------
+
+.. autoclass:: pytube.MergedStream
+   :members:
+
 StreamQuery Object
 ------------------
 

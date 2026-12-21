@@ -11,6 +11,7 @@ __js_url__ = None
 
 from pytube.version import __version__
 from pytube.streams import Stream
+from pytube.merged_stream import MergedStream
 from pytube.captions import Caption
 from pytube.query import CaptionQuery, StreamQuery
 from pytube.__main__ import YouTube

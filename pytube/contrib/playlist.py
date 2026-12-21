@@ -238,7 +238,7 @@ class Playlist(Sequence):
             continuation = videos[-1]['continuationItemRenderer'][
                 'continuationEndpoint'
             ]['commandExecutorCommand']['commands'][-1][
-                    'continuationCommand'
+                'continuationCommand'
             ]['token']
             videos = videos[:-1]
         except (KeyError, IndexError):
@@ -363,12 +363,13 @@ class Playlist(Sequence):
 
     @property
     def description(self) -> str:
-        if len(self.sidebar_info[0]['playlistSidebarPrimaryInfoRenderer']['description']) == 0:
+        description = self.sidebar_info[0]['playlistSidebarPrimaryInfoRenderer'][
+            'description']
+        if len(description) == 0:
             return ""
-        
-        return self.sidebar_info[0]['playlistSidebarPrimaryInfoRenderer'][
-            'description']['simpleText']
-            
+
+        return description['simpleText']
+
     @property
     def length(self):
         """Extract the number of videos in the playlist.

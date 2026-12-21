@@ -4,6 +4,7 @@ from typing import Callable, List, Optional, Union
 
 from pytube import Caption, Stream
 from pytube.helpers import deprecated
+from pytube.merged_stream import MergedStream
 
 
 class StreamQuery(Sequence):
@@ -247,48 +248,116 @@ class StreamQuery(Sequence):
         """
         return self.itag_index.get(int(itag))
 
-    def get_by_resolution(self, resolution: str) -> Optional[Stream]:
+    def get_by_resolution(
+        self, resolution: str
+    ) -> Optional[Union[Stream, MergedStream]]:
         """Get the corresponding :class:`Stream <Stream>` for a given resolution.
 
-        Stream must be a progressive mp4.
+        A progressive mp4 stream is returned when there is one. Otherwise a
+        :class:`MergedStream <pytube.MergedStream>` of the video-only stream
+        at that resolution and an audio stream, which needs ffmpeg to
+        download.
 
         :param str resolution:
             Video resolution i.e. "720p", "480p", "360p", "240p", "144p"
-        :rtype: :class:`Stream <Stream>` or None
+        :rtype: :class:`Stream <Stream>`, :class:`MergedStream
+            <pytube.MergedStream>` or None
         :returns:
-            The :class:`Stream <Stream>` matching the given itag or None if
-            not found.
+            The stream at the given resolution, or None if not found.
 
         """
-        return self.filter(
+        progressive = self.filter(
             progressive=True, subtype="mp4", resolution=resolution
         ).first()
+        if progressive:
+            return progressive
+        return self._merged(
+            self.filter(adaptive=True, only_video=True, resolution=resolution)
+        )
 
-    def get_lowest_resolution(self) -> Optional[Stream]:
-        """Get lowest resolution stream that is a progressive mp4.
+    def get_lowest_resolution(self) -> Optional[Union[Stream, MergedStream]]:
+        """Get the lowest resolution stream with both video and audio.
 
-        :rtype: :class:`Stream <Stream>` or None
+        The lowest resolution progressive mp4 stream when there is one.
+        Otherwise a :class:`MergedStream <pytube.MergedStream>` of the lowest
+        resolution video-only stream and an audio stream, which needs ffmpeg
+        to download.
+
+        :rtype: :class:`Stream <Stream>`, :class:`MergedStream
+            <pytube.MergedStream>` or None
         :returns:
-            The :class:`Stream <Stream>` matching the given itag or None if
-            not found.
+            The stream, or None if there is no video.
 
         """
-        return (
+        progressive = (
             self.filter(progressive=True, subtype="mp4")
             .order_by("resolution")
             .first()
         )
+        if progressive:
+            return progressive
+        videos = self.filter(adaptive=True, only_video=True).order_by(
+            "resolution"
+        )
+        if not videos:
+            return None
+        lowest = videos.first().resolution
+        return self._merged(videos.filter(resolution=lowest))
 
-    def get_highest_resolution(self) -> Optional[Stream]:
-        """Get highest resolution stream that is a progressive video.
+    def get_highest_resolution(
+        self
+    ) -> Optional[Union[Stream, MergedStream]]:
+        """Get the highest resolution stream with both video and audio.
 
-        :rtype: :class:`Stream <Stream>` or None
+        The highest resolution progressive stream when there is one.
+        Otherwise, as when YouTube only serves video and audio separately, a
+        :class:`MergedStream <pytube.MergedStream>` of the highest resolution
+        video-only stream and the best matching audio stream. Its
+        ``download()`` merges them with ffmpeg, and raises
+        :class:`FFmpegNotFound <pytube.exceptions.FFmpegNotFound>` if ffmpeg
+        isn't installed.
+
+        :rtype: :class:`Stream <Stream>`, :class:`MergedStream
+            <pytube.MergedStream>` or None
         :returns:
-            The :class:`Stream <Stream>` matching the given itag or None if
-            not found.
+            The stream, or None if there is no video.
 
         """
-        return self.filter(progressive=True).order_by("resolution").last()
+        progressive = self.filter(progressive=True).order_by("resolution").last()
+        if progressive:
+            return progressive
+        videos = self.filter(adaptive=True, only_video=True).order_by(
+            "resolution"
+        )
+        if not videos:
+            return None
+        highest = videos.last().resolution
+        return self._merged(videos.filter(resolution=highest))
+
+    def _merged(self, videos: "StreamQuery") -> Optional[MergedStream]:
+        """Pair the best of the given video-only streams with an audio stream.
+
+        Among the videos, mp4 is preferred so the merged file is an mp4, then
+        the higher frame rate, then H.264 (avc1), which plays almost
+        everywhere. The audio is the highest bitrate audio stream in the same
+        container, or in any container if there is none.
+        """
+        if not videos:
+            return None
+        video = max(
+            videos,
+            key=lambda s: (
+                s.subtype == "mp4",
+                getattr(s, "fps", 0) or 0,
+                (s.video_codec or "").startswith("avc1"),
+            ),
+        )
+        audio = self.get_audio_only(video.subtype) or (
+            self.filter(only_audio=True).order_by("abr").last()
+        )
+        if audio is None:
+            return None
+        return MergedStream(video_stream=video, audio_stream=audio)
 
     def get_audio_only(self, subtype: str = "mp4") -> Optional[Stream]:
         """Get highest bitrate audio stream for given codec (defaults to mp4)

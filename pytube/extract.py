@@ -89,7 +89,7 @@ def is_age_restricted(watch_html: str) -> bool:
     return True
 
 
-def playability_status(watch_html: str) -> (str, str):
+def playability_status(watch_html) -> (str, str):
     """Return the playability status and status explanation of a video.
 
     For example, a video may have a status of LOGIN_REQUIRED, and an explanation
@@ -97,15 +97,22 @@ def playability_status(watch_html: str) -> (str, str):
 
     This explanation is what gets incorporated into the media player overlay.
 
-    :param str watch_html:
-        The html contents of the watch page.
+    :param watch_html:
+        The html contents of the watch page, or an innertube player response.
     :rtype: bool
     :returns:
         Playability status and reason of the video.
     """
-    player_response = initial_player_response(watch_html)
+    if isinstance(watch_html, dict):
+        player_response = watch_html
+        # Some clients send liveStreamability for videos that aren't live,
+        # so a player response is checked with videoDetails.isLive.
+        if player_response.get('videoDetails', {}).get('isLive'):
+            return 'LIVE_STREAM', ['Video is a live stream.']
+    else:
+        player_response = initial_player_response(watch_html)
     status_dict = player_response.get('playabilityStatus', {})
-    if 'liveStreamability' in status_dict:
+    if 'liveStreamability' in status_dict and not isinstance(watch_html, dict):
         return 'LIVE_STREAM', 'Video is a live stream.'
     if 'status' in status_dict:
         if 'reason' in status_dict:
@@ -131,6 +138,27 @@ def video_id(url: str) -> str:
         YouTube video id.
     """
     return regex_search(r"(?:v=|\/)([0-9A-Za-z_-]{11}).*", url, group=1)
+
+
+def visitor_data(response_context: Dict) -> str:
+    """Extract the ``visitorData`` value from an innertube ``responseContext``.
+
+    It is either a top level ``visitorData`` key or a ``visitor_data`` entry
+    in ``serviceTrackingParams``.
+
+    :param dict response_context:
+        The ``responseContext`` of a player response or of ytInitialData.
+    :rtype: str
+    :returns:
+        The visitorData value.
+    """
+    if isinstance(response_context, dict) and response_context.get('visitorData'):
+        return response_context['visitorData']
+    return regex_search(
+        r"visitor_data[',\"\s]+value['\"]:\s?['\"]([a-zA-Z0-9_%-]+)['\"]",
+        str(response_context),
+        group=1,
+    )
 
 
 def playlist_id(url: str) -> str:
@@ -160,6 +188,7 @@ def channel_name(url: str) -> str:
     - :samp:`https://youtube.com/channel/{channel_id}/*
     - :samp:`https://youtube.com/u/{channel_name}/*`
     - :samp:`https://youtube.com/user/{channel_id}/*
+    - :samp:`https://youtube.com/@{handle}/*`
 
     :param str url:
         A YouTube url containing a channel name.
@@ -171,7 +200,8 @@ def channel_name(url: str) -> str:
         r"(?:\/(c)\/([%\d\w_\-]+)(\/.*)?)",
         r"(?:\/(channel)\/([%\w\d_\-]+)(\/.*)?)",
         r"(?:\/(u)\/([%\d\w_\-]+)(\/.*)?)",
-        r"(?:\/(user)\/([%\w\d_\-]+)(\/.*)?)"
+        r"(?:\/(user)\/([%\w\d_\-]+)(\/.*)?)",
+        r"(?:\/(@)([%\w\d_\-\.]+)(\/.*)?)",
     ]
     for pattern in patterns:
         regex = re.compile(pattern)
@@ -180,6 +210,8 @@ def channel_name(url: str) -> str:
             logger.debug("finished regex search, matched: %s", pattern)
             uri_style = function_match.group(1)
             uri_identifier = function_match.group(2)
+            if uri_style == '@':
+                return f'/@{uri_identifier}'
             return f'/{uri_style}/{uri_identifier}'
 
     raise RegexMatchError(
