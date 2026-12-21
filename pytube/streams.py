@@ -272,7 +272,8 @@ class Stream:
         filename_prefix: Optional[str] = None,
         skip_existing: bool = True,
         timeout: Optional[int] = None,
-        max_retries: Optional[int] = 0
+        max_retries: Optional[int] = 0,
+        atomic: bool = False,
     ) -> str:
         """Write the media stream to disk.
 
@@ -300,6 +301,11 @@ class Stream:
         :param max_retries:
             (optional) Number of retries to attempt after socket timeout. Defaults to 0.
         :type max_retries: int
+        :param atomic:
+            (optional) Download to a temporary ``.part`` file and move into place
+            only after completion, removing the partial file on error. Defaults
+            to False.
+        :type atomic: bool
         :returns:
             Path to the saved video
         :rtype: str
@@ -316,33 +322,41 @@ class Stream:
             self.on_complete(file_path)
             return file_path
 
+        write_path = f"{file_path}.part" if atomic else file_path
         bytes_remaining = self.filesize
         logger.debug(f'downloading ({self.filesize} total bytes) file to {file_path}')
 
-        with open(file_path, "wb") as fh:
-            try:
-                for chunk in request.stream(
-                    self.url,
-                    timeout=timeout,
-                    max_retries=max_retries
-                ):
-                    # reduce the (bytes) remainder by the length of the chunk.
-                    bytes_remaining -= len(chunk)
-                    # send to the on_progress callback.
-                    self.on_progress(chunk, fh, bytes_remaining)
-            except HTTPError as e:
-                if e.code != 404:
-                    raise
-                # Some adaptive streams need to be requested with sequence numbers
-                for chunk in request.seq_stream(
-                    self.url,
-                    timeout=timeout,
-                    max_retries=max_retries
-                ):
-                    # reduce the (bytes) remainder by the length of the chunk.
-                    bytes_remaining -= len(chunk)
-                    # send to the on_progress callback.
-                    self.on_progress(chunk, fh, bytes_remaining)
+        try:
+            with open(write_path, "wb") as fh:
+                try:
+                    for chunk in request.stream(
+                        self.url,
+                        timeout=timeout,
+                        max_retries=max_retries
+                    ):
+                        # reduce the (bytes) remainder by the length of the chunk.
+                        bytes_remaining -= len(chunk)
+                        # send to the on_progress callback.
+                        self.on_progress(chunk, fh, bytes_remaining)
+                except HTTPError as e:
+                    if e.code != 404:
+                        raise
+                    # Some adaptive streams need to be requested with sequence numbers
+                    for chunk in request.seq_stream(
+                        self.url,
+                        timeout=timeout,
+                        max_retries=max_retries
+                    ):
+                        # reduce the (bytes) remainder by the length of the chunk.
+                        bytes_remaining -= len(chunk)
+                        # send to the on_progress callback.
+                        self.on_progress(chunk, fh, bytes_remaining)
+            if atomic:
+                os.replace(write_path, file_path)
+        except BaseException:
+            if atomic and os.path.exists(write_path):
+                os.remove(write_path)
+            raise
         self.on_complete(file_path)
         return file_path
 

@@ -403,3 +403,26 @@ def test_stream_missing_bitrate(cipher_signature):
     stream = Stream(stream_data, cipher_signature.streams[0]._monostate)
     assert stream.bitrate is None
     assert stream.filesize_approx == 1024
+
+
+def test_download_atomic_success_and_cleanup_on_error(cipher_signature, tmp_path):
+    stream = cipher_signature.streams[0]
+    out_file = tmp_path / "video.mp4"
+    part_file = tmp_path / "video.mp4.part"
+
+    with mock.patch("pytube.streams.request.stream", return_value=iter([b"abc", b"def"])):
+        saved = stream.download(output_path=str(tmp_path), filename="video.mp4", atomic=True)
+    assert saved == str(out_file)
+    assert out_file.read_bytes() == b"abcdef"
+    assert not part_file.exists()
+
+    def failing_chunks(*args, **kwargs):
+        yield b"partial"
+        raise RuntimeError("interrupted")
+
+    target = tmp_path / "failed.mp4"
+    with mock.patch("pytube.streams.request.stream", side_effect=failing_chunks):
+        with pytest.raises(RuntimeError, match="interrupted"):
+            stream.download(output_path=str(tmp_path), filename="failed.mp4", atomic=True)
+    assert not target.exists()
+    assert not (tmp_path / "failed.mp4.part").exists()

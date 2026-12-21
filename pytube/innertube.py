@@ -335,7 +335,13 @@ _token_file = os.path.join(_cache_dir, 'tokens.json')
 
 class InnerTube:
     """Object for interacting with the innertube API."""
-    def __init__(self, client=DEFAULT_CLIENT, use_oauth=False, allow_cache=True):
+    def __init__(
+        self,
+        client=DEFAULT_CLIENT,
+        use_oauth=False,
+        allow_cache=True,
+        cache_dir=None,
+    ):
         """Initialize an InnerTube object.
 
         :param str client:
@@ -346,6 +352,10 @@ class InnerTube:
             Whether or not to authenticate to YouTube.
         :param bool allow_cache:
             Allows caching of oauth tokens on the machine.
+        :param str cache_dir:
+            Optional directory for OAuth token cache. Defaults to the
+            ``PYTUBE_OAUTH_CACHE_DIR`` environment variable when set, or
+            ``pytube/__cache__``.
         """
         self.client_name = client
         # Copied so per-request changes (visitorData) don't leak between
@@ -361,6 +371,13 @@ class InnerTube:
         self.po_token = None
         self.use_oauth = use_oauth
         self.allow_cache = allow_cache
+        resolved_cache_dir = (
+            cache_dir
+            or os.environ.get('PYTUBE_OAUTH_CACHE_DIR')
+            or _cache_dir
+        )
+        self.cache_dir = pathlib.Path(resolved_cache_dir)
+        self.token_file = str(self.cache_dir / 'tokens.json')
 
         # Stored as epoch time
         self.expires = None
@@ -368,8 +385,8 @@ class InnerTube:
         # Try to load from file if specified
         if self.use_oauth and self.allow_cache:
             # Try to load from file if possible
-            if os.path.exists(_token_file):
-                with open(_token_file) as f:
+            if os.path.exists(self.token_file):
+                with open(self.token_file) as f:
                     data = json.load(f)
                     self.access_token = data['access_token']
                     self.refresh_token = data['refresh_token']
@@ -406,9 +423,8 @@ class InnerTube:
             'refresh_token': self.refresh_token,
             'expires': self.expires
         }
-        if not os.path.exists(_cache_dir):
-            os.mkdir(_cache_dir)
-        with open(_token_file, 'w') as f:
+        os.makedirs(self.cache_dir, exist_ok=True)
+        with open(self.token_file, 'w') as f:
             json.dump(data, f)
 
     def refresh_bearer_token(self, force=False):

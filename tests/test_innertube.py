@@ -429,3 +429,21 @@ def test_player_omits_service_integrity_without_po_token(execute, recorded_playe
     InnerTube(client='VISION_OS').player('dQw4w9WgXcQ')
     _, body = _sent(execute)[0]
     assert 'serviceIntegrityDimensions' not in body
+
+
+def test_innertube_oauth_cache_dir_override_and_env(tmp_path, monkeypatch):
+    from pytube.innertube import InnerTube
+
+    explicit_dir = tmp_path / 'explicit' / 'nested'
+    it = InnerTube(client='VISION_OS', cache_dir=explicit_dir)
+    it.access_token = 'tok'
+    it.refresh_token = 'ref'
+    it.expires = 9999999999
+    it.cache_tokens()
+    assert (explicit_dir / 'tokens.json').is_file()
+
+    env_dir = tmp_path / 'env-cache'
+    monkeypatch.setenv('PYTUBE_OAUTH_CACHE_DIR', str(env_dir))
+    it_env = InnerTube(client='VISION_OS')
+    assert it_env.cache_dir == env_dir
+    assert it_env.token_file == str(env_dir / 'tokens.json')
