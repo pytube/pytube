@@ -432,6 +432,7 @@ def test_player_omits_service_integrity_without_po_token(execute, recorded_playe
 
 
 def test_innertube_oauth_cache_dir_override_and_env(tmp_path, monkeypatch):
+    import os
     from pytube.innertube import InnerTube
 
     explicit_dir = tmp_path / 'explicit' / 'nested'
@@ -440,7 +441,12 @@ def test_innertube_oauth_cache_dir_override_and_env(tmp_path, monkeypatch):
     it.refresh_token = 'ref'
     it.expires = 9999999999
     it.cache_tokens()
-    assert (explicit_dir / 'tokens.json').is_file()
+    token_file = explicit_dir / 'tokens.json'
+    assert token_file.is_file()
+    if os.name == 'posix':
+        import stat
+        assert stat.S_IMODE(explicit_dir.stat().st_mode) == 0o700
+        assert stat.S_IMODE(token_file.stat().st_mode) == 0o600
 
     env_dir = tmp_path / 'env-cache'
     monkeypatch.setenv('PYTUBE_OAUTH_CACHE_DIR', str(env_dir))

@@ -260,7 +260,8 @@ class MergedStream:
         filename_prefix: Optional[str] = None,
         skip_existing: bool = True,
         timeout: Optional[int] = None,
-        max_retries: Optional[int] = 0
+        max_retries: Optional[int] = 0,
+        atomic: bool = False,
     ) -> str:
         """Download both streams and merge them into one file with ffmpeg.
 
