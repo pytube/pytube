@@ -94,8 +94,9 @@ class Playlist(Sequence):
                 'playlistSidebarRenderer']['items']
         except KeyError:
             error = self._page_error()
-            if error:
-                raise exceptions.PlaylistUnavailable(self.playlist_id, error)
+            if error is not None:
+                raise exceptions.PlaylistUnavailable(
+                    self.playlist_id, error or 'YouTube reported an error')
             raise
         return self._sidebar_info
 
