@@ -394,3 +394,38 @@ def test_download_end_to_end(execute, stream, tmp_path, recorded_player_response
         f['url'] for f in recorded_player_response['streamingData']['formats']
     }
     assert stream.call_args[0][0] in expected
+
+
+@mock.patch('pytube.innertube.request._execute_request')
+def test_po_token_verifier_injects_visitor_data_and_po_token_once(
+    execute, recorded_player_response
+):
+    execute.side_effect = [
+        _response(_unplayable('This video is not available')),
+        _response(recorded_player_response),
+    ]
+    calls = []
+
+    def verifier():
+        calls.append(1)
+        return ('vd-from-verifier', 'po-token-123')
+
+    yt = YouTube(VIDEO_URL, po_token_verifier=verifier)
+    yt.fallback_clients = ['ANDROID_VR']
+    assert len(yt.streams) > 0
+    assert len(calls) == 1
+    sent = _sent(execute)
+    assert [c for c, _ in sent] == [VISION_OS, ANDROID_VR]
+    for _, body in sent:
+        assert body['context']['client']['visitorData'] == 'vd-from-verifier'
+        assert body['serviceIntegrityDimensions'] == {'poToken': 'po-token-123'}
+
+
+@mock.patch('pytube.innertube.request._execute_request')
+def test_player_omits_service_integrity_without_po_token(execute, recorded_player_response):
+    execute.return_value = _response(recorded_player_response)
+    from pytube.innertube import InnerTube
+
+    InnerTube(client='VISION_OS').player('dQw4w9WgXcQ')
+    _, body = _sent(execute)[0]
+    assert 'serviceIntegrityDimensions' not in body

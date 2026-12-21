@@ -8,7 +8,7 @@ smaller peripheral modules and functions.
 """
 import http.client
 import logging
-from typing import Any, Callable, Dict, List, Optional
+from typing import Any, Callable, Dict, List, Optional, Tuple
 
 import pytube
 import pytube.exceptions as exceptions
@@ -53,6 +53,7 @@ class YouTube:
         use_oauth: bool = False,
         allow_oauth_cache: bool = True,
         client: str = DEFAULT_CLIENT,
+        po_token_verifier: Optional[Callable[[], Tuple[str, str]]] = None,
     ):
         """Construct a :class:`YouTube <YouTube>`.
 
@@ -77,6 +78,10 @@ class YouTube:
             VISION_OS, which returns adaptive streams only. If YouTube says
             the video isn't available to it, the clients in
             ``YouTube.fallback_clients`` are tried in turn (none by default).
+        :param callable po_token_verifier:
+            (Optional) Zero-arg callable returning ``(visitor_data, po_token)``
+            for BotGuard-gated clients. Called once lazily on first player
+            request so core pytube stays dependency-free.
         """
         self._js: Optional[str] = None  # js fetched by js_url
         self._js_url: Optional[str] = None  # the url to the js, parsed from watch html
@@ -85,6 +90,9 @@ class YouTube:
         # InnerTube client that produced _vid_info
         self._vid_info_client: Optional[str] = None
         self._visitor_data: Optional[str] = None
+        self._po_token: Optional[str] = None
+        self._po_token_fetched: bool = False
+        self.po_token_verifier = po_token_verifier
 
         self._watch_html: Optional[str] = None  # the html of /watch?v=<video_id>
         self._embed_html: Optional[str] = None
@@ -333,7 +341,15 @@ class YouTube:
             use_oauth=self.use_oauth,
             allow_cache=self.allow_oauth_cache
         )
+        if self.po_token_verifier and not self._po_token_fetched:
+            visitor_data, po_token = self.po_token_verifier()
+            self._po_token_fetched = True
+            if visitor_data:
+                self._visitor_data = visitor_data
+            if po_token:
+                self._po_token = po_token
         innertube.insert_visitor_data(self.visitor_data)
+        innertube.insert_po_token(self._po_token)
         return innertube.player(self.video_id)
 
     @property

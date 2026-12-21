@@ -313,6 +313,12 @@ _default_clients = {
 # answered 403 when downloaded (21 Dec 2026), so no fallback is set by
 # default. Set ``YouTube.fallback_clients`` to try others.
 DEFAULT_CLIENT = 'VISION_OS'
+# Live-tested order as of Dec 2026:
+# 1. VISION_OS: OK, direct adaptive URLs, downloads HTTP 200 without PO token
+# 2. ANDROID_VR: OK, direct URLs (incl. progressive), needs PO token (HTTP 403)
+# 3. IOS: OK, SABR-only (no direct URLs)
+# All other 13 built-in clients return UNPLAYABLE/LOGIN_REQUIRED/ERROR/400/403/404.
+RECOMMENDED_FALLBACK_ORDER = ('VISION_OS', 'ANDROID_VR', 'IOS')
 FALLBACK_CLIENTS = ()
 
 # playabilityStatus reasons that mean "try another client" rather than
@@ -352,6 +358,7 @@ class InnerTube:
         )
         self.access_token = None
         self.refresh_token = None
+        self.po_token = None
         self.use_oauth = use_oauth
         self.allow_cache = allow_cache
 
@@ -379,6 +386,15 @@ class InnerTube:
         """
         if visitor_data:
             self.context['client']['visitorData'] = visitor_data
+
+    def insert_po_token(self, po_token):
+        """Send a BotGuard ``poToken`` with player requests.
+
+        :param str po_token:
+            Proof-of-origin token generated for the matching ``visitorData``.
+        """
+        if po_token:
+            self.po_token = po_token
 
     def cache_tokens(self):
         """Cache tokens to file if allowed."""
@@ -583,6 +599,8 @@ class InnerTube:
             'contentCheckOk': True,
             'racyCheckOk': True,
         }
+        if self.po_token:
+            data['serviceIntegrityDimensions'] = {'poToken': self.po_token}
         data.update(self.base_data)
         return self._call_api(endpoint, query, data)
 
