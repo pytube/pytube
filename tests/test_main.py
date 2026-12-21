@@ -135,6 +135,8 @@ def test_description_falls_back_to_watch_page(
         ConnectionResetError(),
         IndexError(),
         UnicodeDecodeError("utf-8", b"\xff", 0, 1, "bad"),
+        RecursionError(),
+        TimeoutError(),
     ],
 )
 @mock.patch.object(YouTube, "visitor_data", new_callable=mock.PropertyMock)
@@ -155,3 +157,15 @@ def test_description_fallback_ignores_unexpected_shapes(visitor_data):
             "microformat": {"playerMicroformatRenderer": {"description": None}},
         })
         assert youtube.description is None
+
+
+@mock.patch.object(YouTube, "visitor_data", new_callable=mock.PropertyMock)
+def test_description_fallback_fetch_has_timeout(visitor_data):
+    youtube = YouTube("https://www.youtube.com/watch?v=9bZkp7q19f0")
+    youtube._vid_info = {"videoDetails": {"title": "t"}}
+    with mock.patch("pytube.request.get") as request_get:
+        request_get.return_value = _watch_html(
+            {"videoDetails": {"shortDescription": "from page"}})
+        assert youtube.description == "from page"
+        assert request_get.call_args[1]["timeout"] == (
+            pytube.__main__.DESCRIPTION_FALLBACK_TIMEOUT)

@@ -26,6 +26,10 @@ from pytube.monostate import Monostate
 
 logger = logging.getLogger(__name__)
 
+# Seconds to wait for the watch page when it is only needed for the
+# description fallback.
+DESCRIPTION_FALLBACK_TIMEOUT = 10
+
 _PRIVATE_REASONS = (
     'This is a private video. Please sign in to verify that you may see it.',
     'This video is private.',
@@ -488,9 +492,15 @@ class YouTube:
         # This is only a fallback, so a watch page that can't be fetched,
         # decoded or parsed means "no description" rather than an error.
         try:
-            player_response = extract.initial_player_response(self.watch_html)
+            if not self._watch_html:
+                # Bounded, so an optional field can't hold the caller up.
+                self._watch_html = request.get(
+                    url=self.watch_url, timeout=DESCRIPTION_FALLBACK_TIMEOUT
+                )
+            player_response = extract.initial_player_response(self._watch_html)
         except (exceptions.RegexMatchError, exceptions.HTMLParseError,
-                IndexError, ValueError, OSError, http.client.HTTPException):
+                IndexError, ValueError, RecursionError, OSError,
+                http.client.HTTPException):
             return None
         details = _as_dict(_as_dict(player_response).get("videoDetails"))
         if isinstance(details.get("shortDescription"), str):
