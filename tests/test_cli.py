@@ -126,9 +126,9 @@ def test_display_progress_bar(capsys):
 
 
 @mock.patch("pytube.Stream")
-def test_on_progress(stream):
+def test_on_progress(stream, monkeypatch):
     stream.filesize = 10
-    cli.display_progress_bar = MagicMock()
+    monkeypatch.setattr(cli, "display_progress_bar", MagicMock())
     cli.on_progress(stream, "", 7)
     cli.display_progress_bar.assert_called_once_with(3, 10)
 
@@ -165,11 +165,11 @@ def test_parse_args_truthy():
 
 
 @mock.patch("pytube.cli.setup_logger", return_value=None)
-def test_main_logging_setup(setup_logger):
+def test_main_logging_setup(setup_logger, monkeypatch):
     # Given
     parser = argparse.ArgumentParser()
     args = parse_args(parser, ["http://fakeurl", "-v"])
-    cli._parse_args = MagicMock(return_value=args)
+    monkeypatch.setattr(cli, "_parse_args", MagicMock(return_value=args))
     # When
     with pytest.raises(SystemExit):
         cli.main()
@@ -178,49 +178,49 @@ def test_main_logging_setup(setup_logger):
 
 
 @mock.patch("pytube.cli.YouTube", return_value=None)
-def test_main_download_by_itag(youtube):
+def test_main_download_by_itag(youtube, monkeypatch):
     parser = argparse.ArgumentParser()
     args = parse_args(
         parser, ["http://youtube.com/watch?v=9bZkp7q19f0", "--itag=10"]
     )
-    cli._parse_args = MagicMock(return_value=args)
-    cli.download_by_itag = MagicMock()
+    monkeypatch.setattr(cli, "_parse_args", MagicMock(return_value=args))
+    monkeypatch.setattr(cli, "download_by_itag", MagicMock())
     cli.main()
     youtube.assert_called()
     cli.download_by_itag.assert_called()
 
 
 @mock.patch("pytube.cli.YouTube", return_value=None)
-def test_main_build_playback_report(youtube):
+def test_main_build_playback_report(youtube, monkeypatch):
     parser = argparse.ArgumentParser()
     args = parse_args(
         parser,
         ["http://youtube.com/watch?v=9bZkp7q19f0", "--build-playback-report"],
     )
-    cli._parse_args = MagicMock(return_value=args)
-    cli.build_playback_report = MagicMock()
+    monkeypatch.setattr(cli, "_parse_args", MagicMock(return_value=args))
+    monkeypatch.setattr(cli, "build_playback_report", MagicMock())
     cli.main()
     youtube.assert_called()
     cli.build_playback_report.assert_called()
 
 
 @mock.patch("pytube.cli.YouTube", return_value=None)
-def test_main_display_streams(youtube):
+def test_main_display_streams(youtube, monkeypatch):
     parser = argparse.ArgumentParser()
     args = parse_args(parser, ["http://youtube.com/watch?v=9bZkp7q19f0", "-l"])
-    cli._parse_args = MagicMock(return_value=args)
-    cli.display_streams = MagicMock()
+    monkeypatch.setattr(cli, "_parse_args", MagicMock(return_value=args))
+    monkeypatch.setattr(cli, "display_streams", MagicMock())
     cli.main()
     youtube.assert_called()
     cli.display_streams.assert_called()
 
 
 @mock.patch("pytube.cli.YouTube", return_value=None)
-def test_main_download_caption(youtube):
+def test_main_download_caption(youtube, monkeypatch):
     parser = argparse.ArgumentParser()
     args = parse_args(parser, ["http://youtube.com/watch?v=9bZkp7q19f0", "-c", "en"])
-    cli._parse_args = MagicMock(return_value=args)
-    cli.download_caption = MagicMock()
+    monkeypatch.setattr(cli, "_parse_args", MagicMock(return_value=args))
+    monkeypatch.setattr(cli, "download_caption", MagicMock())
     cli.main()
     youtube.assert_called()
     cli.download_caption.assert_called()
@@ -228,12 +228,14 @@ def test_main_download_caption(youtube):
 
 @mock.patch("pytube.cli.YouTube", return_value=None)
 @mock.patch("pytube.cli.download_by_resolution")
-def test_download_by_resolution_flag(youtube, download_by_resolution):
+def test_download_by_resolution_flag(
+    youtube, download_by_resolution, monkeypatch
+):
     parser = argparse.ArgumentParser()
     args = parse_args(
         parser, ["http://youtube.com/watch?v=9bZkp7q19f0", "-r", "320p"]
     )
-    cli._parse_args = MagicMock(return_value=args)
+    monkeypatch.setattr(cli, "_parse_args", MagicMock(return_value=args))
     cli.main()
     youtube.assert_called()
     download_by_resolution.assert_called()
@@ -242,12 +244,16 @@ def test_download_by_resolution_flag(youtube, download_by_resolution):
 @mock.patch("pytube.cli.YouTube")
 @mock.patch("pytube.cli.Playlist")
 @mock.patch("pytube.cli._perform_args_on_youtube")
-def test_download_with_playlist(perform_args_on_youtube, playlist, youtube):
+def test_download_with_playlist(
+    perform_args_on_youtube, playlist, youtube, monkeypatch
+):
     # Given
-    cli.safe_filename = MagicMock(return_value="safe_title")
+    monkeypatch.setattr(
+        cli, "safe_filename", MagicMock(return_value="safe_title")
+    )
     parser = argparse.ArgumentParser()
     args = parse_args(parser, ["https://www.youtube.com/playlist?list=PLyn"])
-    cli._parse_args = MagicMock(return_value=args)
+    monkeypatch.setattr(cli, "_parse_args", MagicMock(return_value=args))
     videos = [youtube]
     playlist_instance = playlist.return_value
     playlist_instance.videos = videos
@@ -262,13 +268,15 @@ def test_download_with_playlist(perform_args_on_youtube, playlist, youtube):
 @mock.patch("pytube.cli.Playlist")
 @mock.patch("pytube.cli._perform_args_on_youtube")
 def test_download_with_playlist_video_error(
-    perform_args_on_youtube, playlist, youtube, capsys
+    perform_args_on_youtube, playlist, youtube, capsys, monkeypatch
 ):
     # Given
-    cli.safe_filename = MagicMock(return_value="safe_title")
+    monkeypatch.setattr(
+        cli, "safe_filename", MagicMock(return_value="safe_title")
+    )
     parser = argparse.ArgumentParser()
     args = parse_args(parser, ["https://www.youtube.com/playlist?list=PLyn"])
-    cli._parse_args = MagicMock(return_value=args)
+    monkeypatch.setattr(cli, "_parse_args", MagicMock(return_value=args))
     videos = [youtube]
     playlist_instance = playlist.return_value
     playlist_instance.videos = videos
@@ -324,13 +332,13 @@ def test_download_stream_file_exists(stream, capsys):
 
 @mock.patch("pytube.cli.YouTube")
 @mock.patch("pytube.cli.ffmpeg_process")
-def test_perform_args_should_ffmpeg_process(ffmpeg_process, youtube):
+def test_perform_args_should_ffmpeg_process(ffmpeg_process, youtube, monkeypatch):
     # Given
     parser = argparse.ArgumentParser()
     args = parse_args(
         parser, ["http://youtube.com/watch?v=9bZkp7q19f0", "-f", "best"]
     )
-    cli._parse_args = MagicMock(return_value=args)
+    monkeypatch.setattr(cli, "_parse_args", MagicMock(return_value=args))
     # When
     cli._perform_args_on_youtube(youtube, args)
     # Then
@@ -455,6 +463,7 @@ def test_ffmpeg_downloader(unique_name, download, run, unlink):
     audio_stream = MagicMock()
     video_stream = MagicMock()
     video_stream.id = "video_id"
+    video_stream.title = "safe_title"
     audio_stream.subtype = "audio_subtype"
     video_stream.subtype = "video_subtype"
     unique_name.side_effect = ["video_name", "audio_name"]
@@ -482,13 +491,13 @@ def test_ffmpeg_downloader(unique_name, download, run, unlink):
 
 @mock.patch("pytube.cli.download_audio")
 @mock.patch("pytube.cli.YouTube.__init__", return_value=None)
-def test_download_audio_args(youtube, download_audio):
+def test_download_audio_args(youtube, download_audio, monkeypatch):
     # Given
     parser = argparse.ArgumentParser()
     args = parse_args(
         parser, ["http://youtube.com/watch?v=9bZkp7q19f0", "-a", "mp4"]
     )
-    cli._parse_args = MagicMock(return_value=args)
+    monkeypatch.setattr(cli, "_parse_args", MagicMock(return_value=args))
     # When
     cli.main()
     # Then
@@ -527,11 +536,11 @@ def test_download_audio_none(youtube, download):
 
 
 @mock.patch("pytube.cli.YouTube.__init__", return_value=None)
-def test_perform_args_on_youtube(youtube):
+def test_perform_args_on_youtube(youtube, monkeypatch):
     parser = argparse.ArgumentParser()
     args = parse_args(parser, ["http://youtube.com/watch?v=9bZkp7q19f0"])
-    cli._parse_args = MagicMock(return_value=args)
-    cli._perform_args_on_youtube = MagicMock()
+    monkeypatch.setattr(cli, "_parse_args", MagicMock(return_value=args))
+    monkeypatch.setattr(cli, "_perform_args_on_youtube", MagicMock())
     cli.main()
     youtube.assert_called()
     cli._perform_args_on_youtube.assert_called()
@@ -550,3 +559,38 @@ def test_unique_name_counter(path_exists):
     assert (
         cli._unique_name("base", "subtype", "video", "target") == "base_video_1"
     )
+
+
+@mock.patch("pytube.cli.download_highest_resolution_progressive")
+@pytest.mark.parametrize("argv_len", [1, 2, 5])
+def test_url_only_downloads_highest_regardless_of_sys_argv(
+    download_highest, argv_len, monkeypatch
+):
+    # The default download used to depend on len(sys.argv), so the result
+    # changed with how pytest itself was invoked.
+    monkeypatch.setattr(cli.sys, "argv", ["pytube"] * argv_len)
+    youtube = MagicMock()
+    args = parse_args(
+        argparse.ArgumentParser(),
+        ["http://youtube.com/watch?v=9bZkp7q19f0", "-t", "out"],
+    )
+    cli._perform_args_on_youtube(youtube, args)
+    download_highest.assert_called_once_with(
+        youtube=youtube, resolution="highest", target="out"
+    )
+
+
+@mock.patch("pytube.cli.download_by_itag")
+@mock.patch("pytube.cli.download_highest_resolution_progressive")
+def test_action_flag_skips_default_download(
+    download_highest, download_by_itag, monkeypatch
+):
+    monkeypatch.setattr(cli.sys, "argv", ["pytube", "url"])
+    youtube = MagicMock()
+    args = parse_args(
+        argparse.ArgumentParser(),
+        ["http://youtube.com/watch?v=9bZkp7q19f0", "--itag=10"],
+    )
+    cli._perform_args_on_youtube(youtube, args)
+    download_highest.assert_not_called()
+    download_by_itag.assert_called_once()
