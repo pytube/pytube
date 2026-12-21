@@ -162,3 +162,16 @@ def test_extract_videos_selected_legacy_tab_beats_other_rich_grid():
     ]}}}
     videos, _ = Channel._extract_videos(json.dumps(data))
     assert videos == ["/watch?v=lllllllllll"]
+
+
+def test_extract_videos_unselected_legacy_tab_beats_other_rich_grid():
+    data = {"contents": {"twoColumnBrowseResultsRenderer": {"tabs": [
+        {"tabRenderer": {"content": {"richGridRenderer": {"contents": []}}}},
+        {"tabRenderer": {"content": {"sectionListRenderer": {
+            "contents": [{"itemSectionRenderer": {"contents": [{"gridRenderer": {
+                "items": [{"gridVideoRenderer": {"videoId": "lllllllllll"}}],
+            }}]}}],
+        }}}},
+    ]}}}
+    videos, _ = Channel._extract_videos(json.dumps(data))
+    assert videos == ["/watch?v=lllllllllll"]

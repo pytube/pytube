@@ -197,8 +197,8 @@ class Channel(Playlist):
         Reads the tab YouTube marks as selected (the page that was
         requested) first, in either the current ``richGridRenderer`` layout
         or the older ``gridRenderer`` layout. Without a usable selected tab,
-        falls back to the first tab with a ``richGridRenderer``, then to the
-        older layout at the usual videos tab position.
+        falls back to the older layout at the usual videos tab position, then
+        to the first tab with a non-empty ``richGridRenderer``.
 
         :param list tabs: The tabs of the channel page's initial data.
         :rtype: List[Dict]
@@ -216,13 +216,17 @@ class Channel(Playlist):
                 if items is not None:
                     return items
 
+        # older layout: the videos tab holds a gridRenderer
+        try:
+            return Channel._legacy_grid_items(tabs[1])
+        except (KeyError, IndexError, TypeError):
+            pass
+
         for tab in tabs:
             items = Channel._rich_grid_items(tab)
-            if items is not None:
+            if items:
                 return items
-
-        # older layout: the videos tab holds a gridRenderer
-        return Channel._legacy_grid_items(tabs[1])
+        raise KeyError("no video grid found on the channel page")
 
     @staticmethod
     def _tab_items(tab: Dict) -> Optional[List[Dict]]:
