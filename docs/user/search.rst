@@ -48,3 +48,10 @@ as follows::
         'youtube rewind 2020 musical', \
         ...\
     ]
+
+You can also pass raw InnerTube ``params`` to filter or sort results (for
+example, ``'EgIQAQ=='`` filters to videos only)::
+
+    >>> s = Search('python tutorial', params='EgIQAQ==')
+    >>> len(s.results)
+    20

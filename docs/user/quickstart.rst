@@ -43,7 +43,9 @@ when you create a YouTube object::
             on_complete_callback=complete_func,
             proxies=my_proxies,
             use_oauth=False,
-            allow_oauth_cache=True
+            allow_oauth_cache=True,
+            client='VISION_OS',
+            po_token_verifier=my_po_token_verifier,
         )
 
 When instantiating a YouTube object, these named arguments can be passed in to
@@ -65,6 +67,29 @@ restrictions or access private videos and playlists. If allow_oauth_cache is
 set to True, you should only be prompted to do so once, after which point
 pytube will cache the tokens it needs to act on your behalf. Otherwise, you
 will be prompted again for each action that requires you to be authenticated.
+
+The optional ``po_token_verifier`` parameter accepts a zero-argument callable
+returning ``(visitor_data, po_token)`` for BotGuard-gated clients. Pytube
+calls it lazily once per ``YouTube`` instance and sends both values with
+InnerTube player requests, keeping the core library dependency-free::
+
+    >>> def po_token_verifier():
+    ...     return (visitor_data, po_token)
+    >>> yt = YouTube(url, client='ANDROID_VR', po_token_verifier=po_token_verifier)
+
+Chapters and Key Moments
+------------------------
+
+You can read video chapters and key moments directly from a ``YouTube``
+object::
+
+    >>> yt.chapters
+    [<Chapter: Intro | 0:00:00>, <Chapter: Next topic | 0:01:07>, ...]
+    >>> yt.key_moments
+    [<KeyMoment: Highlight | 0:00:45>, ...]
+
+Each item exposes ``title``, ``start_seconds``, ``start_label``, ``duration``,
+and ``thumbnails``. Both return ``[]`` when a video has none.
 
 Once you have a YouTube object set up, you're ready to start looking at
 different media streams for the video, which is discussed in the next section.
