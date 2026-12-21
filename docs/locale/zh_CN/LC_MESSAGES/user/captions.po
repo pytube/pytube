@@ -1,0 +1,45 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C)
+# This file is distributed under the same license as the pytube package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, 2026.
+#
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: pytube 16.1.0\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-21 10:23-0800\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language: zh_CN\n"
+"Language-Team: zh_CN <LL@li.org>\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Generated-By: Babel 2.19.0\n"
+
+#: ../../user/captions.rst:4 be35edf9f821461b98ccb13956113ce9
+msgid "Subtitle/Caption Tracks"
+msgstr ""
+
+#: ../../user/captions.rst:6 88ecd60756a3481e856065daa0f35b61
+msgid ""
+"Pytube exposes the caption tracks in much the same way as querying the "
+"media streams. Let's begin by switching to a video that contains them::"
+msgstr ""
+
+#: ../../user/captions.rst:13 01f273750c9a40b482a60d270d49282a
+msgid "Now let's checkout the english captions::"
+msgstr ""
+
+#: ../../user/captions.rst:17 d5a1c976a2a9473185e9e308c420a882
+msgid "Great, now let's see how YouTube formats them::"
+msgstr ""
+
+#: ../../user/captions.rst:22 b223feafda7c4261ab2fd1d5fe7d897d
+msgid ""
+"Oh, this isn't very easy to work with, let's convert them to the srt "
+"format::"
+msgstr ""
+

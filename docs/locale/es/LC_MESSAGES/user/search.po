@@ -1,0 +1,77 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C)
+# This file is distributed under the same license as the pytube package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, 2026.
+#
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: pytube 16.1.0\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-21 10:23-0800\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language: es\n"
+"Language-Team: es <LL@li.org>\n"
+"Plural-Forms: nplurals=3; plural=(n == 1 ? 0 : n != 0 && n % 1000000 == 0"
+" ? 1 : 2);\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Generated-By: Babel 2.19.0\n"
+
+#: ../../user/search.rst:4 363283355c8d4c419dc6715735f5b4aa
+msgid "Using the search feature"
+msgstr ""
+
+#: ../../user/search.rst:6 ad1526fb2ca74677ab1cb1cc3dd39aba
+msgid ""
+"Pytube includes functionality to search YouTube and return results almost"
+" identical to those you would find using the search bar on YouTube's "
+"website. The integration into pytube means that we can directly provide "
+"you with YouTube objects that can be inspected and dowloaded, instead of "
+"needing to do additional processing."
+msgstr ""
+
+#: ../../user/search.rst:12 644c5d75940d46959778e8a4706994c6
+msgid "Using the Search object is really easy::"
+msgstr ""
+
+#: ../../user/search.rst:26 bf5943317b46434fa2247c141c76c652
+msgid ""
+"Due to the potential for an endless stream of results, and in order to "
+"prevent a user from accidentally entering an infinite loop of requesting "
+"additional results, the ``.results`` attribute will only ever request the"
+" first set of search results. Additional results can be explicitly "
+"requested by using the ``.get_next_results()`` method, which will append "
+"any additional results to the ``.results`` attribute::"
+msgstr ""
+
+#: ../../user/search.rst:39 47bd8f363c884eba9365f9945f6c4b68
+msgid "Additional functionality"
+msgstr ""
+
+#: ../../user/search.rst:41 135a6fc686fc486db76ab66f20a45908
+msgid ""
+"In addition to the basic search functionality which returns YouTube "
+"objects, searches also have associated autocomplete suggestions. These "
+"can be accessed as follows::"
+msgstr ""
+
+#: ../../user/search.rst:52 614b1970e0a340cba5a43fe9e4ab85de
+msgid ""
+"You can also pass raw InnerTube ``params`` to filter or sort results (for"
+" example, ``'EgIQAQ=='`` filters to videos only)::"
+msgstr ""
+
+#: ../../user/search.rst:60 dc727c82dd364f37975273ac79a5bc51
+msgid "Searching Playlists and Channels"
+msgstr ""
+
+#: ../../user/search.rst:62 48a1964a5e7d49fcbf50e9330d0c3f43
+msgid ""
+"Use ``.playlists`` and ``.channels`` to retrieve :class:`Playlist "
+"<pytube.contrib.playlist.Playlist>` and :class:`Channel "
+"<pytube.contrib.channel.Channel>` objects from search::"
+msgstr ""
+

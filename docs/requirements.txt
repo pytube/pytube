@@ -1,3 +1,4 @@
 typing_extensions
 sphinx
 sphinx-rtd-theme
+sphinx-intl

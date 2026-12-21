@@ -1,0 +1,225 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C)
+# This file is distributed under the same license as the pytube package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, 2026.
+#
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: pytube 16.1.0\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-21 10:23-0800\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language: pt_BR\n"
+"Language-Team: pt_BR <LL@li.org>\n"
+"Plural-Forms: nplurals=3; plural=(n == 0 || n == 1) ? 0 : n != 0 && n % "
+"1000000 == 0 ? 1 : 2;\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Generated-By: Babel 2.19.0\n"
+
+#: ../../user/streams.rst:4 7acb50ef6cb646f3b987e354eae27cd1
+msgid "Working with Streams and StreamQuery"
+msgstr ""
+
+#: ../../user/streams.rst:6 97ede2dcb6234e9497d706cc13c4c7f9
+msgid ""
+"The next section will explore the various options available for working "
+"with media streams, but before we can dive in, we need to review a new-"
+"ish streaming technique adopted by YouTube. It assumes that you have "
+"already created a YouTube object in your code called \"yt\"."
+msgstr ""
+
+#: ../../user/streams.rst:12 70b4e84a8c8844fa88b79f4710e3ad25
+msgid "DASH vs Progressive Streams"
+msgstr ""
+
+#: ../../user/streams.rst:14 0342989a83384acd9a2599c4272a9ea4
+msgid "Begin by running the following to list all streams::"
+msgstr ""
+
+#: ../../user/streams.rst:25 af9cf6337b2f4125a0bd5f4b6da30670
+msgid ""
+"You may notice that some streams listed have both a video codec and audio"
+" codec, while others have just video or just audio, this is a result of "
+"YouTube supporting a streaming technique called Dynamic Adaptive "
+"Streaming over HTTP (DASH)."
+msgstr ""
+
+#: ../../user/streams.rst:30 c5cba442586041fb839e004d9fbf48e9
+msgid ""
+"In the context of pytube, the implications are for the highest quality "
+"streams; you now need to download both the audio and video tracks and "
+"then post-process them with software like FFmpeg to merge them."
+msgstr ""
+
+#: ../../user/streams.rst:34 cc3142aab8d44b5dabfa062ffff81a53
+msgid ""
+"The legacy streams that contain the audio and video in a single file "
+"(referred to as \"progressive download\") are only available for "
+"resolutions 720p and below, and for many videos not at all."
+msgstr ""
+
+#: ../../user/streams.rst:38 bd20770bb1844dc5b95fae2085108fb4
+msgid ""
+":meth:`get_highest_resolution() "
+"<pytube.query.StreamQuery.get_highest_resolution>`, "
+":meth:`get_lowest_resolution() "
+"<pytube.query.StreamQuery.get_lowest_resolution>` and "
+":meth:`get_by_resolution() <pytube.query.StreamQuery.get_by_resolution>` "
+"take care of this. They return a progressive stream when there is one, "
+"and otherwise a :class:`MergedStream <pytube.MergedStream>`, whose "
+"``download()`` fetches the video and audio streams and merges them into "
+"one file with FFmpeg::"
+msgstr ""
+
+#: ../../user/streams.rst:50 fe881ad320b84e6eb924c86374f05366
+msgid ""
+"FFmpeg has to be installed and on your ``PATH``; otherwise ``download()``"
+" raises :class:`FFmpegNotFound <pytube.exceptions.FFmpegNotFound>` and "
+"nothing is downloaded."
+msgstr ""
+
+#: ../../user/streams.rst:54 6aeb08ef2fcf4165a5647ecf68afd722
+msgid ""
+"All three return ``None`` when there is no matching stream, for example "
+"when ``get_by_resolution()`` is asked for a resolution the video doesn't "
+"have, so check the result before downloading::"
+msgstr ""
+
+#: ../../user/streams.rst:62 26e06f64c8134aa7bb8271337ece9bca
+msgid ""
+"To avoid leaving a partial file behind if a download is interrupted or "
+"stops early, pass ``atomic=True``. For :class:`Stream <pytube.Stream>`, "
+"pytube downloads into a unique temporary file in the target directory, "
+"verifies the downloaded byte count when ``filesize`` is known, preserves "
+"existing destination mode bits on overwrite (not POSIX ACLs), and "
+"replaces the output path only on completion. :class:`MergedStream "
+"<pytube.MergedStream>` always merges in a temporary directory and "
+"replaces the output path only after FFmpeg succeeds::"
+msgstr ""
+
+#: ../../user/streams.rst:73 6b5155afe5404ee680375b3cdd8847e0
+msgid "Filtering Streams"
+msgstr ""
+
+#: ../../user/streams.rst:75 8c7449b8cdc64272b06f9b6131614f14
+msgid ""
+"Pytube has built-in functionality to filter the streams available in a "
+"YouTube object with the .filter() method. You can pass it a number of "
+"different keyword arguments, so let's review some of the different "
+"options you're most likely to use. For a complete list of available "
+"properties to filter on, you can view the API documentation here: "
+":meth:`pytube.StreamQuery.filter`."
+msgstr ""
+
+#: ../../user/streams.rst:82 b3854eb29e68403a8d5958d35dfea988
+msgid "Filtering by streaming method"
+msgstr ""
+
+#: ../../user/streams.rst:84 a655da4bfb7a4bf1ac5f546b5f4d6608
+msgid ""
+"As mentioned before, progressive streams have the video and audio in a "
+"single file, but typically do not provide the highest quality media; "
+"meanwhile, adaptive streams split the video and audio tracks but can "
+"provide much higher quality. Pytube makes it easy to filter based on the "
+"type of stream that you're interested."
+msgstr ""
+
+#: ../../user/streams.rst:90 b3ef619edde448bba916212236a91817
+msgid ""
+"For example, you can filter to only progressive streams with the "
+"following::"
+msgstr ""
+
+#: ../../user/streams.rst:96 95524e01dac047c7913b7e550d603db1
+msgid ""
+"Conversely, if you only want to see the DASH streams (also referred to as"
+" \"adaptive\") you can do::"
+msgstr ""
+
+#: ../../user/streams.rst:108 4834af19ee1a4e6fb9fa439b6f39c90c
+msgid "Filtering for audio-only streams"
+msgstr ""
+
+#: ../../user/streams.rst:110 39934db1ec9a4bf0ad384771675f7fcc
+msgid "To query the streams that contain only the audio track::"
+msgstr ""
+
+#: ../../user/streams.rst:119 af56642f8ae0493f91cace56f6888381
+msgid "Filtering for MP4 streams"
+msgstr ""
+
+#: ../../user/streams.rst:121 d3591ef122c9431da05283d9703c0a5f
+msgid "To query only streams in the MP4 format::"
+msgstr ""
+
+#: ../../user/streams.rst:132 24be3de48eb7467eb92999a88f6f000d
+msgid "InnerTube Client Selection and Fallback Order"
+msgstr ""
+
+#: ../../user/streams.rst:134 3de5ee2c80e040de856e8b64a84e021a
+msgid ""
+"By default, pytube uses the ``VISION_OS`` InnerTube client, which returns"
+" adaptive streams with direct URLs that download without a PO token."
+msgstr ""
+
+#: ../../user/streams.rst:137 69975234142740fe88c95211ff0ae059
+msgid ""
+"Live testing of all 16 built-in clients (December 2026) shows the "
+"following recommended order (also recorded as "
+"``pytube.innertube.RECOMMENDED_FALLBACK_ORDER``):"
+msgstr ""
+
+#: ../../user/streams.rst:141 56441c30a3e440ecb151cd6f053ce977
+msgid ""
+"``VISION_OS``: returns ``OK`` with direct adaptive URLs (downloads ``HTTP"
+" 200``)."
+msgstr ""
+
+#: ../../user/streams.rst:142 1715ae9e6e214dce8f3611b1a0c6b5e0
+msgid ""
+"``ANDROID_VR``: returns ``OK`` with direct URLs including progressive "
+"streams, but downloads return ``HTTP 403`` without a PO token."
+msgstr ""
+
+#: ../../user/streams.rst:144 2c239e3c6d66445e8226aed14f016bf7
+msgid "``IOS``: returns ``OK`` with SABR-only metadata (no direct format URLs)."
+msgstr ""
+
+#: ../../user/streams.rst:146 9853131a99674338a4ddad92ab34a0a2
+msgid ""
+"To opt into fallback clients per ``YouTube`` instance, set "
+"``yt.fallback_clients`` (and pass ``po_token_verifier`` if your fallback "
+"client requires a PO token)::"
+msgstr ""
+
+#: ../../user/streams.rst:154 457ab60524a64c96b59d5a3e09bbf9e0
+msgid "Downloading Streams"
+msgstr ""
+
+#: ../../user/streams.rst:156 d9dda26a1af94142acec95ba992e6e01
+msgid ""
+"After you've selected the :class:`Stream <pytube.Stream>` you're "
+"interested, you're ready to interact with it. At this point, you can "
+"query information about the stream, such as its filesize, whether the "
+"stream is adaptive, and more. You can also use the download method to "
+"save the file::"
+msgstr ""
+
+#: ../../user/streams.rst:164 276d4e11e48f431d8fd3f54b2c985fbd
+msgid ""
+"Which itags a video has depends on the video and on the client pytube "
+"asks for it with, so :meth:`get_by_itag() "
+"<pytube.query.StreamQuery.get_by_itag>` returns ``None`` for one that "
+"isn't there."
+msgstr ""
+
+#: ../../user/streams.rst:168 8b60524ee2be44c2b09f4b65ed965455
+msgid ""
+"The download method has a number of different useful arguments, which are"
+" documented in the API reference here: :meth:`pytube.Stream.download`."
+msgstr ""
+

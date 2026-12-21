@@ -1,0 +1,75 @@
+# Simplified Chinese translation for pytube docs (LLM-assisted initial draft).
+# Copyright (C)
+# This file is distributed under the same license as the pytube package.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: pytube 16.1.0\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-21 10:23-0800\n"
+"PO-Revision-Date: 2026-12-21 10:24-0800\n"
+"Last-Translator: pytube maintainers (LLM-assisted)\n"
+"Language: zh_CN\n"
+"Language-Team: zh_CN\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+#: ../../user/install.rst:4 616d5dc34918428a8a480838a8f2278e
+msgid "Installation of pytube"
+msgstr "安装 pytube"
+
+#: ../../user/install.rst:6 4b6e285b14be43f9bd5ac26bb89c8816
+msgid "This guide assumes you already have python and pip installed."
+msgstr "本指南假设你已安装 Python 和 pip。"
+
+#: ../../user/install.rst:8 5732b3b7a2f64011a2f6a4e4b69da4dd
+msgid "To install pytube, run the following command in your terminal::"
+msgstr "要安装 pytube，请在终端运行以下命令::"
+
+#: ../../user/install.rst:12 5c47a2d475cd465eb3cc5c191420211d
+msgid ""
+"To download videos that YouTube serves as separate video and audio "
+"streams (most of them, at most resolutions), pytube merges the two with "
+"`FFmpeg <https://ffmpeg.org>`_. Install it with your system's package "
+"manager (for example ``apt install ffmpeg`` or ``brew install ffmpeg``) "
+"and make sure ``ffmpeg`` is on your ``PATH``. Audio-only and single-"
+"stream downloads don't need it."
+msgstr ""
+"对于 YouTube 以分离的视频流和音频流提供的视频（大多数分辨率下的大多数视频），"
+"pytube 会使用 `FFmpeg <https://ffmpeg.org>`_ 进行合并。请通过系统包管理器安装 "
+"FFmpeg（例如 ``apt install ffmpeg`` 或 ``brew install ffmpeg``），并确保 "
+"``ffmpeg`` 在 ``PATH`` 中。仅下载音频或单流视频时不需要 FFmpeg。"
+
+#: ../../user/install.rst:20 cdbb699957834daea4097066383dc8b8
+msgid "Get the Source Code"
+msgstr "获取源代码"
+
+#: ../../user/install.rst:22 cb0cfa212e9c49989d379d7ce2f0c73a
+msgid ""
+"pytube is actively developed on GitHub, where the source is `available "
+"<https://github.com/pytube/pytube>`_."
+msgstr ""
+"pytube 在 GitHub 上积极开发，源代码可在 `这里获取 "
+"<https://github.com/pytube/pytube>`_。"
+
+#: ../../user/install.rst:24 3b24d53930434556b1f2484a1c20eefc
+msgid "You can either clone the public repository::"
+msgstr "你可以克隆公共仓库::"
+
+#: ../../user/install.rst:28 2f095c2a2e8e40f6a55ac1af28e8704d
+msgid ""
+"Or, download the `tarball "
+"<https://github.com/pytube/pytube/tarball/master>`_::"
+msgstr ""
+"或者下载 `源码压缩包 "
+"<https://github.com/pytube/pytube/tarball/master>`_::"
+
+#: ../../user/install.rst:33 d8134d2480b7404bb8a77bff6cced2e4
+msgid ""
+"Once you have a copy of the source, you can embed it in your Python "
+"package, or install it into your site-packages by running::"
+msgstr ""
+"获取源代码后，你可以将其嵌入你的 Python 包中，或通过以下命令安装到 "
+"site-packages::"
