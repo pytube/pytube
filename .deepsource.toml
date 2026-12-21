@@ -4,10 +4,6 @@ test_patterns = [
   "tests/**"
 ]
 
-exclude_patterns = [
-  "setup.py"
-]
-
 [[analyzers]]
 name = "python"
 enabled = true

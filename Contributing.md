@@ -1,41 +1,53 @@
-## How to contribute to Pytube
+## How to contribute to pytube
 
-#### **Did you find a bug?**
+### Local development setup
+
+pytube requires Python 3.11 or greater.
+
+With [`uv`](https://docs.astral.sh/uv/) (recommended):
+
+```bash
+uv sync --extra dev
+uv run pytest
+uv run ruff check pytube tests
+```
+
+Or with standard `pip`:
+
+```bash
+python3 -m venv .venv && source .venv/bin/activate
+# Windows (PowerShell): py -m venv .venv; .venv\Scripts\Activate.ps1, then use `py` instead of `python3`
+python3 -m pip install -e ".[dev]"
+python3 -m pytest
+python3 -m ruff check pytube tests
+```
+
+If you use [`direnv`](https://direnv.net/) with its shell hook set up, run `direnv allow` once; `.envrc` then creates and activates `.venv` for you.
+
+### Did you find a bug?
 
 * **Ensure the bug was not already reported** by searching on GitHub under [Issues](https://github.com/pytube/pytube/issues).
+* If you cannot find an open issue addressing the problem, [open a new one](https://github.com/pytube/pytube/issues/new). Include a clear title and description, a [minimal reproducible example](https://stackoverflow.com/help/minimal-reproducible-example), and the pytube and Python versions.
 
-* If you're unable to find an open issue addressing the problem, [open a new one](https://github.com/pytube/pytube/issues/new). Be sure to include a **title and clear description**, as much relevant information as possible, and a **[MRE code sample](https://stackoverflow.com/help/minimal-reproducible-example)** or an **executable test case** demonstrating the expected behavior that is not occurring.
+### Did you write a patch that fixes a bug?
 
-* For more detailed information on submitting a bug report and creating an issue, visit `TODO`
+* Open a GitHub pull request with the patch and clearly describe the problem and solution. Reference the relevant issue number if applicable.
+* Make sure `pytest` and `ruff check pytube tests` pass.
 
-#### **Did you write a patch that fixes a bug?**
+### Did you fix whitespace, format code, or make a purely cosmetic patch?
 
-* Open a new GitHub pull request with the patch.
+Changes that are purely cosmetic and do not improve stability, functionality, or testability are generally not accepted. Follow the project's `[tool.ruff]` settings in `pyproject.toml` and `.editorconfig`.
 
-* Ensure the PR description clearly describes the problem and solution. Include the relevant issue number if applicable.
+### Do you intend to add a new feature or change an existing one?
 
-* Before submitting, please read the [Numpy Contribution Guidelines](https://numpy.org/devdocs/dev/index.html) guide to know more about coding conventions and benchmarks.
+* Open an issue using the feature request template to discuss the proposal first.
 
-#### **Did you fix whitespace, format code, or make a purely cosmetic patch?**
+### Do you have questions about using pytube?
 
-Changes that are cosmetic in nature and do not add anything substantial to the stability, functionality, or testability of Pytube will generally not be accepted as we abide by pep8 formatting.
+* Ask usage questions on [Stack Overflow](https://stackoverflow.com/questions/tagged/pytube).
 
-#### **Do you intend to add a new feature or change an existing one?**
+### Do you want to contribute to the documentation?
 
-* Suggest your change as an issue in the with the label #enhancement
+* Submit a pull request against [docs/](https://github.com/pytube/pytube/tree/master/docs). See `.github/workflows/docs.yml` for how multi-language docs are built.
 
-* Though perhaps not common as GitHub issues are primarily intended for bug reports and fixes, PyTube is currently using issues for open design proposals.
-
-#### **Do you have questions about the source code?**
-
-* Ask any question about how to use PyTube [in StackOverflow](https://stackoverflow.com/questions/tagged/pytube)
-
-#### **Do you want to contribute to the PyTube documentation?**
-
-* Consider submitting a patch to the [docs](https://github.com/pytube/pytube/tree/master/docs)
-
-PyTube is a volunteer effort. We encourage you to pitch in and [join the team](https://contributors.rubyonrails.org)!
-
-Thanks! :smile: :heart:
-
-PyTube Team
+Thanks!

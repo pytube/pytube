@@ -9,5 +9,5 @@
 ## Checklist
 
 - [ ] Change is minimal and scoped to a single issue/feature.
-- [ ] Tests pass locally (`pytest` / `make ci`), or added tests for the change.
+- [ ] Tests pass locally (`uv run pytest` and `uv run ruff check pytube tests`, or `make test lint` in an activated venv), or added tests for the change.
 - [ ] No unrelated files, lockfile churn, or virtualenvs committed.

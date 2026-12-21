@@ -1,0 +1,92 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pytube"
+dynamic = ["version"]
+description = "Python 3 library for downloading YouTube Videos."
+readme = "README.md"
+requires-python = ">=3.11"
+license = "Unlicense"
+license-files = ["LICENSE"]
+authors = [
+    { name = "Ronnie Ghose" },
+    { name = "Taylor Fox Dahlin" },
+    { name = "Nick Ficano" },
+]
+keywords = ["youtube", "download", "video", "stream"]
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "Natural Language :: English",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Programming Language :: Python :: 3.15",
+    "Topic :: Internet",
+    "Topic :: Multimedia :: Video",
+    "Topic :: Software Development :: Libraries :: Python Modules",
+    "Topic :: Terminals",
+    "Topic :: Utilities",
+]
+
+[project.urls]
+Homepage = "https://github.com/pytube/pytube"
+Documentation = "https://pytube.github.io/pytube/"
+"Bug Reports" = "https://github.com/pytube/pytube/issues"
+
+[project.scripts]
+pytube = "pytube.cli:main"
+
+[project.optional-dependencies]
+test = [
+    "pytest",
+    "pytest-mock",
+    "coverage",
+    "ruff",
+]
+dev = [
+    "pytube[test]",
+    "build",
+    "twine",
+    "pre-commit",
+]
+docs = [
+    "typing_extensions",
+    "sphinx",
+    "sphinx-rtd-theme",
+    "sphinx-intl",
+]
+
+[tool.setuptools]
+packages = ["pytube", "pytube.contrib"]
+include-package-data = true
+
+[tool.setuptools.dynamic]
+version = { attr = "pytube.version.__version__" }
+
+[tool.setuptools.package-data]
+"*" = ["LICENSE"]
+
+[tool.pytest.ini_options]
+markers = [
+    "live: hits live YouTube endpoints (deselected by default)",
+]
+addopts = '-m "not live"'
+
+[tool.ruff]
+line-length = 95
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "W"]
+ignore = ["E203", "E741"]
+
+[tool.ruff.lint.per-file-ignores]
+# Docstring contains a 93-char MDN URL with a legacy `# noqa:E501`.
+"pytube/cipher.py" = ["E501"]

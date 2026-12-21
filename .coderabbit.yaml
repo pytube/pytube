@@ -20,7 +20,6 @@ reviews:
       # below and CodeRabbit's default blocks still win over this include.
       - "**"
       - "!tests/mocks/**"
-      - "!Pipfile.lock"
       - "!images/**"
       - "!docs/_build/**"
       - "!dist/**"
@@ -42,11 +41,11 @@ reviews:
     walkthrough:
       collapse: true
   tools:
-    # Project already lints with flake8 (.flake8); skip overlapping/noisy linters.
+    # Project lints with ruff (pyproject.toml); skip overlapping/noisy linters.
     flake8:
-      enabled: true
-    ruff:
       enabled: false
+    ruff:
+      enabled: true
     pylint:
       enabled: false
     markdownlint:
