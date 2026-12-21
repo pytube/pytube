@@ -1,7 +1,7 @@
 # Minimal makefile for Sphinx documentation
 #
 # Install docs dependencies from the repository root (resolves `-e .[docs]`):
-#   cd .. && python -m pip install -r docs/requirements.txt
+#   python -m pip install -r docs/requirements.txt
 
 # You can set these variables from the command line.
 SPHINXOPTS    =
