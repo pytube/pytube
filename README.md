@@ -33,13 +33,14 @@ Furthermore, *pytube* includes a command-line utility, allowing you to download 
 ## Features
 
 - Support for both progressive & DASH streams, merging DASH video and audio with ffmpeg when it's installed
-- Support for downloading the complete playlist
+- Atomic stream downloads (`download(atomic=True)`) to avoid leaving partial files behind
+- Support for downloading complete playlists and searching videos, playlists, and channels
 - Easily register ``on_download_progress`` & ``on_download_complete`` callbacks
 - Command-line interface included
-- Caption track support
-- Outputs caption tracks to .srt format (SubRip Subtitle)
-- Ability to capture thumbnail URL
-- Extensively documented source code
+- Caption track support with `.srt`, WebVTT (`.vtt`), plain-text, and JSON export helpers
+- Video metadata including chapters, key moments, heatmaps, all thumbnail sizes, and storyboard sprite sheets
+- Configurable OAuth token cache directory (`PYTUBE_OAUTH_CACHE_DIR` / `cache_dir`) and pluggable `po_token_verifier` hook
+- Multi-language documentation (`EN` | `ES` | `PT-BR` | `中文`)
 - No third-party dependencies
 
 ## Quickstart
