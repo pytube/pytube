@@ -68,10 +68,10 @@ def recorded_player_response():
 
 def test_default_client_needs_no_js_player():
     it = InnerTube()
-    assert it.client_name == 'ANDROID_VR'
-    assert it.context['client']['clientName'] == 'ANDROID_VR'
+    assert it.client_name == 'VISION_OS'
+    assert it.context['client']['clientName'] == 'VISIONOS'
     assert it.require_js_player is False
-    assert InnerTube(client='VISION_OS').require_js_player is False
+    assert InnerTube(client='ANDROID_VR').require_js_player is False
     assert InnerTube(client='IOS').require_js_player is False
 
 
@@ -91,7 +91,7 @@ def test_insert_visitor_data_does_not_leak_between_instances():
     assert first.context['client']['visitorData'] == 'abc123'
     assert 'visitorData' not in InnerTube().context['client']
     assert 'visitorData' not in (
-        innertube._default_clients['ANDROID_VR']['context']['client']
+        innertube._default_clients['VISION_OS']['context']['client']
     )
 
 
@@ -113,11 +113,11 @@ def test_player_request_shape(execute):
     data = execute.call_args[1]['data']
     assert url == 'https://www.youtube.com/youtubei/v1/player?prettyPrint=false'
     assert method == 'POST'
-    assert headers['X-Youtube-Client-Name'] == ANDROID_VR
-    assert headers['User-Agent'].startswith('com.google.android.apps.youtube.vr')
+    assert headers['X-Youtube-Client-Name'] == VISION_OS
+    assert headers['User-Agent'].startswith('Mozilla/5.0 (Macintosh')
     assert data['videoId'] == '2lAe1cqCOXo'
     assert data['contentCheckOk'] is True
-    assert data['context']['client']['clientName'] == 'ANDROID_VR'
+    assert data['context']['client']['clientName'] == 'VISIONOS'
     assert data['context']['client']['visitorData'] == 'vd'
 
 
@@ -161,14 +161,15 @@ def test_playability_status_from_player_response():
 
 @mock.patch.object(YouTube, 'visitor_data', new_callable=mock.PropertyMock)
 @mock.patch('pytube.innertube.InnerTube.player')
-def test_vid_info_falls_back_to_vision_os(player, visitor_data):
+def test_vid_info_tries_fallback_clients(player, visitor_data):
     visitor_data.return_value = 'vd'
     ok = {'playabilityStatus': {'status': 'OK'}, 'streamingData': {}}
     player.side_effect = [_unplayable('This video is not available'), ok]
 
     yt = YouTube('https://www.youtube.com/watch?v=2lAe1cqCOXo')
+    yt.fallback_clients = ['ANDROID_VR']
     assert yt.vid_info is ok
-    assert yt._vid_info_client == 'VISION_OS'
+    assert yt._vid_info_client == 'ANDROID_VR'
     assert player.call_count == 2
 
 
@@ -181,7 +182,7 @@ def test_vid_info_keeps_other_unplayable_reasons(player, visitor_data):
 
     yt = YouTube('https://www.youtube.com/watch?v=2lAe1cqCOXo')
     assert yt.vid_info is members_only
-    assert yt._vid_info_client == 'ANDROID_VR'
+    assert yt._vid_info_client == 'VISION_OS'
     assert player.call_count == 1
 
 
@@ -223,7 +224,7 @@ def test_fmt_streams_skips_js_for_clients_without_js_player(
     get.side_effect = AssertionError('base.js should not be fetched')
     yt = YouTube(VIDEO_URL)
     yt._vid_info = recorded_player_response
-    yt._vid_info_client = 'ANDROID_VR'
+    yt._vid_info_client = 'VISION_OS'
 
     streams = yt.fmt_streams
     assert streams
@@ -246,7 +247,7 @@ def test_fmt_streams_skips_formats_without_url(check):
             ],
         },
     }
-    yt._vid_info_client = 'ANDROID_VR'
+    yt._vid_info_client = 'VISION_OS'
     assert [s.itag for s in yt.fmt_streams] == [251]
 
 
@@ -272,14 +273,14 @@ def test_streams_end_to_end(execute, get, recorded_player_response):
     # Neither the watch page nor base.js is fetched
     get.assert_not_called()
     sent = _sent(execute)
-    assert [c for c, _ in sent] == [WEB, ANDROID_VR]
+    assert [c for c, _ in sent] == [WEB, VISION_OS]
     assert sent[1][1]['videoId'] == 'QRS8MkLhQmM'
     assert sent[1][1]['context']['client']['visitorData'] == VISITOR_DATA
 
 
 @mock.patch('pytube.request.get')
 @mock.patch('pytube.innertube.request._execute_request')
-def test_streams_end_to_end_falls_back_to_vision_os(
+def test_streams_end_to_end_with_fallback_client(
     execute, get, recorded_player_response
 ):
     execute.side_effect = [
@@ -289,9 +290,10 @@ def test_streams_end_to_end_falls_back_to_vision_os(
     ]
 
     yt = YouTube(VIDEO_URL)
+    yt.fallback_clients = ['ANDROID_VR']
     assert len(yt.streams) > 0
     sent = _sent(execute)
-    assert [c for c, _ in sent] == [WEB, ANDROID_VR, VISION_OS]
+    assert [c for c, _ in sent] == [WEB, VISION_OS, ANDROID_VR]
     # The fallback request carries the same visitorData
     assert sent[2][1]['context']['client']['visitorData'] == VISITOR_DATA
 
@@ -306,10 +308,11 @@ def test_streams_unavailable_to_every_client(execute, get):
     ]
 
     yt = YouTube(VIDEO_URL)
+    yt.fallback_clients = ['ANDROID_VR']
     with pytest.raises(VideoUnavailable):
         yt.streams
     # No age-gate client after the fallback
-    assert [c for c, _ in _sent(execute)] == [WEB, ANDROID_VR, VISION_OS]
+    assert [c for c, _ in _sent(execute)] == [WEB, VISION_OS, ANDROID_VR]
 
 
 @mock.patch('pytube.request.get')
@@ -326,7 +329,7 @@ def test_player_request_sent_without_visitor_data_if_none_found(
     yt = YouTube(VIDEO_URL)
     assert len(yt.streams) > 0
     client_name, body = _sent(execute)[1]
-    assert client_name == ANDROID_VR
+    assert client_name == VISION_OS
     assert 'visitorData' not in body['context']['client']
 
 
@@ -337,11 +340,19 @@ def test_client_argument_is_used_without_repeating_it_as_fallback(execute):
         _response(_unplayable('This video is not available')),
     ]
 
-    yt = YouTube(VIDEO_URL, client='VISION_OS')
+    yt = YouTube(VIDEO_URL, client='ANDROID_VR')
     assert yt.fallback_clients == []
     with pytest.raises(VideoUnavailable):
         yt.streams
-    assert [c for c, _ in _sent(execute)] == [WEB, VISION_OS]
+    assert [c for c, _ in _sent(execute)] == [WEB, ANDROID_VR]
+
+
+@mock.patch('pytube.__main__.FALLBACK_CLIENTS', ('ANDROID_VR', 'VISION_OS'))
+def test_fallback_clients_leave_out_the_chosen_client():
+    assert YouTube(VIDEO_URL).fallback_clients == ['ANDROID_VR']
+    assert YouTube(VIDEO_URL, client='IOS').fallback_clients == [
+        'ANDROID_VR', 'VISION_OS'
+    ]
 
 
 @pytest.mark.parametrize('body, error', [

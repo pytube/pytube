@@ -69,8 +69,9 @@ class YouTube:
             These tokens are only generated if use_oauth is set to True as well.
         :param str client:
             (Optional) InnerTube client used to fetch the streams. Defaults to
-            ANDROID_VR. If YouTube says the video isn't available to it, the
-            other clients in ``pytube.innertube.FALLBACK_CLIENTS`` are tried.
+            VISION_OS, which returns adaptive streams only. If YouTube says
+            the video isn't available to it, the clients in
+            ``YouTube.fallback_clients`` are tried in turn (none by default).
         """
         self._js: Optional[str] = None  # js fetched by js_url
         self._js_url: Optional[str] = None  # the url to the js, parsed from watch html
@@ -210,7 +211,7 @@ class YouTube:
 
         stream_manifest = extract.apply_descrambler(self.streaming_data)
 
-        # Clients such as ANDROID_VR and VISION_OS return stream urls that work as
+        # Clients such as VISION_OS return stream urls that work as
         # they are, so base.js is only fetched for clients that need it.
         if self._requires_js_player:
             # If the cached js doesn't work, try fetching a new js file

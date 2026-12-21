@@ -305,13 +305,15 @@ _default_clients = {
 # Client used for video playback by default, and the clients tried in turn
 # when YouTube says the video is not available to the one before.
 #
-# pytubefix defaults to VISION_OS and falls back to TV and IOS. VISION_OS
-# returns adaptive formats only, so get_highest_resolution() would find no
-# progressive stream; ANDROID_VR returns progressive itag 18 as well, so it
-# goes first. TV needs base.js deciphering, and IOS now returns only server
-# ABR formats, which pytube can't download, so neither is a fallback here.
-DEFAULT_CLIENT = 'ANDROID_VR'
-FALLBACK_CLIENTS = ('VISION_OS',)
+# VISION_OS is pytubefix's default. Its stream urls download without a PO
+# token or base.js, but it returns adaptive formats only, so there is no
+# progressive stream. pytubefix's other fallbacks don't work without its
+# Node.js and SABR code: TV needs base.js deciphering, and IOS returns only
+# server ABR formats with no urls. ANDROID_VR returns direct urls, but they
+# answered 403 when downloaded (21 Dec 2026), so no fallback is set by
+# default. Set ``YouTube.fallback_clients`` to try others.
+DEFAULT_CLIENT = 'VISION_OS'
+FALLBACK_CLIENTS = ()
 
 # playabilityStatus reasons that mean "try another client" rather than
 # "this video can't be played".
@@ -331,7 +333,7 @@ class InnerTube:
         """Initialize an InnerTube object.
 
         :param str client:
-            Client to use for the object. Defaults to ANDROID_VR, which
+            Client to use for the object. Defaults to VISION_OS, which
             YouTube still serves stream urls to without a PO token or
             deciphering.
         :param bool use_oauth:
