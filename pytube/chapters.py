@@ -45,3 +45,26 @@ class KeyMoment:
 
     def __repr__(self) -> str:
         return f"<KeyMoment: {self.title} | {self.start_label}>"
+
+
+@dataclass
+class HeatmapMarker:
+    """Container for a single YouTube 'Most Replayed' heatmap bucket."""
+
+    start_seconds: float
+    duration_seconds: float
+    value: float
+
+
+@dataclass
+class StoryboardLevel:
+    """Container for a single YouTube storyboard scrubbing preview level."""
+
+    level: int
+    width: int
+    height: int
+    count: int
+    cols: int
+    rows: int
+    interval_ms: int
+    sheet_urls: List[str] = field(default_factory=list)

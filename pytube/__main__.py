@@ -647,6 +647,30 @@ class YouTube:
             )
         return self._key_moments
 
+    @property
+    def heatmap(self) -> List:
+        """Get 'Most Replayed' heatmap markers for the video.
+
+        :rtype: List[pytube.chapters.HeatmapMarker]
+        """
+        return extract.heatmap(self._markers_source())
+
+    @property
+    def thumbnails(self) -> List:
+        """Get all available thumbnail URLs and dimensions for the video.
+
+        :rtype: List[pytube.chapters.ChapterThumbnail]
+        """
+        return extract.thumbnails(self.vid_info)
+
+    @property
+    def storyboards(self) -> List:
+        """Get scrubbing preview storyboard sprite-sheet levels for the video.
+
+        :rtype: List[pytube.chapters.StoryboardLevel]
+        """
+        return extract.storyboards(self.vid_info)
+
     def register_on_progress_callback(self, func: Callable[[Any, bytes, int], None]):
         """Register a download progress callback function post initialization.
 

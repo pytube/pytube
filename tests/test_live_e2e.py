@@ -98,3 +98,14 @@ def test_search_playlists_and_channels():
     channels = search.channels
     assert len(channels) > 0
     assert "/channel/" in channels[0].channel_url
+
+
+def test_youtube_thumbnails_and_storyboards():
+    yt = YouTube(SAMPLE_VIDEO_URL)
+    thumbs = yt.thumbnails
+    assert len(thumbs) >= 1
+    assert thumbs[0].url.startswith("http")
+
+    levels = yt.storyboards
+    assert len(levels) >= 1
+    assert levels[0].sheet_urls[0].startswith("http")
