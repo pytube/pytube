@@ -429,3 +429,41 @@ def test_player_omits_service_integrity_without_po_token(execute, recorded_playe
     InnerTube(client='VISION_OS').player('dQw4w9WgXcQ')
     _, body = _sent(execute)[0]
     assert 'serviceIntegrityDimensions' not in body
+
+
+def test_innertube_oauth_cache_dir_override_and_env(tmp_path, monkeypatch):
+    import os
+    from pytube.innertube import InnerTube
+
+    explicit_dir = tmp_path / 'explicit' / 'nested'
+    it = InnerTube(client='VISION_OS', cache_dir=explicit_dir)
+    it.access_token = 'tok'
+    it.refresh_token = 'ref'
+    it.expires = 9999999999
+    it.cache_tokens()
+    token_file = explicit_dir / 'tokens.json'
+    assert token_file.is_file()
+    if os.name == 'posix':
+        import stat
+        assert stat.S_IMODE(explicit_dir.stat().st_mode) == 0o700
+        assert stat.S_IMODE(token_file.stat().st_mode) == 0o600
+
+    env_dir = tmp_path / 'env-cache'
+    monkeypatch.setenv('PYTUBE_OAUTH_CACHE_DIR', str(env_dir))
+    it_env = InnerTube(client='VISION_OS')
+    assert it_env.cache_dir == env_dir
+    assert it_env.token_file == str(env_dir / 'tokens.json')
+
+    if os.name == 'posix':
+        sym_dir = tmp_path / 'sym-cache'
+        sym_dir.mkdir()
+        victim = tmp_path / 'victim.txt'
+        victim.write_text('keep')
+        (sym_dir / 'tokens.json').symlink_to(victim)
+        it_sym = InnerTube(client='VISION_OS', cache_dir=sym_dir)
+        it_sym.access_token = 'tok'
+        it_sym.refresh_token = 'ref'
+        it_sym.expires = 9999999999
+        with pytest.raises(PermissionError, match='symlinked'):
+            it_sym.cache_tokens()
+        assert victim.read_text() == 'keep'

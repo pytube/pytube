@@ -1,0 +1,71 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C)
+# This file is distributed under the same license as the pytube package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, 2026.
+#
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: pytube 16.1.0\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-21 10:23-0800\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language: zh_CN\n"
+"Language-Team: zh_CN <LL@li.org>\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Generated-By: Babel 2.19.0\n"
+
+#: ../../user/cli.rst:4 8229b1317cb94c7fa5066cd65b7a55d3
+msgid "Command-line interface (CLI)"
+msgstr ""
+
+#: ../../user/cli.rst:6 89505455d182408abaebbe1bb7fc4c6d
+msgid ""
+"Pytube also ships with a tiny CLI for interacting with videos and "
+"playlists."
+msgstr ""
+
+#: ../../user/cli.rst:8 cc599380fa464f618853346c1789260b
+msgid ""
+"To download the highest resolution stream with both video and audio (when"
+" YouTube only offers them as separate streams, they're downloaded and "
+"merged with `ffmpeg <https://ffmpeg.org>`_, which needs to be installed):"
+msgstr ""
+
+#: ../../user/cli.rst:16 f7ef256da7ed40afb2be4b527186f4f5
+msgid "To view available streams:"
+msgstr ""
+
+#: ../../user/cli.rst:22 0360bb64fb9d49968d6ee0eb6a0b7c04
+msgid "To download a specific stream, use the itag"
+msgstr ""
+
+#: ../../user/cli.rst:28 cc8afb6a85a34f2888915b36bef6c902
+msgid "To get a list of all subtitles (caption codes)"
+msgstr ""
+
+#: ../../user/cli.rst:34 d83c3db2eafd49a29c9be964c49c8fe4
+msgid ""
+"To download a specific subtitle (caption code) - in this case the English"
+" subtitles (in srt format) - use:"
+msgstr ""
+
+#: ../../user/cli.rst:41 cb4c9359ec354eb88391a5f97d617b58
+msgid "It is also possible to just download the audio stream (default AAC/mp4):"
+msgstr ""
+
+#: ../../user/cli.rst:47 fdf2161b31864ae8add0df50589fdfc6
+msgid "To list all command line options, simply type"
+msgstr ""
+
+#: ../../user/cli.rst:54 bc206ccaa9d74dd4b92fbfd4dba7903c
+msgid ""
+"Finally, if you're filing a bug report, the cli contains a switch called "
+"``--build-playback-report``, which bundles up the state, allowing others "
+"to easily replay your issue."
+msgstr ""
+

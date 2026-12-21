@@ -87,3 +87,14 @@ def test_youtube_chapters():
 
     no_chapters = YouTube(SAMPLE_VIDEO_URL).chapters
     assert no_chapters == []
+
+
+def test_search_playlists_and_channels():
+    search = Search("python tutorial")
+    playlists = search.playlists
+    assert len(playlists) > 0
+    assert playlists[0].playlist_id
+
+    channels = search.channels
+    assert len(channels) > 0
+    assert "/channel/" in channels[0].channel_url

@@ -59,6 +59,16 @@ check the result before downloading::
     >>> if stream is not None:
     ...     stream.download()
 
+To avoid leaving a partial file behind if a download is interrupted or stops
+early, pass ``atomic=True``. For :class:`Stream <pytube.Stream>`, pytube
+downloads into a unique temporary file in the target directory, verifies the
+downloaded byte count when ``filesize`` is known, preserves existing
+destination mode bits on overwrite (not POSIX ACLs), and replaces the output
+path only on completion. :class:`MergedStream <pytube.MergedStream>` always merges in a
+temporary directory and replaces the output path only after FFmpeg succeeds::
+
+    >>> stream.download(atomic=True)
+
 Filtering Streams
 =================
 
