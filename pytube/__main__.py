@@ -595,6 +595,18 @@ class YouTube:
             self._metadata = extract.metadata(self.initial_data)
             return self._metadata
 
+    def _markers_source(self) -> Dict:
+        """Return initial_data, falling back to InnerTube /next."""
+        try:
+            return self.initial_data
+        except exceptions.RegexMatchError:
+            innertube = InnerTube(
+                client='WEB',
+                use_oauth=self.use_oauth,
+                allow_cache=self.allow_oauth_cache,
+            )
+            return innertube.next(self.video_id)
+
     @property
     def chapters(self) -> List:
         """Get the chapters for the video.
@@ -602,7 +614,9 @@ class YouTube:
         :rtype: List[pytube.chapters.Chapter]
         """
         if self._chapters is None:
-            self._chapters = extract.chapters(self.initial_data, self.length)
+            self._chapters = extract.chapters(
+                self._markers_source(), self.length
+            )
         return self._chapters
 
     @property
@@ -613,7 +627,7 @@ class YouTube:
         """
         if self._key_moments is None:
             self._key_moments = extract.key_moments(
-                self.initial_data, self.length
+                self._markers_source(), self.length
             )
         return self._key_moments
 
