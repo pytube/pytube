@@ -133,6 +133,27 @@ def video_id(url: str) -> str:
     return regex_search(r"(?:v=|\/)([0-9A-Za-z_-]{11}).*", url, group=1)
 
 
+def visitor_data(response_context: Dict) -> str:
+    """Extract the ``visitorData`` value from an innertube ``responseContext``.
+
+    It is either a top level ``visitorData`` key or a ``visitor_data`` entry
+    in ``serviceTrackingParams``.
+
+    :param dict response_context:
+        The ``responseContext`` of a player response or of ytInitialData.
+    :rtype: str
+    :returns:
+        The visitorData value.
+    """
+    if isinstance(response_context, dict) and response_context.get('visitorData'):
+        return response_context['visitorData']
+    return regex_search(
+        r"visitor_data[',\"\s]+value['\"]:\s?['\"]([a-zA-Z0-9_%-]+)['\"]",
+        str(response_context),
+        group=1,
+    )
+
+
 def playlist_id(url: str) -> str:
     """Extract the ``playlist_id`` from a YouTube url.
 
