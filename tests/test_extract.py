@@ -100,3 +100,25 @@ def test_initial_data_missing():
 def test_initial_data(stream_dict):
     initial_data = extract.initial_data(stream_dict)
     assert 'contents' in initial_data
+
+
+@pytest.mark.parametrize(
+    "url,expected",
+    [
+        ("https://www.youtube.com/c/ProgrammingKnowledge/videos",
+         "/c/ProgrammingKnowledge"),
+        ("https://www.youtube.com/channel/UCs6nmQViDpUw0nuIx9c_WvA",
+         "/channel/UCs6nmQViDpUw0nuIx9c_WvA"),
+        ("https://www.youtube.com/@ProgrammingKnowledge", "/@ProgrammingKnowledge"),
+        ("https://www.youtube.com/@ProgrammingKnowledge/videos",
+         "/@ProgrammingKnowledge"),
+        ("https://youtube.com/@some.handle-name_1/streams", "/@some.handle-name_1"),
+    ],
+)
+def test_channel_name(url, expected):
+    assert extract.channel_name(url) == expected
+
+
+def test_channel_name_no_match_should_error():
+    with pytest.raises(RegexMatchError):
+        extract.channel_name("https://www.youtube.com/watch?v=dQw4w9WgXcQ")
