@@ -1,3 +1,4 @@
+import json
 from unittest import mock
 
 from pytube import Channel
@@ -24,6 +25,11 @@ def test_channel_uri(request_get, channel_videos_html):
 
     c = Channel('https://www.youtube.com/channel/UCs6nmQViDpUw0nuIx9c_WvA/videos')
     assert c.channel_uri == '/channel/UCs6nmQViDpUw0nuIx9c_WvA'
+
+    c = Channel('https://www.youtube.com/@ProgrammingKnowledge/videos')
+    assert c.channel_uri == '/@ProgrammingKnowledge'
+    assert c.channel_url == 'https://www.youtube.com/@ProgrammingKnowledge'
+    assert c.videos_url == 'https://www.youtube.com/@ProgrammingKnowledge/videos'
 
 
 @mock.patch('pytube.request.get')
@@ -79,3 +85,53 @@ def test_videos_html(request_get, channel_videos_html):
 
 # Because the Channel object subclasses the Playlist object, most of the tests
 # are already taken care of by the Playlist test suite.
+
+
+def _rich_item(video_id):
+    return {"richItemRenderer": {"content": {
+        "videoRenderer": {"videoId": video_id}}}}
+
+
+def _continuation_item(token):
+    return {"continuationItemRenderer": {"continuationEndpoint": {
+        "continuationCommand": {"token": token}}}}
+
+
+def test_extract_videos_rich_grid():
+    data = {"contents": {"twoColumnBrowseResultsRenderer": {"tabs": [
+        {"tabRenderer": {"content": {"sectionListRenderer": {}}}},
+        {"tabRenderer": {"content": {"richGridRenderer": {"contents": [
+            _rich_item("aaaaaaaaaaa"),
+            _rich_item("bbbbbbbbbbb"),
+            _rich_item("aaaaaaaaaaa"),
+            {"richSectionRenderer": {}},
+            _continuation_item("next-page"),
+        ]}}}},
+    ]}}}
+    videos, continuation = Channel._extract_videos(json.dumps(data))
+    assert videos == ["/watch?v=aaaaaaaaaaa", "/watch?v=bbbbbbbbbbb"]
+    assert continuation == "next-page"
+
+
+def test_extract_videos_rich_grid_continuation():
+    data = {"onResponseReceivedActions": [{"appendContinuationItemsAction": {
+        "continuationItems": [_rich_item("ccccccccccc")]}}]}
+    videos, continuation = Channel._extract_videos(json.dumps(data))
+    assert videos == ["/watch?v=ccccccccccc"]
+    assert continuation is None
+
+
+def test_extract_videos_grid_renderer_fallback():
+    data = {"contents": {"twoColumnBrowseResultsRenderer": {"tabs": [
+        {"tabRenderer": {}},
+        {"tabRenderer": {"content": {"sectionListRenderer": {"contents": [
+            {"itemSectionRenderer": {"contents": [{"gridRenderer": {"items": [
+                {"gridVideoRenderer": {"videoId": "ddddddddddd"}},
+                {"gridVideoRenderer": {"videoId": "eeeeeeeeeee"}},
+                _continuation_item("grid-next"),
+            ]}}]}},
+        ]}}}},
+    ]}}}
+    videos, continuation = Channel._extract_videos(json.dumps(data))
+    assert videos == ["/watch?v=ddddddddddd", "/watch?v=eeeeeeeeeee"]
+    assert continuation == "grid-next"

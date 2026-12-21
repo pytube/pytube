@@ -148,12 +148,15 @@ class Channel(Playlist):
         # this is the json tree structure, if the json was extracted from
         # html
         try:
-            videos = initial_data["contents"][
-                "twoColumnBrowseResultsRenderer"][
-                "tabs"][1]["tabRenderer"]["content"][
-                "sectionListRenderer"]["contents"][0][
-                "itemSectionRenderer"]["contents"][0][
-                "gridRenderer"]["items"]
+            tabs = initial_data["contents"][
+                "twoColumnBrowseResultsRenderer"]["tabs"]
+            videos = Channel._rich_grid_items(tabs)
+            if videos is None:
+                # older layout: the videos tab holds a gridRenderer
+                videos = tabs[1]["tabRenderer"]["content"][
+                    "sectionListRenderer"]["contents"][0][
+                    "itemSectionRenderer"]["contents"][0][
+                    "gridRenderer"]["items"]
         except (KeyError, IndexError, TypeError):
             try:
                 # this is the json tree structure, if the json was directly sent
@@ -183,19 +186,49 @@ class Channel(Playlist):
             # if there is an error, no continuation is available
             continuation = None
 
+        # only extract the video ids from the video data, and
         # remove duplicates
+        video_ids = (Channel._video_id(item) for item in videos)
         return (
             uniqueify(
-                list(
-                    # only extract the video ids from the video data
-                    map(
-                        lambda x: (
-                            f"/watch?v="
-                            f"{x['gridVideoRenderer']['videoId']}"
-                        ),
-                        videos
-                    )
-                ),
+                [f"/watch?v={video_id}" for video_id in video_ids if video_id]
             ),
             continuation,
         )
+
+    @staticmethod
+    def _rich_grid_items(tabs: List[Dict]) -> Optional[List[Dict]]:
+        """Find the items of the richGridRenderer used by the current layout.
+
+        :param list tabs: The tabs of the channel page's initial data.
+        :rtype: Optional[List[Dict]]
+        :returns: The richGridRenderer contents, or None if no tab has one.
+        """
+        for tab in tabs:
+            try:
+                return tab["tabRenderer"]["content"][
+                    "richGridRenderer"]["contents"]
+            except (KeyError, TypeError):
+                continue
+        return None
+
+    @staticmethod
+    def _video_id(item: Dict) -> Optional[str]:
+        """Get the video id from a video item of either layout.
+
+        Supports ``richItemRenderer`` (current layout) and
+        ``gridVideoRenderer`` (older layout). Returns None for items that
+        are not videos.
+
+        :param dict item: A single item from the videos list.
+        :rtype: Optional[str]
+        """
+        try:
+            return item["richItemRenderer"]["content"][
+                "videoRenderer"]["videoId"]
+        except (KeyError, TypeError):
+            pass
+        try:
+            return item["gridVideoRenderer"]["videoId"]
+        except (KeyError, TypeError):
+            return None
