@@ -1,4 +1,6 @@
+import json
 from unittest import mock
+from urllib.error import URLError
 
 import pytest
 
@@ -82,3 +84,74 @@ def test_length_handles_missing_length_seconds(visitor_data, vid_info, expected)
     with mock.patch("pytube.__main__.InnerTube") as mock_innertube:
         mock_innertube.return_value.player.return_value = vid_info
         assert youtube.length == expected
+
+
+def _watch_html(player_response):
+    return (
+        "<html><script>var ytInitialPlayerResponse = "
+        + json.dumps(player_response)
+        + ";</script></html>"
+    )
+
+
+@pytest.mark.parametrize(
+    ("vid_info", "watch_html", "expected"),
+    [
+        # The player response has the description: the watch page isn't read.
+        ({"videoDetails": {"shortDescription": "from player"}}, None, "from player"),
+        ({"videoDetails": {"shortDescription": ""}}, None, ""),
+        # Missing from the player response: read it from the watch page.
+        (
+            {"videoDetails": {}},
+            _watch_html({"videoDetails": {"shortDescription": "from page"}}),
+            "from page",
+        ),
+        (
+            {"videoDetails": {"title": "t"}},
+            _watch_html({"microformat": {"playerMicroformatRenderer": {
+                "description": {"simpleText": "from microformat"}}}}),
+            "from microformat",
+        ),
+        ({"videoDetails": {"title": "t"}}, "<html>no player response</html>", None),
+    ],
+)
+@mock.patch.object(YouTube, "visitor_data", new_callable=mock.PropertyMock)
+def test_description_falls_back_to_watch_page(
+    visitor_data, vid_info, watch_html, expected
+):
+    youtube = YouTube("https://www.youtube.com/watch?v=9bZkp7q19f0")
+    youtube._vid_info = vid_info
+    with mock.patch("pytube.request.get") as request_get:
+        request_get.return_value = watch_html
+        assert youtube.description == expected
+        if watch_html is None:
+            request_get.assert_not_called()
+
+
+@pytest.mark.parametrize(
+    "error",
+    [
+        URLError("down"),
+        ConnectionResetError(),
+        IndexError(),
+        UnicodeDecodeError("utf-8", b"\xff", 0, 1, "bad"),
+    ],
+)
+@mock.patch.object(YouTube, "visitor_data", new_callable=mock.PropertyMock)
+def test_description_fallback_errors_mean_no_description(visitor_data, error):
+    youtube = YouTube("https://www.youtube.com/watch?v=9bZkp7q19f0")
+    youtube._vid_info = {"videoDetails": {"title": "t"}}
+    with mock.patch("pytube.request.get", side_effect=error):
+        assert youtube.description is None
+
+
+@mock.patch.object(YouTube, "visitor_data", new_callable=mock.PropertyMock)
+def test_description_fallback_ignores_unexpected_shapes(visitor_data):
+    youtube = YouTube("https://www.youtube.com/watch?v=9bZkp7q19f0")
+    youtube._vid_info = {"videoDetails": {"title": "t"}}
+    with mock.patch("pytube.request.get") as request_get:
+        request_get.return_value = _watch_html({
+            "videoDetails": {"shortDescription": None},
+            "microformat": {"playerMicroformatRenderer": {"description": None}},
+        })
+        assert youtube.description is None

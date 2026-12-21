@@ -6,6 +6,7 @@ exclusively on the developer interface. Pytube offloads the heavy lifting to
 smaller peripheral modules and functions.
 
 """
+import http.client
 import logging
 from typing import Any, Callable, Dict, List, Optional
 
@@ -479,7 +480,26 @@ class YouTube:
 
         :rtype: str
         """
-        return self.vid_info.get("videoDetails", {}).get("shortDescription")
+        description = self.vid_info.get("videoDetails", {}).get("shortDescription")
+        if description is not None:
+            return description
+        # Some player clients leave shortDescription out; the watch page's
+        # own player response still carries it.
+        # This is only a fallback, so a watch page that can't be fetched,
+        # decoded or parsed means "no description" rather than an error.
+        try:
+            player_response = extract.initial_player_response(self.watch_html)
+        except (exceptions.RegexMatchError, exceptions.HTMLParseError,
+                IndexError, ValueError, OSError, http.client.HTTPException):
+            return None
+        details = _as_dict(_as_dict(player_response).get("videoDetails"))
+        if isinstance(details.get("shortDescription"), str):
+            return details["shortDescription"]
+        microformat = _as_dict(_as_dict(player_response).get("microformat"))
+        description = _as_dict(_as_dict(
+            microformat.get("playerMicroformatRenderer")).get("description"))
+        text = description.get("simpleText")
+        return text if isinstance(text, str) else None
 
     @property
     def rating(self) -> float:
@@ -597,3 +617,7 @@ class YouTube:
 
         """
         return YouTube(f"https://www.youtube.com/watch?v={video_id}")
+
+
+def _as_dict(value) -> dict:
+    return value if isinstance(value, dict) else {}
