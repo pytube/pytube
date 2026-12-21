@@ -113,6 +113,12 @@ class Playlist(Sequence):
             return ''.join(run.get('text', '') for run in text.get('runs', []))
         return None
 
+    def _unavailable_id(self) -> str:
+        try:
+            return self.playlist_id
+        except exceptions.PytubeError:
+            return self._input_url
+
     def _has_metadata_only(self) -> bool:
         """True when the page has no sidebar and shows no error alert."""
         return 'sidebar' not in self.initial_data and self._page_error() is None
@@ -145,6 +151,12 @@ class Playlist(Sequence):
         videos_urls, continuation = self._extract_videos(
             json.dumps(extract.initial_data(self.html))
         )
+        if not videos_urls and continuation is None:
+            # An error page has no videos; say why instead of yielding none.
+            error = self._page_error()
+            if error is not None:
+                raise exceptions.PlaylistUnavailable(
+                    self._unavailable_id(), error or 'YouTube reported an error')
         if until_watch_id:
             try:
                 trim_index = videos_urls.index(f"/watch?v={until_watch_id}")

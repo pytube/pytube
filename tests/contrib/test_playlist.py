@@ -391,6 +391,8 @@ def test_unavailable_playlist_raises_clear_error(request_get):
         playlist.title
     with pytest.raises(PlaylistUnavailable):
         playlist.length
+    with pytest.raises(PlaylistUnavailable):
+        list(playlist.url_generator())
 
 
 @mock.patch("pytube.request.get")
