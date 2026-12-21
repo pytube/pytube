@@ -1,4 +1,21 @@
 {% extends "!layout.html" %}
+{% block extrahead %}
+  {{ super() }}
+  {%- set page_path = (pagename ~ ".html") if pagename else "index.html" -%}
+  {%- set base = "https://pytube.github.io/pytube/" -%}
+  {%- set canonical_url = base ~ page_path if language == "en" else base ~ language ~ "/" ~ page_path -%}
+  <meta name="description" content="pytube is a lightweight, Pythonic, dependency-free Python library and CLI for downloading YouTube videos, audio, captions, chapters, playlists, and channels.">
+  <meta property="og:site_name" content="pytube">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="{{ title|striptags|e }} — pytube">
+  <meta property="og:description" content="Lightweight, dependency-free Python library and CLI for downloading YouTube videos, captions, chapters, playlists, and channels.">
+  <meta property="og:url" content="{{ canonical_url }}">
+  <link rel="alternate" hreflang="en" href="{{ base ~ page_path }}">
+  <link rel="alternate" hreflang="es" href="{{ base ~ 'es/' ~ page_path }}">
+  <link rel="alternate" hreflang="pt-BR" href="{{ base ~ 'pt_BR/' ~ page_path }}">
+  <link rel="alternate" hreflang="zh-Hans" href="{{ base ~ 'zh_CN/' ~ page_path }}">
+  <link rel="alternate" hreflang="x-default" href="{{ base ~ page_path }}">
+{% endblock %}
 {% block sidebartitle %}
   {{ super() }}
   {%- set index_path = pathto('index') -%}
