@@ -15,6 +15,10 @@ reviews:
     status:
       fail_on_error: true
     path_filters:
+      # Include everything explicitly. Without an include pattern, every file
+      # was skipped as "excluded by none and included by none". The "!" lines
+      # below and CodeRabbit's default blocks still win over this include.
+      - "**"
       - "!tests/mocks/**"
       - "!Pipfile.lock"
       - "!images/**"
