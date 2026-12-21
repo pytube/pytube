@@ -63,7 +63,7 @@ Use ``.playlists`` and ``.channels`` to retrieve :class:`Playlist <pytube.contri
 and :class:`Channel <pytube.contrib.channel.Channel>` objects from search::
 
     >>> s = Search('python tutorial')
-    >>> s.playlists
-    [<pytube.contrib.playlist.Playlist object: ...>, ...]
-    >>> s.channels
-    [<pytube.contrib.channel.Channel object: ...>, ...]
+    >>> [p.playlist_id for p in s.playlists]
+    ['PL...', ...]
+    >>> [c.channel_url for c in s.channels]
+    ['https://www.youtube.com/channel/UC...', ...]

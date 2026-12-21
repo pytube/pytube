@@ -72,7 +72,8 @@ To store cached OAuth tokens outside the package directory (for example, in
 frozen apps built with PyInstaller or py2exe), set the
 ``PYTUBE_OAUTH_CACHE_DIR`` environment variable or pass ``cache_dir`` to
 ``InnerTube``. Cache directories are created with mode ``0700``, token files
-are written atomically with mode ``0600``, and symlinked targets are rejected.
+are written atomically with mode ``0600``, and symlinked targets are rejected
+when saving tokens.
 
 The optional ``po_token_verifier`` parameter accepts a zero-argument callable
 returning ``(visitor_data, po_token)`` for BotGuard-gated clients. Pytube
