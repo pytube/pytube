@@ -68,6 +68,13 @@ set to True, you should only be prompted to do so once, after which point
 pytube will cache the tokens it needs to act on your behalf. Otherwise, you
 will be prompted again for each action that requires you to be authenticated.
 
+To store cached OAuth tokens outside the package directory (for example, in
+frozen apps built with PyInstaller or py2exe), set the
+``PYTUBE_OAUTH_CACHE_DIR`` environment variable or pass ``cache_dir`` to
+``InnerTube``. Cache directories are created with mode ``0700``, token files
+are written atomically with mode ``0600``, and symlinked targets are rejected
+when saving tokens.
+
 The optional ``po_token_verifier`` parameter accepts a zero-argument callable
 returning ``(visitor_data, po_token)`` for BotGuard-gated clients. Pytube
 calls it lazily once per ``YouTube`` instance and sends both values with

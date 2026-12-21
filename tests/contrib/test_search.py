@@ -86,3 +86,39 @@ def test_search_forwards_params(innertube_search):
     search = Search("query", params="EgIQAQ==")
     assert [v.video_id for v in search.results] == ["aaaaaaaaaaa"]
     innertube_search.assert_called_once_with("query", None, "EgIQAQ==")
+
+
+@mock.patch("pytube.innertube.InnerTube.search")
+def test_search_playlists(innertube_search):
+    innertube_search.return_value = _results([
+        _lockup("PL111", "LOCKUP_CONTENT_TYPE_PLAYLIST"),
+        _lockup("PL222", "LOCKUP_CONTENT_TYPE_COURSE"),
+        _lockup("PL111", "LOCKUP_CONTENT_TYPE_PLAYLIST"),
+        _lockup("aaaaaaaaaaa", "LOCKUP_CONTENT_TYPE_VIDEO"),
+        {"playlistRenderer": {"playlistId": "PL333"}},
+    ])
+    search = Search("python tutorial")
+    first = search.playlists
+    second = search.playlists
+    assert first is second
+    assert [p.playlist_id for p in first] == ["PL111", "PL222", "PL333"]
+    innertube_search.assert_called_once_with("python tutorial", None, "EgIQAw==")
+
+
+@mock.patch("pytube.innertube.InnerTube.search")
+def test_search_channels(innertube_search):
+    innertube_search.return_value = _results([
+        {"channelRenderer": {"channelId": "UC111"}},
+        {"channelRenderer": {"channelId": "UC111"}},
+        {"channelRenderer": {"channelId": "UC222"}},
+        _video("aaaaaaaaaaa"),
+    ])
+    search = Search("python tutorial")
+    first = search.channels
+    second = search.channels
+    assert first is second
+    assert [c.channel_url for c in first] == [
+        "https://www.youtube.com/channel/UC111",
+        "https://www.youtube.com/channel/UC222",
+    ]
+    innertube_search.assert_called_once_with("python tutorial", None, "EgIQAg==")
