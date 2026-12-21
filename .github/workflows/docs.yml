@@ -33,9 +33,12 @@ jobs:
       - name: Install dependencies
         run: python -m pip install --upgrade pip -r docs/requirements.txt
 
-      - name: Build HTML documentation
+      - name: Build multi-language HTML documentation
         run: |
           python -m sphinx -b html docs docs/_build/html
+          for lang in es pt_BR zh_CN; do
+            python -m sphinx -b html -D language="$lang" docs "docs/_build/html/$lang"
+          done
           touch docs/_build/html/.nojekyll
 
       - name: Configure Pages

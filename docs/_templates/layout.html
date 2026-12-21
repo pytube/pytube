@@ -1,0 +1,13 @@
+{% extends "!layout.html" %}
+{% block sidebartitle %}
+  {{ super() }}
+  {%- set index_path = pathto('index') -%}
+  {%- set doc_root = "" if index_path == "#" else index_path | replace('index.html', '') -%}
+  {%- set site_root = doc_root if language == "en" else doc_root ~ "../" -%}
+  <div class="pytube-lang-switcher" style="margin-top: 0.5em; font-size: 0.85em;">
+    <a href="{{ site_root }}index.html">EN</a> |
+    <a href="{{ site_root }}es/index.html">ES</a> |
+    <a href="{{ site_root }}pt_BR/index.html">PT-BR</a> |
+    <a href="{{ site_root }}zh_CN/index.html">中文</a>
+  </div>
+{% endblock %}

@@ -1,0 +1,126 @@
+# Simplified Chinese translation for pytube docs (LLM-assisted initial draft).
+# Copyright (C)
+# This file is distributed under the same license as the pytube package.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: pytube 16.1.0\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-21 10:23-0800\n"
+"PO-Revision-Date: 2026-12-21 10:24-0800\n"
+"Last-Translator: pytube maintainers (LLM-assisted)\n"
+"Language: zh_CN\n"
+"Language-Team: zh_CN\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+#: ../../index.rst:4 6c9be04fff434f93a842dc1db974a39e
+msgid "pytube"
+msgstr "pytube"
+
+#: ../../index.rst:5 4f1c8f12f9e44da4ba0691fed7660ee2
+msgid "Release v\\ |version|. (:ref:`Installation<install>`)"
+msgstr "版本 v\\ |version|。（:ref:`安装<install>`）"
+
+#: ../../index.rst:7 798209d1aca3459d8d0339ad71e54026
+msgid "Pypi"
+msgstr "PyPI"
+
+#: ../../index.rst:11 619031f5f3864bbd8572e5f0002c5723
+msgid "Python Versions"
+msgstr "Python 版本"
+
+#: ../../index.rst:15 6cbb0a8289fb4809b985ae1e996ad6ac
+msgid "Documentation"
+msgstr "文档"
+
+#: ../../index.rst:19 d2c8c7a8a4c749c398f83d0b9881c13f
+msgid ""
+"**pytube** is a lightweight, Pythonic, dependency-free, library (and "
+"command-line utility) for downloading YouTube Videos."
+msgstr ""
+"**pytube** 是一个轻量级、Python 风格、无第三方依赖的库（及命令行工具），用于下载 "
+"YouTube 视频。"
+
+#: ../../index.rst:24 cbe2e95335514e99a85c2f5a59d0d845
+msgid "**Behold, a perfect balance of simplicity versus flexibility**::"
+msgstr "**兼顾简洁与灵活的完美平衡**::"
+
+#: ../../index.rst:37 9e5f625cb94c4ee5aacc1ea5e8864ade
+msgid "Features"
+msgstr "特性"
+
+#: ../../index.rst:39 143b073342bf49229a4e352f676d1215
+msgid "Support for Both Progressive & DASH Streams"
+msgstr "支持渐进式与 DASH 流"
+
+#: ../../index.rst:40 6b063e060dec4e0387a66553c6664362
+msgid ""
+"Easily Register ``on_download_progress`` & ``on_download_complete`` "
+"callbacks"
+msgstr "轻松注册 ``on_download_progress`` 与 ``on_download_complete`` 回调"
+
+#: ../../index.rst:41 fcc8975adac44f8e91e2f9d2e871d730
+msgid "Command-line Interfaced Included"
+msgstr "内置命令行界面"
+
+#: ../../index.rst:42 b223a4d5e2814215b85859b3992726f2
+msgid "Caption Track Support"
+msgstr "支持字幕轨道"
+
+#: ../../index.rst:43 246ff37a73a84bc5a7499e87c345b5df
+msgid "Outputs Caption Tracks to .srt format (SubRip Subtitle)"
+msgstr "支持将字幕导出为 .srt 格式（SubRip Subtitle）"
+
+#: ../../index.rst:44 0c8c7408b11440e1aaab198546f55e11
+msgid "Ability to Capture Thumbnail URL."
+msgstr "支持获取缩略图 URL。"
+
+#: ../../index.rst:45 7ea35b4d830b458082add7ea8d99374f
+msgid "Extensively Documented Source Code"
+msgstr "文档详尽的源代码"
+
+#: ../../index.rst:46 6383abd44e9d41d8ad0730e7cd6d9a06
+msgid "No Third-Party Dependencies"
+msgstr "无第三方依赖"
+
+#: ../../index.rst:49 ecdf85e126ca4d2a808f9bd2d9b1ecec
+msgid "The User Guide"
+msgstr "用户指南"
+
+#: ../../index.rst:50 f047a2bc526042568d977e801bd4632d
+msgid ""
+"This part of the documentation begins with some background information "
+"about the project, then focuses on step-by-step instructions for getting "
+"the most out of pytube."
+msgstr ""
+"本部分文档先介绍项目背景，然后通过分步说明帮助你充分利用 pytube。"
+
+#: ../../index.rst:68 02a0b44af4244d26a8ccd23290608185
+msgid "The API Documentation"
+msgstr "API 文档"
+
+#: ../../index.rst:70 15d98fdd3bf04748a63edcb0c3c3351c
+msgid ""
+"If you are looking for information on a specific function, class, or "
+"method, this part of the documentation is for you."
+msgstr ""
+"如果你想查找某个函数、类或方法的详细信息，请查看本部分文档。"
+
+#: ../../index.rst:80 d8ac0373bba34394b158a0c42ce9c641
+msgid "Indices and tables"
+msgstr "索引与表格"
+
+#: ../../index.rst:82 3c180da159b94430b3b2f0c84458d192
+msgid ":ref:`genindex`"
+msgstr ":ref:`genindex`"
+
+#: ../../index.rst:83 8f7ce24f95bc4545a0566f7550feaf21
+msgid ":ref:`modindex`"
+msgstr ":ref:`modindex`"
+
+#: ../../index.rst:84 7f110abdd3de47b0aa79c4e25a3a22b9
+msgid ":ref:`search`"
+msgstr ":ref:`search`"

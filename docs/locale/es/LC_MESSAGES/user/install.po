@@ -1,0 +1,77 @@
+# Spanish translation for pytube documentation (LLM-assisted initial draft).
+# Copyright (C)
+# This file is distributed under the same license as the pytube package.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: pytube 16.1.0\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-21 10:23-0800\n"
+"PO-Revision-Date: 2026-12-21 10:24-0800\n"
+"Last-Translator: pytube maintainers (LLM-assisted)\n"
+"Language: es\n"
+"Language-Team: es\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+#: ../../user/install.rst:4 616d5dc34918428a8a480838a8f2278e
+msgid "Installation of pytube"
+msgstr "Instalación de pytube"
+
+#: ../../user/install.rst:6 4b6e285b14be43f9bd5ac26bb89c8816
+msgid "This guide assumes you already have python and pip installed."
+msgstr "Esta guía asume que ya tienes Python y pip instalados."
+
+#: ../../user/install.rst:8 5732b3b7a2f64011a2f6a4e4b69da4dd
+msgid "To install pytube, run the following command in your terminal::"
+msgstr "Para instalar pytube, ejecuta el siguiente comando en tu terminal::"
+
+#: ../../user/install.rst:12 5c47a2d475cd465eb3cc5c191420211d
+msgid ""
+"To download videos that YouTube serves as separate video and audio "
+"streams (most of them, at most resolutions), pytube merges the two with "
+"`FFmpeg <https://ffmpeg.org>`_. Install it with your system's package "
+"manager (for example ``apt install ffmpeg`` or ``brew install ffmpeg``) "
+"and make sure ``ffmpeg`` is on your ``PATH``. Audio-only and single-"
+"stream downloads don't need it."
+msgstr ""
+"Para descargar videos que YouTube sirve como pistas separadas de video y "
+"audio (la mayoría, en la mayoría de las resoluciones), pytube combina "
+"ambas con `FFmpeg <https://ffmpeg.org>`_. Instálalo con el gestor de "
+"paquetes de tu sistema (por ejemplo ``apt install ffmpeg`` o ``brew "
+"install ffmpeg``) y asegúrate de que ``ffmpeg`` esté en tu ``PATH``. Las "
+"descargas de solo audio o de un solo stream no lo necesitan."
+
+#: ../../user/install.rst:20 cdbb699957834daea4097066383dc8b8
+msgid "Get the Source Code"
+msgstr "Obtener el código fuente"
+
+#: ../../user/install.rst:22 cb0cfa212e9c49989d379d7ce2f0c73a
+msgid ""
+"pytube is actively developed on GitHub, where the source is `available "
+"<https://github.com/pytube/pytube>`_."
+msgstr ""
+"pytube se desarrolla activamente en GitHub, donde el código fuente está "
+"`disponible <https://github.com/pytube/pytube>`_."
+
+#: ../../user/install.rst:24 3b24d53930434556b1f2484a1c20eefc
+msgid "You can either clone the public repository::"
+msgstr "Puedes clonar el repositorio público::"
+
+#: ../../user/install.rst:28 2f095c2a2e8e40f6a55ac1af28e8704d
+msgid ""
+"Or, download the `tarball "
+"<https://github.com/pytube/pytube/tarball/master>`_::"
+msgstr ""
+"O descargar el `tarball "
+"<https://github.com/pytube/pytube/tarball/master>`_::"
+
+#: ../../user/install.rst:33 d8134d2480b7404bb8a77bff6cced2e4
+msgid ""
+"Once you have a copy of the source, you can embed it in your Python "
+"package, or install it into your site-packages by running::"
+msgstr ""
+"Una vez tengas una copia del código fuente, puedes integrarlo en tu "
+"paquete de Python o instalarlo en tus site-packages ejecutando::"
