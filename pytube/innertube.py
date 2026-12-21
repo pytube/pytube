@@ -579,11 +579,15 @@ class InnerTube:
         data.update(self.base_data)
         return self._call_api(endpoint, query, data)
 
-    def search(self, search_query, continuation=None):
+    def search(self, search_query, continuation=None, search_params=None):
         """Make a request to the search endpoint.
 
         :param str search_query:
             The query to search.
+        :param Optional[str] continuation:
+            Continuation token for fetching the next page of results.
+        :param Optional[str] search_params:
+            Optional InnerTube search params (e.g. sort or filter token).
         :rtype: dict
         :returns:
             Raw search query results.
@@ -596,6 +600,8 @@ class InnerTube:
         data = {}
         if continuation:
             data['continuation'] = continuation
+        if search_params:
+            data['params'] = search_params
         data.update(self.base_data)
         return self._call_api(endpoint, query, data)
 
