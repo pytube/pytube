@@ -47,3 +47,21 @@ msgid ""
 msgstr ""
 "Isso não é muito fácil de manipular, então vamos convertê-las para o formato"
 " srt::"
+
+#: ../../user/captions.rst
+msgid ""
+"You can also export the same track as WebVTT (``.vtt``), plain text, or "
+"JSON::"
+msgstr ""
+"Você também pode exportar a mesma faixa como WebVTT (``.vtt``), texto "
+"simples ou JSON::"
+
+#: ../../user/captions.rst
+msgid ""
+"If you already have raw XML caption data, call "
+"``caption.xml_caption_to_vtt(xml)``, ``caption.xml_caption_to_txt(xml)``, "
+"or ``caption.xml_caption_to_json(xml)`` directly."
+msgstr ""
+"Se você já possui os dados de legenda em XML bruto, chame diretamente "
+"``caption.xml_caption_to_vtt(xml)``, ``caption.xml_caption_to_txt(xml)`` ou "
+"``caption.xml_caption_to_json(xml)``."

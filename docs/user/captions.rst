@@ -30,3 +30,23 @@ Oh, this isn't very easy to work with, let's convert them to the srt format::
     00:00:13,400 --> 00:00:16,200
     That is so awkward to watch.
     ...
+
+You can also export the same track as WebVTT (``.vtt``), plain text, or
+JSON::
+
+    >>> print(caption.generate_vtt_captions())
+    WEBVTT
+
+    00:00:10.200 --> 00:00:11.140
+    K-pop!
+    ...
+    >>> print(caption.generate_txt_captions())
+    K-pop!
+    That is so awkward to watch.
+    ...
+    >>> caption.generate_json_captions()
+    '[{"start": 10.2, "duration": 0.94, "text": "K-pop!"}, ...]'
+
+If you already have raw XML caption data, call
+``caption.xml_caption_to_vtt(xml)``, ``caption.xml_caption_to_txt(xml)``, or
+``caption.xml_caption_to_json(xml)`` directly.

@@ -42,3 +42,20 @@ msgid ""
 "Oh, this isn't very easy to work with, let's convert them to the srt "
 "format::"
 msgstr "这种格式不太容易处理，我们把它转换为 SRT 格式： ::"
+
+#: ../../user/captions.rst
+msgid ""
+"You can also export the same track as WebVTT (``.vtt``), plain text, or "
+"JSON::"
+msgstr ""
+"你也可以将同一条轨道导出为 WebVTT（ ``.vtt`` ）、纯文本或 JSON： ::"
+
+#: ../../user/captions.rst
+msgid ""
+"If you already have raw XML caption data, call "
+"``caption.xml_caption_to_vtt(xml)``, ``caption.xml_caption_to_txt(xml)``, "
+"or ``caption.xml_caption_to_json(xml)`` directly."
+msgstr ""
+"如果你已经有原始 XML 字幕数据，可以直接调用 "
+"``caption.xml_caption_to_vtt(xml)``、``caption.xml_caption_to_txt(xml)`` "
+"或 ``caption.xml_caption_to_json(xml)``。"
