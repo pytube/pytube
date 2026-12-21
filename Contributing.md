@@ -16,6 +16,7 @@ Or with standard `pip`:
 
 ```bash
 python3 -m venv .venv && source .venv/bin/activate
+# Windows (PowerShell): py -m venv .venv; .venv\Scripts\Activate.ps1, then use `py` instead of `python3`
 python3 -m pip install -e ".[dev]"
 python3 -m pytest
 python3 -m ruff check pytube tests
