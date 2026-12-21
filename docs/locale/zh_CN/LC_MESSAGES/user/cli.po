@@ -11,61 +11,64 @@ msgstr ""
 "POT-Creation-Date: 2026-12-21 10:23-0800\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
-"Language: zh_CN\n"
 "Language-Team: zh_CN <LL@li.org>\n"
-"Plural-Forms: nplurals=1; plural=0;\n"
+"Language: zh_CN\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=utf-8\n"
 "Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
 "Generated-By: Babel 2.19.0\n"
 
 #: ../../user/cli.rst:4 8229b1317cb94c7fa5066cd65b7a55d3
 msgid "Command-line interface (CLI)"
-msgstr ""
+msgstr "命令行界面（CLI）"
 
 #: ../../user/cli.rst:6 89505455d182408abaebbe1bb7fc4c6d
 msgid ""
-"Pytube also ships with a tiny CLI for interacting with videos and "
-"playlists."
-msgstr ""
+"Pytube also ships with a tiny CLI for interacting with videos and playlists."
+msgstr "pytube 还附带了一个精简的 CLI，用于操作视频和播放列表。"
 
 #: ../../user/cli.rst:8 cc599380fa464f618853346c1789260b
 msgid ""
-"To download the highest resolution stream with both video and audio (when"
-" YouTube only offers them as separate streams, they're downloaded and "
-"merged with `ffmpeg <https://ffmpeg.org>`_, which needs to be installed):"
+"To download the highest resolution stream with both video and audio (when "
+"YouTube only offers them as separate streams, they're downloaded and merged "
+"with `ffmpeg <https://ffmpeg.org>`_, which needs to be installed):"
 msgstr ""
+"下载同时包含视频和音频的最高分辨率流（当 YouTube 仅分别提供音视频流时，会分别下载并使用 `ffmpeg "
+"<https://ffmpeg.org>`_ 合并，前提是已安装 ffmpeg）："
 
 #: ../../user/cli.rst:16 f7ef256da7ed40afb2be4b527186f4f5
 msgid "To view available streams:"
-msgstr ""
+msgstr "查看可用流："
 
 #: ../../user/cli.rst:22 0360bb64fb9d49968d6ee0eb6a0b7c04
 msgid "To download a specific stream, use the itag"
-msgstr ""
+msgstr "使用 itag 下载指定流："
 
 #: ../../user/cli.rst:28 cc8afb6a85a34f2888915b36bef6c902
 msgid "To get a list of all subtitles (caption codes)"
-msgstr ""
+msgstr "获取所有字幕（字幕代码）列表："
 
 #: ../../user/cli.rst:34 d83c3db2eafd49a29c9be964c49c8fe4
 msgid ""
-"To download a specific subtitle (caption code) - in this case the English"
-" subtitles (in srt format) - use:"
-msgstr ""
+"To download a specific subtitle (caption code) - in this case the English "
+"subtitles (in srt format) - use:"
+msgstr "下载指定字幕（字幕代码）——本例为 SRT 格式的英文字幕——请使用："
 
 #: ../../user/cli.rst:41 cb4c9359ec354eb88391a5f97d617b58
-msgid "It is also possible to just download the audio stream (default AAC/mp4):"
-msgstr ""
+msgid ""
+"It is also possible to just download the audio stream (default AAC/mp4):"
+msgstr "也可以仅下载音频流（默认为 AAC/mp4）："
 
 #: ../../user/cli.rst:47 fdf2161b31864ae8add0df50589fdfc6
 msgid "To list all command line options, simply type"
-msgstr ""
+msgstr "列出所有命令行选项，只需输入："
 
 #: ../../user/cli.rst:54 bc206ccaa9d74dd4b92fbfd4dba7903c
 msgid ""
 "Finally, if you're filing a bug report, the cli contains a switch called "
-"``--build-playback-report``, which bundles up the state, allowing others "
-"to easily replay your issue."
+"``--build-playback-report``, which bundles up the state, allowing others to "
+"easily replay your issue."
 msgstr ""
-
+"最后，如果你要提交 bug 报告，CLI 提供了一个名为 ``--build-playback-report`` "
+"的参数，它会将当前状态打包，方便他人轻松复现你的问题。"

@@ -11,55 +11,60 @@ msgstr ""
 "POT-Creation-Date: 2026-12-21 10:23-0800\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
-"Language: zh_CN\n"
 "Language-Team: zh_CN <LL@li.org>\n"
-"Plural-Forms: nplurals=1; plural=0;\n"
+"Language: zh_CN\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=utf-8\n"
 "Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
 "Generated-By: Babel 2.19.0\n"
 
 #: ../../user/streams.rst:4 7acb50ef6cb646f3b987e354eae27cd1
 msgid "Working with Streams and StreamQuery"
-msgstr ""
+msgstr "使用 Stream 和 StreamQuery"
 
 #: ../../user/streams.rst:6 97ede2dcb6234e9497d706cc13c4c7f9
 msgid ""
-"The next section will explore the various options available for working "
-"with media streams, but before we can dive in, we need to review a new-"
-"ish streaming technique adopted by YouTube. It assumes that you have "
-"already created a YouTube object in your code called \"yt\"."
+"The next section will explore the various options available for working with"
+" media streams, but before we can dive in, we need to review a new-ish "
+"streaming technique adopted by YouTube. It assumes that you have already "
+"created a YouTube object in your code called \"yt\"."
 msgstr ""
+"下一节将介绍操作媒体流的各种选项，但在深入之前，我们需要先了解 YouTube 采用的一种较新的流媒体技术。本节假设你已在代码中创建了一个名为 "
+"\"yt\" 的 YouTube 对象。"
 
 #: ../../user/streams.rst:12 70b4e84a8c8844fa88b79f4710e3ad25
 msgid "DASH vs Progressive Streams"
-msgstr ""
+msgstr "DASH 流与渐进式流（Progressive Streams）"
 
 #: ../../user/streams.rst:14 0342989a83384acd9a2599c4272a9ea4
 msgid "Begin by running the following to list all streams::"
-msgstr ""
+msgstr "首先运行以下代码以列出所有流： ::"
 
 #: ../../user/streams.rst:25 af9cf6337b2f4125a0bd5f4b6da30670
 msgid ""
-"You may notice that some streams listed have both a video codec and audio"
-" codec, while others have just video or just audio, this is a result of "
-"YouTube supporting a streaming technique called Dynamic Adaptive "
-"Streaming over HTTP (DASH)."
+"You may notice that some streams listed have both a video codec and audio "
+"codec, while others have just video or just audio, this is a result of "
+"YouTube supporting a streaming technique called Dynamic Adaptive Streaming "
+"over HTTP (DASH)."
 msgstr ""
+"你可能会注意到，列出的流中有些同时包含视频编解码器和音频编解码器，而有些只有视频或只有音频，这是因为 YouTube 支持名为 HTTP "
+"动态自适应流（DASH）的流媒体技术。"
 
 #: ../../user/streams.rst:30 c5cba442586041fb839e004d9fbf48e9
 msgid ""
 "In the context of pytube, the implications are for the highest quality "
-"streams; you now need to download both the audio and video tracks and "
-"then post-process them with software like FFmpeg to merge them."
+"streams; you now need to download both the audio and video tracks and then "
+"post-process them with software like FFmpeg to merge them."
 msgstr ""
+"对于 pytube 而言，这意味着如果要获取最高画质的流，现在需要分别下载音频轨和视频轨，然后使用 FFmpeg 等软件进行后处理将其合并。"
 
 #: ../../user/streams.rst:34 cc3142aab8d44b5dabfa062ffff81a53
 msgid ""
 "The legacy streams that contain the audio and video in a single file "
-"(referred to as \"progressive download\") are only available for "
-"resolutions 720p and below, and for many videos not at all."
-msgstr ""
+"(referred to as \"progressive download\") are only available for resolutions"
+" 720p and below, and for many videos not at all."
+msgstr "在单个文件中同时包含音视频的传统流（称为“渐进式下载”）仅适用于 720p 及以下分辨率，而且许多视频甚至完全不提供这类流。"
 
 #: ../../user/streams.rst:38 bd20770bb1844dc5b95fae2085108fb4
 msgid ""
@@ -68,125 +73,150 @@ msgid ""
 ":meth:`get_lowest_resolution() "
 "<pytube.query.StreamQuery.get_lowest_resolution>` and "
 ":meth:`get_by_resolution() <pytube.query.StreamQuery.get_by_resolution>` "
-"take care of this. They return a progressive stream when there is one, "
-"and otherwise a :class:`MergedStream <pytube.MergedStream>`, whose "
-"``download()`` fetches the video and audio streams and merges them into "
-"one file with FFmpeg::"
+"take care of this. They return a progressive stream when there is one, and "
+"otherwise a :class:`MergedStream <pytube.MergedStream>`, whose "
+"``download()`` fetches the video and audio streams and merges them into one "
+"file with FFmpeg::"
 msgstr ""
+":meth:`get_highest_resolution() "
+"<pytube.query.StreamQuery.get_highest_resolution>`、:meth:`get_lowest_resolution()"
+" <pytube.query.StreamQuery.get_lowest_resolution>` 和 "
+":meth:`get_by_resolution() <pytube.query.StreamQuery.get_by_resolution>` "
+"会自动处理这一情况。如果存在渐进式流，它们会直接返回；否则返回一个 :class:`MergedStream "
+"<pytube.MergedStream>`，其 ``download()`` 会分别获取视频流和音频流，并用 FFmpeg 将其合并为一个文件： ::"
 
 #: ../../user/streams.rst:50 fe881ad320b84e6eb924c86374f05366
 msgid ""
-"FFmpeg has to be installed and on your ``PATH``; otherwise ``download()``"
-" raises :class:`FFmpegNotFound <pytube.exceptions.FFmpegNotFound>` and "
+"FFmpeg has to be installed and on your ``PATH``; otherwise ``download()`` "
+"raises :class:`FFmpegNotFound <pytube.exceptions.FFmpegNotFound>` and "
 "nothing is downloaded."
 msgstr ""
+"系统中必须已安装 FFmpeg 并将其加入 ``PATH``；否则 ``download()`` 会抛出 :class:`FFmpegNotFound "
+"<pytube.exceptions.FFmpegNotFound>`，且不会下载任何内容。"
 
 #: ../../user/streams.rst:54 6aeb08ef2fcf4165a5647ecf68afd722
 msgid ""
-"All three return ``None`` when there is no matching stream, for example "
-"when ``get_by_resolution()`` is asked for a resolution the video doesn't "
-"have, so check the result before downloading::"
+"All three return ``None`` when there is no matching stream, for example when"
+" ``get_by_resolution()`` is asked for a resolution the video doesn't have, "
+"so check the result before downloading::"
 msgstr ""
+"当没有匹配的流时，这三个方法都会返回 ``None``，例如向 ``get_by_resolution()`` "
+"请求视频不存在的分辨率时。因此在下载前请先检查返回值： ::"
 
 #: ../../user/streams.rst:62 26e06f64c8134aa7bb8271337ece9bca
 msgid ""
-"To avoid leaving a partial file behind if a download is interrupted or "
-"stops early, pass ``atomic=True``. For :class:`Stream <pytube.Stream>`, "
-"pytube downloads into a unique temporary file in the target directory, "
-"verifies the downloaded byte count when ``filesize`` is known, preserves "
-"existing destination mode bits on overwrite (not POSIX ACLs), and "
-"replaces the output path only on completion. :class:`MergedStream "
-"<pytube.MergedStream>` always merges in a temporary directory and "
-"replaces the output path only after FFmpeg succeeds::"
+"To avoid leaving a partial file behind if a download is interrupted or stops"
+" early, pass ``atomic=True``. For :class:`Stream <pytube.Stream>`, pytube "
+"downloads into a unique temporary file in the target directory, verifies the"
+" downloaded byte count when ``filesize`` is known, preserves existing "
+"destination mode bits on overwrite (not POSIX ACLs), and replaces the output"
+" path only on completion. :class:`MergedStream <pytube.MergedStream>` always"
+" merges in a temporary directory and replaces the output path only after "
+"FFmpeg succeeds::"
 msgstr ""
+"为避免下载中断或提前停止时留下不完整的文件，可以传入 ``atomic=True``。对于 :class:`Stream "
+"<pytube.Stream>`，pytube 会先下载到目标目录中的一个唯一临时文件，在 ``filesize`` "
+"已知时校验已下载的字节数，覆盖时保留目标文件原有的权限位（不含 POSIX ACL），并仅在完成后替换输出路径。:class:`MergedStream"
+" <pytube.MergedStream>` 始终在临时目录中执行合并，并仅在 FFmpeg 成功后替换输出路径： ::"
 
 #: ../../user/streams.rst:73 6b5155afe5404ee680375b3cdd8847e0
 msgid "Filtering Streams"
-msgstr ""
+msgstr "筛选流"
 
 #: ../../user/streams.rst:75 8c7449b8cdc64272b06f9b6131614f14
 msgid ""
 "Pytube has built-in functionality to filter the streams available in a "
 "YouTube object with the .filter() method. You can pass it a number of "
-"different keyword arguments, so let's review some of the different "
-"options you're most likely to use. For a complete list of available "
-"properties to filter on, you can view the API documentation here: "
+"different keyword arguments, so let's review some of the different options "
+"you're most likely to use. For a complete list of available properties to "
+"filter on, you can view the API documentation here: "
 ":meth:`pytube.StreamQuery.filter`."
 msgstr ""
+"pytube 内置了使用 .filter() 方法筛选 YouTube "
+"对象中可用流的功能。你可以向其传入多种不同的关键字参数，下面介绍一些最常用的选项。要查看所有可用于筛选的属性完整列表，请参阅 API 文档： "
+":meth:`pytube.StreamQuery.filter` 。"
 
 #: ../../user/streams.rst:82 b3854eb29e68403a8d5958d35dfea988
 msgid "Filtering by streaming method"
-msgstr ""
+msgstr "按流传输方式筛选"
 
 #: ../../user/streams.rst:84 a655da4bfb7a4bf1ac5f546b5f4d6608
 msgid ""
 "As mentioned before, progressive streams have the video and audio in a "
 "single file, but typically do not provide the highest quality media; "
-"meanwhile, adaptive streams split the video and audio tracks but can "
-"provide much higher quality. Pytube makes it easy to filter based on the "
-"type of stream that you're interested."
+"meanwhile, adaptive streams split the video and audio tracks but can provide"
+" much higher quality. Pytube makes it easy to filter based on the type of "
+"stream that you're interested."
 msgstr ""
+"如前所述，渐进式流将视频和音频放在同一个文件中，但通常不提供最高画质；而自适应流将音视频轨分离，能够提供高得多的画质。pytube "
+"让你可以轻松按感兴趣的流类型进行筛选。"
 
 #: ../../user/streams.rst:90 b3ef619edde448bba916212236a91817
 msgid ""
-"For example, you can filter to only progressive streams with the "
-"following::"
-msgstr ""
+"For example, you can filter to only progressive streams with the following::"
+msgstr "例如，可以按如下方式仅筛选渐进式流： ::"
 
 #: ../../user/streams.rst:96 95524e01dac047c7913b7e550d603db1
 msgid ""
-"Conversely, if you only want to see the DASH streams (also referred to as"
-" \"adaptive\") you can do::"
-msgstr ""
+"Conversely, if you only want to see the DASH streams (also referred to as "
+"\"adaptive\") you can do::"
+msgstr "反之，如果只想查看 DASH 流（也称为“自适应”流），可以这样做： ::"
 
 #: ../../user/streams.rst:108 4834af19ee1a4e6fb9fa439b6f39c90c
 msgid "Filtering for audio-only streams"
-msgstr ""
+msgstr "筛选仅音频流"
 
 #: ../../user/streams.rst:110 39934db1ec9a4bf0ad384771675f7fcc
 msgid "To query the streams that contain only the audio track::"
-msgstr ""
+msgstr "查询仅包含音频轨的流： ::"
 
 #: ../../user/streams.rst:119 af56642f8ae0493f91cace56f6888381
 msgid "Filtering for MP4 streams"
-msgstr ""
+msgstr "筛选 MP4 流"
 
 #: ../../user/streams.rst:121 d3591ef122c9431da05283d9703c0a5f
 msgid "To query only streams in the MP4 format::"
-msgstr ""
+msgstr "仅查询 MP4 格式的流： ::"
 
 #: ../../user/streams.rst:132 24be3de48eb7467eb92999a88f6f000d
 msgid "InnerTube Client Selection and Fallback Order"
-msgstr ""
+msgstr "InnerTube 客户端选择与回退顺序"
 
 #: ../../user/streams.rst:134 3de5ee2c80e040de856e8b64a84e021a
 msgid ""
-"By default, pytube uses the ``VISION_OS`` InnerTube client, which returns"
-" adaptive streams with direct URLs that download without a PO token."
+"By default, pytube uses the ``VISION_OS`` InnerTube client, which returns "
+"adaptive streams with direct URLs that download without a PO token."
 msgstr ""
+"默认情况下，pytube 使用 ``VISION_OS`` InnerTube 客户端，它会返回带有直链 URL 的自适应流，无需 PO token "
+"即可下载。"
 
 #: ../../user/streams.rst:137 69975234142740fe88c95211ff0ae059
 msgid ""
-"Live testing of all 16 built-in clients (December 2026) shows the "
-"following recommended order (also recorded as "
+"Live testing of all 16 built-in clients (December 2026) shows the following "
+"recommended order (also recorded as "
 "``pytube.innertube.RECOMMENDED_FALLBACK_ORDER``):"
 msgstr ""
+"对全部 16 个内置客户端的实测（2026 年 12 月）显示推荐顺序如下（同时也记录在 "
+"``pytube.innertube.RECOMMENDED_FALLBACK_ORDER`` 中）："
 
 #: ../../user/streams.rst:141 56441c30a3e440ecb151cd6f053ce977
 msgid ""
-"``VISION_OS``: returns ``OK`` with direct adaptive URLs (downloads ``HTTP"
-" 200``)."
-msgstr ""
+"``VISION_OS``: returns ``OK`` with direct adaptive URLs (downloads ``HTTP "
+"200``)."
+msgstr "``VISION_OS``：返回 ``OK`` 以及直链自适应流 URL（下载返回 ``HTTP 200``）。"
 
 #: ../../user/streams.rst:142 1715ae9e6e214dce8f3611b1a0c6b5e0
 msgid ""
 "``ANDROID_VR``: returns ``OK`` with direct URLs including progressive "
 "streams, but downloads return ``HTTP 403`` without a PO token."
 msgstr ""
+"``ANDROID_VR``：返回 ``OK`` 以及包括渐进式流在内的直链 URL，但在没有 PO token 时下载会返回 ``HTTP "
+"403``。"
 
 #: ../../user/streams.rst:144 2c239e3c6d66445e8226aed14f016bf7
-msgid "``IOS``: returns ``OK`` with SABR-only metadata (no direct format URLs)."
-msgstr ""
+msgid ""
+"``IOS``: returns ``OK`` with SABR-only metadata (no direct format URLs)."
+msgstr "``IOS``：返回 ``OK``，但仅包含 SABR 元数据（无直链格式 URL）。"
 
 #: ../../user/streams.rst:146 9853131a99674338a4ddad92ab34a0a2
 msgid ""
@@ -194,31 +224,34 @@ msgid ""
 "``yt.fallback_clients`` (and pass ``po_token_verifier`` if your fallback "
 "client requires a PO token)::"
 msgstr ""
+"如需为单个 ``YouTube`` 实例启用回退客户端，请设置 ``yt.fallback_clients``（如果回退客户端需要 PO "
+"token，请同时传入 ``po_token_verifier``）： ::"
 
 #: ../../user/streams.rst:154 457ab60524a64c96b59d5a3e09bbf9e0
 msgid "Downloading Streams"
-msgstr ""
+msgstr "下载流"
 
 #: ../../user/streams.rst:156 d9dda26a1af94142acec95ba992e6e01
 msgid ""
-"After you've selected the :class:`Stream <pytube.Stream>` you're "
-"interested, you're ready to interact with it. At this point, you can "
-"query information about the stream, such as its filesize, whether the "
-"stream is adaptive, and more. You can also use the download method to "
-"save the file::"
+"After you've selected the :class:`Stream <pytube.Stream>` you're interested,"
+" you're ready to interact with it. At this point, you can query information "
+"about the stream, such as its filesize, whether the stream is adaptive, and "
+"more. You can also use the download method to save the file::"
 msgstr ""
+"选定所需的 :class:`Stream <pytube.Stream>` "
+"后，就可以开始操作它了。此时你可以查询该流的信息，例如文件大小、是否为自适应流等。也可以调用 download 方法保存文件： ::"
 
 #: ../../user/streams.rst:164 276d4e11e48f431d8fd3f54b2c985fbd
 msgid ""
-"Which itags a video has depends on the video and on the client pytube "
-"asks for it with, so :meth:`get_by_itag() "
-"<pytube.query.StreamQuery.get_by_itag>` returns ``None`` for one that "
-"isn't there."
+"Which itags a video has depends on the video and on the client pytube asks "
+"for it with, so :meth:`get_by_itag() <pytube.query.StreamQuery.get_by_itag>`"
+" returns ``None`` for one that isn't there."
 msgstr ""
+"视频包含哪些 itag 取决于视频本身以及 pytube 请求时使用的客户端，因此对于不存在的 itag，:meth:`get_by_itag() "
+"<pytube.query.StreamQuery.get_by_itag>` 会返回 ``None``。"
 
 #: ../../user/streams.rst:168 8b60524ee2be44c2b09f4b65ed965455
 msgid ""
-"The download method has a number of different useful arguments, which are"
-" documented in the API reference here: :meth:`pytube.Stream.download`."
-msgstr ""
-
+"The download method has a number of different useful arguments, which are "
+"documented in the API reference here: :meth:`pytube.Stream.download`."
+msgstr "download 方法提供多个实用参数，详见 API 参考文档： :meth:`pytube.Stream.download` 。"

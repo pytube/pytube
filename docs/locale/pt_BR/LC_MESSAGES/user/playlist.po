@@ -11,72 +11,85 @@ msgstr ""
 "POT-Creation-Date: 2026-12-21 10:23-0800\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
-"Language: pt_BR\n"
 "Language-Team: pt_BR <LL@li.org>\n"
-"Plural-Forms: nplurals=3; plural=(n == 0 || n == 1) ? 0 : n != 0 && n % "
-"1000000 == 0 ? 1 : 2;\n"
+"Language: pt_BR\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=utf-8\n"
 "Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=3; plural=(n == 0 || n == 1) ? 0 : n != 0 && n % 1000000 == 0 ? 1 : 2;\n"
 "Generated-By: Babel 2.19.0\n"
 
 #: ../../user/playlist.rst:4 aed95da369f34b4dbd8b3033197cce9e
 msgid "Using Playlists"
-msgstr ""
+msgstr "Usando playlists"
 
 #: ../../user/playlist.rst:6 41bdf7b050da4d7895f8287a40e27b02
 msgid ""
 "This guide will walk you through the basics of working with pytube "
 "Playlists."
 msgstr ""
+"Este guia apresenta o básico para trabalhar com playlists (Playlists) no "
+"pytube."
 
 #: ../../user/playlist.rst:9 b69d95dcd96c41399e32c6ee844b11d0
 msgid "Creating a Playlist"
-msgstr ""
+msgstr "Criando uma playlist"
 
 #: ../../user/playlist.rst:11 4b796add0e5e4d89b8681c1e4e037254
 msgid ""
-"Using pytube to interact with playlists is very simple. Begin by "
-"importing the Playlist class::"
+"Using pytube to interact with playlists is very simple. Begin by importing "
+"the Playlist class::"
 msgstr ""
+"Usar o pytube para interagir com playlists é muito simples. Comece "
+"importando a classe Playlist::"
 
 #: ../../user/playlist.rst:16 c0605475ba0a4fcfb5909e0ccf51883c
 msgid ""
 "Now let's create a playlist object. You can do this by initializing the "
 "object with a playlist URL::"
 msgstr ""
+"Agora vamos criar um objeto Playlist. Você pode fazer isso inicializando o "
+"objeto com a URL de uma playlist::"
 
 #: ../../user/playlist.rst:20 719d83565c954391bbfcebae7bcd5f99
 msgid "Or you can create one from a video link in a playlist::"
-msgstr ""
+msgstr "Ou você pode criar um a partir de um link de vídeo em uma playlist::"
 
 #: ../../user/playlist.rst:24 f8f3e9302c8e4f0eb12115a02cf6d336
 msgid ""
-"Now, we have a :class:`Playlist <pytube.Playlist>` object called ``p`` "
-"that we can do some work with."
+"Now, we have a :class:`Playlist <pytube.Playlist>` object called ``p`` that "
+"we can do some work with."
 msgstr ""
+"Agora temos um objeto :class:`Playlist <pytube.Playlist>` chamado ``p`` com "
+"o qual podemos trabalhar."
 
 #: ../../user/playlist.rst:27 239ee4d5991648f4abb05851331aceb7
 msgid "Interacting with a playlist"
-msgstr ""
+msgstr "Interagindo com uma playlist"
 
 #: ../../user/playlist.rst:29 211cb9b4eff545dfbe70578df3dae701
-msgid "Fundamentally, a Playlist object is just a container for YouTube objects."
+msgid ""
+"Fundamentally, a Playlist object is just a container for YouTube objects."
 msgstr ""
+"Fundamentalmente, um objeto Playlist é apenas um contêiner de objetos "
+"YouTube."
 
 #: ../../user/playlist.rst:31 1c9a4f6ce13349549ea26019f366373a
 msgid ""
-"If, for example, we wanted to download all of the videos in a playlist, "
-"we would do the following::"
+"If, for example, we wanted to download all of the videos in a playlist, we "
+"would do the following::"
 msgstr ""
+"Se, por exemplo, quiséssemos baixar todos os vídeos de uma playlist, "
+"faríamos o seguinte::"
 
 #: ../../user/playlist.rst:38 66d915eced7a4d7193454fdbb0d21da0
 msgid ""
 "Or, if we're only interested in the URLs for the videos, we can look at "
 "those as well::"
 msgstr ""
+"Ou, se estivermos interessados apenas nas URLs dos vídeos, também podemos "
+"obtê-las assim::"
 
 #: ../../user/playlist.rst:46 44efb5efffc240b980ab48c3e145a7df
 msgid "And that's basically all there is to it!"
-msgstr ""
-
+msgstr "E é basicamente isso!"

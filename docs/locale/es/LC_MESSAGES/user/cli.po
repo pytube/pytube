@@ -11,62 +11,73 @@ msgstr ""
 "POT-Creation-Date: 2026-12-21 10:23-0800\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
-"Language: es\n"
 "Language-Team: es <LL@li.org>\n"
-"Plural-Forms: nplurals=3; plural=(n == 1 ? 0 : n != 0 && n % 1000000 == 0"
-" ? 1 : 2);\n"
+"Language: es\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=utf-8\n"
 "Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=3; plural=(n == 1 ? 0 : n != 0 && n % 1000000 == 0 ? 1 : 2);\n"
 "Generated-By: Babel 2.19.0\n"
 
 #: ../../user/cli.rst:4 8229b1317cb94c7fa5066cd65b7a55d3
 msgid "Command-line interface (CLI)"
-msgstr ""
+msgstr "Interfaz de línea de comandos (CLI)"
 
 #: ../../user/cli.rst:6 89505455d182408abaebbe1bb7fc4c6d
 msgid ""
-"Pytube also ships with a tiny CLI for interacting with videos and "
-"playlists."
+"Pytube also ships with a tiny CLI for interacting with videos and playlists."
 msgstr ""
+"Pytube también incluye una pequeña CLI para interactuar con videos y listas "
+"de reproducción."
 
 #: ../../user/cli.rst:8 cc599380fa464f618853346c1789260b
 msgid ""
-"To download the highest resolution stream with both video and audio (when"
-" YouTube only offers them as separate streams, they're downloaded and "
-"merged with `ffmpeg <https://ffmpeg.org>`_, which needs to be installed):"
+"To download the highest resolution stream with both video and audio (when "
+"YouTube only offers them as separate streams, they're downloaded and merged "
+"with `ffmpeg <https://ffmpeg.org>`_, which needs to be installed):"
 msgstr ""
+"Para descargar la transmisión de mayor resolución con video y audio (cuando "
+"YouTube solo los ofrece como transmisiones separadas, se descargan y se "
+"combinan con `ffmpeg <https://ffmpeg.org>`_, que debe estar instalado):"
 
 #: ../../user/cli.rst:16 f7ef256da7ed40afb2be4b527186f4f5
 msgid "To view available streams:"
-msgstr ""
+msgstr "Para ver las transmisiones disponibles:"
 
 #: ../../user/cli.rst:22 0360bb64fb9d49968d6ee0eb6a0b7c04
 msgid "To download a specific stream, use the itag"
-msgstr ""
+msgstr "Para descargar una transmisión específica, usa el itag"
 
 #: ../../user/cli.rst:28 cc8afb6a85a34f2888915b36bef6c902
 msgid "To get a list of all subtitles (caption codes)"
-msgstr ""
+msgstr "Para obtener una lista de todos los subtítulos (códigos de idioma)"
 
 #: ../../user/cli.rst:34 d83c3db2eafd49a29c9be964c49c8fe4
 msgid ""
-"To download a specific subtitle (caption code) - in this case the English"
-" subtitles (in srt format) - use:"
+"To download a specific subtitle (caption code) - in this case the English "
+"subtitles (in srt format) - use:"
 msgstr ""
+"Para descargar un subtítulo específico (código de idioma) —en este caso los "
+"subtítulos en inglés (en formato srt)— usa:"
 
 #: ../../user/cli.rst:41 cb4c9359ec354eb88391a5f97d617b58
-msgid "It is also possible to just download the audio stream (default AAC/mp4):"
+msgid ""
+"It is also possible to just download the audio stream (default AAC/mp4):"
 msgstr ""
+"También es posible descargar solo la transmisión de audio (por defecto "
+"AAC/mp4):"
 
 #: ../../user/cli.rst:47 fdf2161b31864ae8add0df50589fdfc6
 msgid "To list all command line options, simply type"
 msgstr ""
+"Para listar todas las opciones de línea de comandos, simplemente escribe"
 
 #: ../../user/cli.rst:54 bc206ccaa9d74dd4b92fbfd4dba7903c
 msgid ""
 "Finally, if you're filing a bug report, the cli contains a switch called "
-"``--build-playback-report``, which bundles up the state, allowing others "
-"to easily replay your issue."
+"``--build-playback-report``, which bundles up the state, allowing others to "
+"easily replay your issue."
 msgstr ""
-
+"Por último, si vas a enviar un informe de error, la CLI incluye la opción "
+"``--build-playback-report``, que empaqueta el estado para que otros puedan "
+"reproducir tu problema fácilmente."
