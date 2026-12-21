@@ -175,3 +175,38 @@ def test_extract_videos_unselected_legacy_tab_beats_other_rich_grid():
     ]}}}
     videos, _ = Channel._extract_videos(json.dumps(data))
     assert videos == ["/watch?v=lllllllllll"]
+
+
+def _lockup_rich_item(content_id, content_type="LOCKUP_CONTENT_TYPE_VIDEO"):
+    return {"richItemRenderer": {"content": {"lockupViewModel": {
+        "contentId": content_id,
+        "contentType": content_type,
+    }}}}
+
+
+def test_extract_videos_rich_grid_lockup_view_model():
+    data = {"contents": {"twoColumnBrowseResultsRenderer": {"tabs": [
+        {"tabRenderer": {"selected": True, "content": {"richGridRenderer": {
+            "contents": [
+                _lockup_rich_item("aaaaaaaaaaa"),
+                _lockup_rich_item("bbbbbbbbbbb"),
+                _lockup_rich_item("aaaaaaaaaaa"),
+                _lockup_rich_item("PL123456789", "LOCKUP_CONTENT_TYPE_PLAYLIST"),
+                _continuation_item("next-page"),
+            ],
+        }}}},
+    ]}}}
+    videos, continuation = Channel._extract_videos(json.dumps(data))
+    assert videos == ["/watch?v=aaaaaaaaaaa", "/watch?v=bbbbbbbbbbb"]
+    assert continuation == "next-page"
+
+
+def test_extract_videos_rich_grid_mixed_video_and_lockup():
+    data = {"onResponseReceivedActions": [{"appendContinuationItemsAction": {
+        "continuationItems": [
+            _rich_item("ccccccccccc"),
+            _lockup_rich_item("ddddddddddd"),
+        ]}}]}
+    videos, continuation = Channel._extract_videos(json.dumps(data))
+    assert videos == ["/watch?v=ccccccccccc", "/watch?v=ddddddddddd"]
+    assert continuation is None
