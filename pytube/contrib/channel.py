@@ -150,13 +150,7 @@ class Channel(Playlist):
         try:
             tabs = initial_data["contents"][
                 "twoColumnBrowseResultsRenderer"]["tabs"]
-            videos = Channel._rich_grid_items(tabs)
-            if videos is None:
-                # older layout: the videos tab holds a gridRenderer
-                videos = tabs[1]["tabRenderer"]["content"][
-                    "sectionListRenderer"]["contents"][0][
-                    "itemSectionRenderer"]["contents"][0][
-                    "gridRenderer"]["items"]
+            videos = Channel._videos_from_tabs(tabs)
         except (KeyError, IndexError, TypeError):
             try:
                 # this is the json tree structure, if the json was directly sent
@@ -197,15 +191,18 @@ class Channel(Playlist):
         )
 
     @staticmethod
-    def _rich_grid_items(tabs: List[Dict]) -> Optional[List[Dict]]:
-        """Find the items of the richGridRenderer used by the current layout.
+    def _videos_from_tabs(tabs: List[Dict]) -> List[Dict]:
+        """Find the video items on a channel page's tabs.
 
-        Prefers the tab YouTube marks as selected (the page that was
-        requested), and falls back to the first tab with a richGridRenderer.
+        Reads the tab YouTube marks as selected (the page that was
+        requested) first, in either the current ``richGridRenderer`` layout
+        or the older ``gridRenderer`` layout. Without a usable selected tab,
+        falls back to the first tab with a ``richGridRenderer``, then to the
+        older layout at the usual videos tab position.
 
         :param list tabs: The tabs of the channel page's initial data.
-        :rtype: Optional[List[Dict]]
-        :returns: The richGridRenderer contents, or None if no tab has one.
+        :rtype: List[Dict]
+        :raises KeyError: If no tab holds a video grid.
         """
         def selected(tab: Dict) -> bool:
             try:
@@ -213,13 +210,50 @@ class Channel(Playlist):
             except (KeyError, TypeError, AttributeError):
                 return False
 
-        for tab in sorted(tabs, key=lambda t: not selected(t)):
-            try:
-                return tab["tabRenderer"]["content"][
-                    "richGridRenderer"]["contents"]
-            except (KeyError, TypeError):
-                continue
-        return None
+        for tab in tabs:
+            if selected(tab):
+                items = Channel._tab_items(tab)
+                if items is not None:
+                    return items
+
+        for tab in tabs:
+            items = Channel._rich_grid_items(tab)
+            if items is not None:
+                return items
+
+        # older layout: the videos tab holds a gridRenderer
+        return Channel._legacy_grid_items(tabs[1])
+
+    @staticmethod
+    def _tab_items(tab: Dict) -> Optional[List[Dict]]:
+        """Get a tab's video items in either layout, or None."""
+        items = Channel._rich_grid_items(tab)
+        if items is not None:
+            return items
+        try:
+            return Channel._legacy_grid_items(tab)
+        except (KeyError, IndexError, TypeError):
+            return None
+
+    @staticmethod
+    def _rich_grid_items(tab: Dict) -> Optional[List[Dict]]:
+        """Get a tab's richGridRenderer contents, or None."""
+        try:
+            return tab["tabRenderer"]["content"][
+                "richGridRenderer"]["contents"]
+        except (KeyError, TypeError):
+            return None
+
+    @staticmethod
+    def _legacy_grid_items(tab: Dict) -> List[Dict]:
+        """Get a tab's gridRenderer items from the older layout.
+
+        :raises KeyError: If the tab doesn't use the older layout.
+        """
+        return tab["tabRenderer"]["content"][
+            "sectionListRenderer"]["contents"][0][
+            "itemSectionRenderer"]["contents"][0][
+            "gridRenderer"]["items"]
 
     @staticmethod
     def _video_id(item: Dict) -> Optional[str]:
