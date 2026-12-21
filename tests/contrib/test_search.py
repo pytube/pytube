@@ -78,3 +78,11 @@ def test_completion_suggestions(innertube_search):
 def test_completion_suggestions_missing(innertube_search):
     innertube_search.return_value = _results([_video("aaaaaaaaaaa")])
     assert Search("query").completion_suggestions == []
+
+
+@mock.patch("pytube.innertube.InnerTube.search")
+def test_search_forwards_params(innertube_search):
+    innertube_search.return_value = _results([_video("aaaaaaaaaaa")])
+    search = Search("query", params="EgIQAQ==")
+    assert [v.video_id for v in search.results] == ["aaaaaaaaaaa"]
+    innertube_search.assert_called_once_with("query", None, "EgIQAQ==")

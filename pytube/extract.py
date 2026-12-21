@@ -137,6 +137,15 @@ def video_id(url: str) -> str:
     :returns:
         YouTube video id.
     """
+    parsed = urlparse(url)
+    host = (parsed.hostname or "").lower()
+    if host and not re.search(
+        r"(?:^|\.)(?:youtube\.com|youtu\.be|youtube-nocookie\.com)$", host
+    ):
+        raise RegexMatchError(
+            caller="video_id",
+            pattern=r"(?:^|\.)(?:youtube\.com|youtu\.be|youtube-nocookie\.com)$",
+        )
     return regex_search(r"(?:v=|\/)([0-9A-Za-z_-]{11}).*", url, group=1)
 
 

@@ -390,3 +390,16 @@ def test_segmented_only_catches_404(cipher_signature):
         with mock.patch("pytube.streams.open", mock.mock_open(), create=True):
             with pytest.raises(HTTPError):
                 stream.download()
+
+
+def test_stream_missing_bitrate(cipher_signature):
+    stream_data = {
+        "url": "https://example.com/videoplayback",
+        "itag": 18,
+        "mimeType": 'video/mp4; codecs="avc1.42001E, mp4a.40.2"',
+        "is_otf": False,
+        "contentLength": "1024",
+    }
+    stream = Stream(stream_data, cipher_signature.streams[0]._monostate)
+    assert stream.bitrate is None
+    assert stream.filesize_approx == 1024
