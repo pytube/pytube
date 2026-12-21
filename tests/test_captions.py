@@ -264,13 +264,14 @@ def test_caption_vtt_txt_and_json_formats():
 
     assert cap.float_to_vtt_time_format(3.9999) == "00:00:04.000"
     assert cap.float_to_srt_time_format(3.9999) == "00:00:04,000"
+    assert cap.float_to_srt_time_format(90000.0) == "25:00:00,000"
 
     escaped_xml = (
         '<transcript><text start="1" dur="2">'
-        'Use &lt;name&gt; &amp; a&amp;#10;b'
+        'Use &lt;name&gt; &amp; a --&gt; b &amp;#10;c'
         '</text></transcript>'
     )
     assert cap.xml_caption_to_vtt(escaped_xml) == (
-        "WEBVTT\n\n00:00:01.000 --> 00:00:03.000\nUse &lt;name> &amp; a b"
+        "WEBVTT\n\n00:00:01.000 --> 00:00:03.000\nUse &lt;name&gt; &amp; a --&gt; b c"
     )
-    assert cap.xml_caption_to_txt(escaped_xml) == "Use <name> & a b"
+    assert cap.xml_caption_to_txt(escaped_xml) == "Use <name> & a --> b c"

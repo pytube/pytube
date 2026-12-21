@@ -1,5 +1,4 @@
 import os
-import time
 import json
 import xml.etree.ElementTree as ElementTree
 from html import unescape
@@ -133,8 +132,9 @@ class Caption:
         """
         total_ms = int(round(d * 1000))
         whole, ms = divmod(total_ms, 1000)
-        time_fmt = time.strftime("%H:%M:%S,", time.gmtime(whole))
-        return f"{time_fmt}{ms:03d}"
+        hours, rem = divmod(whole, 3600)
+        minutes, secs = divmod(rem, 60)
+        return f"{hours:02d}:{minutes:02d}:{secs:02d},{ms:03d}"
 
     @classmethod
     def float_to_vtt_time_format(cls, d: float) -> str:
@@ -170,7 +170,7 @@ class Caption:
         segments = [
             f"{self.float_to_vtt_time_format(start)} --> "
             f"{self.float_to_vtt_time_format(start + duration)}\n"
-            f"{text.replace('&', '&amp;').replace('<', '&lt;')}"
+            f"{text.replace('&', '&amp;').replace('<', '&lt;').replace('>', '&gt;')}"
             for start, duration, text in cues
         ]
         if not segments:
