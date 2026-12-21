@@ -7,7 +7,7 @@ help:
 	@echo "test        - run unit tests"
 	@echo "test-live   - run opt-in live YouTube E2E tests"
 	@echo "coverage    - run unit tests with coverage"
-	@echo "lint        - run flake8 on pytube and tests"
+	@echo "lint        - run ruff on pytube and tests"
 	@echo "docs        - build multi-language Sphinx HTML docs"
 	@echo "build       - build sdist and wheel into dist/"
 	@echo "clean       - remove build, test, coverage, and Python artifacts"
@@ -27,7 +27,7 @@ coverage:
 	$(PYTHON) -m coverage report
 
 lint:
-	$(PYTHON) -m flake8 pytube tests
+	$(PYTHON) -m ruff check pytube tests
 
 docs:
 	$(PYTHON) -m sphinx -b html docs docs/_build/html

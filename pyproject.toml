@@ -48,7 +48,7 @@ test = [
     "pytest",
     "pytest-mock",
     "coverage",
-    "flake8",
+    "ruff",
 ]
 dev = [
     "pytube[test]",
@@ -78,3 +78,15 @@ markers = [
     "live: hits live YouTube endpoints (deselected by default)",
 ]
 addopts = '-m "not live"'
+
+[tool.ruff]
+line-length = 95
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "W"]
+ignore = ["E203", "E741"]
+
+[tool.ruff.lint.per-file-ignores]
+# Docstring contains a 93-char MDN URL with a legacy `# noqa:E501`.
+"pytube/cipher.py" = ["E501"]

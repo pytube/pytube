@@ -4,13 +4,23 @@
 
 pytube requires Python 3.11 or greater.
 
+With [`uv`](https://docs.astral.sh/uv/) (recommended):
+
+```bash
+uv sync --extra dev
+uv run pytest
+uv run ruff check pytube tests
+```
+
+Or with standard `pip`:
+
 ```bash
 python3 -m pip install -e ".[dev]"
 python3 -m pytest
-python3 -m flake8 pytube tests
+python3 -m ruff check pytube tests
 ```
 
-If you use `uv` or `direnv`, `.envrc` activates `.venv` automatically.
+If you use `direnv`, `.envrc` activates `.venv` automatically.
 
 ### Did you find a bug?
 
@@ -20,11 +30,11 @@ If you use `uv` or `direnv`, `.envrc` activates `.venv` automatically.
 ### Did you write a patch that fixes a bug?
 
 * Open a GitHub pull request with the patch and clearly describe the problem and solution. Reference the relevant issue number if applicable.
-* Make sure `python3 -m pytest` and `python3 -m flake8 pytube tests` pass.
+* Make sure `pytest` and `ruff check pytube tests` pass.
 
 ### Did you fix whitespace, format code, or make a purely cosmetic patch?
 
-Changes that are purely cosmetic and do not improve stability, functionality, or testability are generally not accepted. Follow the project's `.flake8` settings and `.editorconfig`.
+Changes that are purely cosmetic and do not improve stability, functionality, or testability are generally not accepted. Follow the project's `[tool.ruff]` settings in `pyproject.toml` and `.editorconfig`.
 
 ### Do you intend to add a new feature or change an existing one?
 

@@ -36,6 +36,6 @@ jobs:
       - name: Run pytest with coverage
         run: python -m coverage run -m pytest
 
-      - name: Run flake8
+      - name: Run ruff
         if: ${{ !matrix.experimental }}
-        run: python -m flake8 pytube tests
+        run: python -m ruff check pytube tests

@@ -28,9 +28,9 @@ repos:
         name: Validate TOML
       - id: check-ast
         name: Check Python AST
-  - repo: https://github.com/PyCQA/flake8
-    rev: 7.5.0
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.17.8
     hooks:
-      - id: flake8
-        name: Lint with flake8
+      - id: ruff-check
+        name: Lint with ruff
         args: [pytube, tests]
