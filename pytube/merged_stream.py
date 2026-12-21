@@ -12,11 +12,12 @@ import copy
 import shutil
 import subprocess  # nosec
 import tempfile
-from typing import Optional
+from datetime import datetime
+from typing import BinaryIO, List, Optional
 
 from pytube import exceptions
 from pytube.helpers import safe_filename, target_directory
-from pytube.streams import Stream
+from pytube.streams import Stream, _size_in_units
 
 logger = logging.getLogger(__name__)
 
@@ -53,12 +54,23 @@ def ffmpeg_path() -> Optional[str]:
     return shutil.which('ffmpeg')
 
 
+def ffprobe_path() -> Optional[str]:
+    """Return the path of the ffprobe executable, or None if it isn't found."""
+    return shutil.which('ffprobe')
+
+
+# Written into the merged file's comment tag, so a later download can tell
+# whether an existing file is this exact merge.
+_TAG_PREFIX = 'pytube-merge '
+
+
 class MergedStream:
     """A video-only stream and an audio-only stream, merged on download.
 
-    It has the parts of the :class:`Stream <pytube.Stream>` interface that
-    describe and download a video, so it can be used where a progressive
-    stream would be.
+    It has the :class:`Stream <pytube.Stream>` interface for describing and
+    downloading a video, so it can be used where a progressive stream would
+    be. There is no single ``url``: use ``video_stream.url`` and
+    ``audio_stream.url``.
     """
 
     is_progressive = False
@@ -134,6 +146,45 @@ class MergedStream:
         )
 
     @property
+    def filesize_kb(self) -> float:
+        return _size_in_units(self.filesize, 1)
+
+    @property
+    def filesize_mb(self) -> float:
+        return _size_in_units(self.filesize, 2)
+
+    @property
+    def filesize_gb(self) -> float:
+        return _size_in_units(self.filesize, 3)
+
+    @property
+    def bitrate(self) -> Optional[int]:
+        """Combined bitrate of the two streams."""
+        if self.video_stream.bitrate is None or self.audio_stream.bitrate is None:
+            return None
+        return self.video_stream.bitrate + self.audio_stream.bitrate
+
+    @property
+    def codecs(self) -> List[str]:
+        return [c for c in (self.video_codec, self.audio_codec) if c]
+
+    @property
+    def expiration(self) -> datetime:
+        """When the first of the two stream urls expires."""
+        return min(self.video_stream.expiration, self.audio_stream.expiration)
+
+    @property
+    def _merge_tag(self) -> str:
+        """Identifies this merge: the video and the two streams' itags."""
+        video = getattr(self.video_stream._monostate, 'video_id', None)
+        if not video:
+            video = safe_filename(self.title)
+        return (
+            f'{_TAG_PREFIX}{video}:{self.video_stream.itag}'
+            f'+{self.audio_stream.itag}'
+        )
+
+    @property
     def default_filename(self) -> str:
         return f'{safe_filename(self.title)}.{self.subtype}'
 
@@ -150,9 +201,29 @@ class MergedStream:
         return os.path.join(target_directory(output_path), filename)
 
     def exists_at_path(self, file_path: str) -> bool:
-        # The merged size isn't known in advance. download() only moves a
-        # finished merge into place, so a non-empty file there is complete.
-        return os.path.isfile(file_path) and os.path.getsize(file_path) > 0
+        """Whether file_path is a finished download of this same merge.
+
+        The merged size isn't known in advance, so the file's comment tag,
+        written by :meth:`download`, is compared with this merge's video and
+        itags. A file from another video, resolution or download method
+        doesn't match, nor does any file when ffprobe isn't installed.
+        """
+        if not (os.path.isfile(file_path) and os.path.getsize(file_path) > 0):
+            return False
+        ffprobe = ffprobe_path()
+        if ffprobe is None:
+            return False
+        result = subprocess.run(  # nosec
+            [
+                ffprobe, '-v', 'error', '-show_entries', 'format_tags=comment',
+                '-of', 'default=noprint_wrappers=1:nokey=1', file_path,
+            ],
+            capture_output=True, text=True,
+        )
+        return (
+            result.returncode == 0
+            and result.stdout.strip() == self._merge_tag
+        )
 
     def download(
         self,
@@ -195,6 +266,18 @@ class MergedStream:
             self._on_complete(file_path)
             return file_path
 
+        self._merge(ffmpeg, file_path, timeout, max_retries)
+        self._on_complete(file_path)
+        return file_path
+
+    def _merge(
+        self,
+        ffmpeg: str,
+        file_path: str,
+        timeout: Optional[int] = None,
+        max_retries: Optional[int] = 0
+    ) -> None:
+        """Download the parts and merge them into file_path."""
         staging = tempfile.mkdtemp(
             prefix='.pytube-merge-', dir=os.path.dirname(file_path)
         )
@@ -216,7 +299,8 @@ class MergedStream:
                 ffmpeg, '-y', '-loglevel', 'error',
                 '-i', parts[0], '-i', parts[1],
                 '-map', '0:v:0', '-map', '1:a:0',
-                '-c', 'copy', '-f', _MUXERS.get(self.subtype, self.subtype),
+                '-c', 'copy', '-metadata', f'comment={self._merge_tag}',
+                '-f', _MUXERS.get(self.subtype, self.subtype),
                 merged,
             ]
             logger.debug('merging with %s', command)
@@ -231,10 +315,23 @@ class MergedStream:
         finally:
             shutil.rmtree(staging, ignore_errors=True)
 
-        self._on_complete(file_path)
-        return file_path
+    def stream_to_buffer(self, buffer: BinaryIO) -> None:
+        """Write the merged media to a buffer.
 
-    def _on_complete(self, file_path: str) -> None:
+        The parts are merged in a temporary directory first, since ffmpeg
+        needs files to read from.
+        """
+        ffmpeg = ffmpeg_path()
+        if ffmpeg is None:
+            raise exceptions.FFmpegNotFound(self.video_stream.itag)
+        with tempfile.TemporaryDirectory(prefix='pytube-merge-') as directory:
+            path = os.path.join(directory, f'merged.{self.subtype}')
+            self._merge(ffmpeg, path)
+            with open(path, 'rb') as fh:
+                shutil.copyfileobj(fh, buffer)
+        self._on_complete(None)
+
+    def _on_complete(self, file_path: Optional[str]) -> None:
         on_complete = self.video_stream._monostate.on_complete
         if on_complete:
             on_complete(self, file_path)

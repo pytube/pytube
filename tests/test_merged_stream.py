@@ -1,4 +1,5 @@
 """Tests for picking and downloading merged video and audio streams."""
+import io
 import os
 from unittest import mock
 
@@ -250,12 +251,28 @@ def test_container_given_to_ffmpeg_for_any_filename(
     assert command[command.index('-f') + 1] == 'matroska'
 
 
+def _ffprobe(stdout):
+    result = mock.Mock()
+    result.returncode = 0
+    result.stdout = stdout + '\n'
+    return result
+
+
+FFPROBE = mock.patch(
+    'pytube.merged_stream.ffprobe_path', return_value='/usr/bin/ffprobe'
+)
+
+
 @mock.patch('pytube.merged_stream.subprocess.run')
+@FFPROBE
 @FFMPEG
 @mock.patch('pytube.streams.Stream.download')
-def test_download_skips_existing_file(download, which, run, merged, tmp_path):
+def test_download_skips_the_same_merge(
+    download, which, probe, run, merged, tmp_path
+):
     existing = tmp_path / 'out.mp4'
     existing.write_bytes(b'already here')
+    run.return_value = _ffprobe(merged._merge_tag)
     completed = []
     merged.video_stream._monostate.on_complete = (
         lambda stream, path: completed.append(stream)
@@ -265,8 +282,78 @@ def test_download_skips_existing_file(download, which, run, merged, tmp_path):
 
     assert path == str(existing)
     download.assert_not_called()
-    run.assert_not_called()
+    assert run.call_count == 1
+    assert run.call_args[0][0][0] == '/usr/bin/ffprobe'
     assert completed == [merged]
+
+
+@pytest.mark.parametrize('tag', [
+    '',  # an audio-only download, or any file pytube didn't merge
+    'pytube-merge someothervideo:137+140',
+    'pytube-merge {video}:136+140',  # another resolution
+])
+@mock.patch('pytube.merged_stream.subprocess.run')
+@FFPROBE
+@FFMPEG
+@PARTS
+def test_download_replaces_a_different_file(
+    which, probe, run, merged, tmp_path, tag
+):
+    existing = tmp_path / 'out.mp4'
+    existing.write_bytes(b'something else')
+    video = merged._merge_tag.split(' ')[1].split(':')[0]
+    merge = _fake_ffmpeg()
+    run.side_effect = lambda command, **kw: (
+        _ffprobe(tag.format(video=video))
+        if command[0].endswith('ffprobe') else merge(command, **kw)
+    )
+
+    merged.download(output_path=str(tmp_path), filename='out.mp4')
+
+    assert existing.read_bytes() == b'merged'
+
+
+@mock.patch('pytube.merged_stream.subprocess.run')
+@mock.patch('pytube.merged_stream.ffprobe_path', return_value=None)
+@FFMPEG
+@PARTS
+def test_download_without_ffprobe_never_skips(which, probe, run, merged, tmp_path):
+    (tmp_path / 'out.mp4').write_bytes(b'something')
+    run.side_effect = _fake_ffmpeg()
+
+    merged.download(output_path=str(tmp_path), filename='out.mp4')
+
+    assert (tmp_path / 'out.mp4').read_bytes() == b'merged'
+
+
+@mock.patch('pytube.merged_stream.subprocess.run')
+@FFMPEG
+@PARTS
+def test_merge_tags_the_file(which, run, merged, tmp_path):
+    run.side_effect = _fake_ffmpeg()
+    merged.download(output_path=str(tmp_path), filename='out.mp4')
+    command = run.call_args[0][0]
+    assert command[command.index('-metadata') + 1] == (
+        f'comment={merged._merge_tag}'
+    )
+    assert merged._merge_tag.endswith(':137+140')
+
+
+@mock.patch('pytube.merged_stream.subprocess.run')
+@FFMPEG
+@PARTS
+def test_stream_to_buffer(which, run, merged):
+    run.side_effect = _fake_ffmpeg()
+    completed = []
+    merged.video_stream._monostate.on_complete = (
+        lambda stream, path: completed.append((stream, path))
+    )
+    buffer = io.BytesIO()
+
+    merged.stream_to_buffer(buffer)
+
+    assert buffer.getvalue() == b'merged'
+    assert completed == [(merged, None)]
 
 
 def test_merged_stream_describes_both_parts(merged):
@@ -275,6 +362,21 @@ def test_merged_stream_describes_both_parts(merged):
     ) as filesize:
         filesize.side_effect = [100, 20]
         assert merged.filesize == 120
+    with mock.patch.object(
+        type(merged.video_stream), 'filesize', new_callable=mock.PropertyMock
+    ) as filesize:
+        filesize.return_value = 1024 * 1024
+        assert merged.filesize_mb == 2.0
+        assert merged.filesize_kb == 2048.0
+    assert merged.bitrate == (
+        merged.video_stream.bitrate + merged.audio_stream.bitrate
+    )
+    assert merged.codecs == [
+        merged.video_stream.video_codec, merged.audio_stream.audio_codec
+    ]
+    assert merged.expiration == min(
+        merged.video_stream.expiration, merged.audio_stream.expiration
+    )
     assert merged.itag == 137
     assert merged.abr == '128kbps'
     assert merged.mime_type == 'video/mp4'
