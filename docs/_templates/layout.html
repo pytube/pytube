@@ -1,4 +1,29 @@
 {% extends "!layout.html" %}
+{% block extrahead %}
+  {{ super() }}
+  <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-PGF54Q63"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+  </script>
+  {%- set page_path = (pagename ~ ".html") if pagename else "index.html" -%}
+  {%- set base = "https://pytube.github.io/pytube/" -%}
+  {%- set lang_map = {"pt-BR": "pt_BR", "zh-CN": "zh_CN"} -%}
+  {%- set lang_dir = lang_map.get(language, language) -%}
+  {%- set canonical_url = base ~ page_path if lang_dir == "en" else base ~ lang_dir ~ "/" ~ page_path -%}
+  <meta name="description" content="pytube is a lightweight, Pythonic, dependency-free Python library and CLI for downloading YouTube videos, audio, captions, chapters, playlists, and channels.">
+  <meta property="og:site_name" content="pytube">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="{{ title|striptags|e }} — pytube">
+  <meta property="og:description" content="Lightweight, dependency-free Python library and CLI for downloading YouTube videos, captions, chapters, playlists, and channels.">
+  <meta property="og:url" content="{{ canonical_url }}">
+  <link rel="alternate" hreflang="en" href="{{ base ~ page_path }}">
+  <link rel="alternate" hreflang="es" href="{{ base ~ 'es/' ~ page_path }}">
+  <link rel="alternate" hreflang="pt-BR" href="{{ base ~ 'pt_BR/' ~ page_path }}">
+  <link rel="alternate" hreflang="zh-Hans" href="{{ base ~ 'zh_CN/' ~ page_path }}">
+  <link rel="alternate" hreflang="x-default" href="{{ base ~ page_path }}">
+{% endblock %}
 {% block sidebartitle %}
   {{ super() }}
   {%- set index_path = pathto('index') -%}

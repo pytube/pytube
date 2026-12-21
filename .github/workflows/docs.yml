@@ -37,8 +37,27 @@ jobs:
         run: |
           python -m sphinx -b html docs docs/_build/html
           for lang in es pt_BR zh_CN; do
-            python -m sphinx -b html -D language="$lang" docs "docs/_build/html/$lang"
+            python -m sphinx -b html -D language="$lang" -D html_baseurl="https://pytube.github.io/pytube/$lang/" docs "docs/_build/html/$lang"
           done
+          python - <<'PY'
+          import pathlib
+          import xml.etree.ElementTree as ET
+
+          root = pathlib.Path("docs/_build/html")
+          base = "https://pytube.github.io/pytube/"
+          skip_dirs = {"_static", "_sources", "_modules", "_images"}
+          skip_files = {"search.html", "genindex.html", "py-modindex.html"}
+
+          urlset = ET.Element("urlset", xmlns="http://www.sitemaps.org/schemas/sitemap/0.9")
+          for html in sorted(root.rglob("*.html")):
+              rel = html.relative_to(root)
+              if any(p in skip_dirs for p in rel.parts) or rel.name in skip_files:
+                  continue
+              url = ET.SubElement(urlset, "url")
+              ET.SubElement(url, "loc").text = base + rel.as_posix()
+          ET.ElementTree(urlset).write(root / "sitemap.xml", encoding="utf-8", xml_declaration=True)
+          (root / "robots.txt").write_text(f"User-agent: *\nAllow: /\nSitemap: {base}sitemap.xml\n")
+          PY
           touch docs/_build/html/.nojekyll
 
       - name: Configure Pages
