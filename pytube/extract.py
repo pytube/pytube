@@ -957,7 +957,7 @@ def heatmap(initial_data: Dict) -> List[HeatmapMarker]:
             or markers_list.get("markerType") != "MARKER_TYPE_HEATMAP"
         ):
             continue
-        for marker in markers_list.get("markers", []):
+        for marker in markers_list.get("markers") or []:
             if not isinstance(marker, dict):
                 continue
             if (
@@ -965,13 +965,15 @@ def heatmap(initial_data: Dict) -> List[HeatmapMarker]:
                 or "intensityScoreNormalized" not in marker
             ):
                 continue
-            result.append(
-                HeatmapMarker(
+            try:
+                entry = HeatmapMarker(
                     start_seconds=float(marker["startMillis"]) / 1000.0,
                     duration_seconds=float(marker.get("durationMillis", 0)) / 1000.0,
                     value=float(marker["intensityScoreNormalized"]),
                 )
-            )
+            except (TypeError, ValueError):
+                continue
+            result.append(entry)
         if result:
             break
     return result
