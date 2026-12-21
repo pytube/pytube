@@ -55,3 +55,15 @@ example, ``'EgIQAQ=='`` filters to videos only)::
     >>> s = Search('python tutorial', params='EgIQAQ==')
     >>> len(s.results)
     20
+
+Searching Playlists and Channels
+--------------------------------
+
+Use ``.playlists`` and ``.channels`` to retrieve :class:`Playlist <pytube.contrib.playlist.Playlist>`
+and :class:`Channel <pytube.contrib.channel.Channel>` objects from search::
+
+    >>> s = Search('python tutorial')
+    >>> s.playlists
+    [<pytube.contrib.playlist.Playlist object: ...>, ...]
+    >>> s.channels
+    [<pytube.contrib.channel.Channel object: ...>, ...]

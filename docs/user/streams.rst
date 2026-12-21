@@ -59,6 +59,14 @@ check the result before downloading::
     >>> if stream is not None:
     ...     stream.download()
 
+To avoid leaving a partial file behind if a download is interrupted or stops
+early, pass ``atomic=True``. Pytube downloads into a unique temporary file in
+the target directory, verifies the downloaded byte count when ``filesize`` is
+known, preserves existing destination permissions on overwrite, and replaces
+the output path only on completion::
+
+    >>> stream.download(atomic=True)
+
 Filtering Streams
 =================
 
