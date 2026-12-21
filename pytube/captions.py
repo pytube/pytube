@@ -4,10 +4,52 @@ import time
 import json
 import xml.etree.ElementTree as ElementTree
 from html import unescape
-from typing import Dict, Optional
+from typing import Dict, List, Optional, Tuple
+from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 from pytube import request
 from pytube.helpers import safe_filename, target_directory
+
+
+def _with_format(url: str, fmt: str) -> str:
+    """Return the caption url with its ``fmt`` query parameter set to ``fmt``."""
+    parts = urlsplit(url)
+    query = [(k, v) for k, v in parse_qsl(parts.query, keep_blank_values=True)
+             if k != "fmt"]
+    query.append(("fmt", fmt))
+    return urlunsplit(parts._replace(query=urlencode(query)))
+
+
+def _clean_caption_text(text: str) -> str:
+    return unescape(" ".join(text.split()))
+
+
+def _format1_cues(root) -> List[Tuple[float, float, str]]:
+    cues = []
+    for child in root:
+        if "start" not in child.attrib:
+            continue
+        start = float(child.attrib["start"])
+        duration = float(child.attrib.get("dur", 0.0))
+        cues.append((start, duration, _clean_caption_text(child.text or "")))
+    return cues
+
+
+def _format3_cues(body) -> List[Tuple[float, float, str]]:
+    cues = []
+    for p in body.iter("p"):
+        if "t" not in p.attrib:
+            continue
+        # Words of auto-generated captions come as <s> children, each
+        # carrying its own leading space.
+        text = _clean_caption_text("".join(p.itertext()))
+        if not text:
+            # Empty "append" paragraphs only keep the previous line on screen.
+            continue
+        start = float(p.attrib["t"]) / 1000
+        duration = float(p.attrib.get("d", 0)) / 1000
+        cues.append((start, duration, text))
+    return cues
 
 
 class Caption:
@@ -46,8 +88,7 @@ class Caption:
     @property
     def json_captions(self) -> dict:
         """Download and parse the json caption tracks."""
-        json_captions_url = self.url.replace('fmt=srv3','fmt=json3')
-        text = request.get(json_captions_url)
+        text = request.get(_with_format(self.url, 'json3'))
         parsed = json.loads(text)
         assert parsed['wireMagic'] == 'pb3', 'Unexpected captions format'
         return parsed
@@ -78,26 +119,28 @@ class Caption:
     def xml_caption_to_srt(self, xml_captions: str) -> str:
         """Convert xml caption tracks to "SubRip Subtitle (srt)".
 
+        Handles both the original ``<transcript><text start dur>`` format,
+        with times in seconds, and YouTube's format 3
+        (``<timedtext format="3"><body><p t d>``), with times in
+        milliseconds and the words of a line split into ``<s>`` elements.
+
         :param str xml_captions:
             XML formatted caption tracks.
         """
-        segments = []
         root = ElementTree.fromstring(xml_captions)
-        for i, child in enumerate(list(root)):
-            text = child.text or ""
-            caption = unescape(text.replace("\n", " ").replace("  ", " "),)
-            try:
-                duration = float(child.attrib["dur"])
-            except KeyError:
-                duration = 0.0
-            start = float(child.attrib["start"])
-            end = start + duration
-            sequence_number = i + 1  # convert from 0-indexed to 1.
+        body = root.find("body")
+        if body is not None:
+            cues = _format3_cues(body)
+        else:
+            cues = _format1_cues(root)
+
+        segments = []
+        for sequence_number, (start, duration, text) in enumerate(cues, 1):
             line = "{seq}\n{start} --> {end}\n{text}\n".format(
                 seq=sequence_number,
                 start=self.float_to_srt_time_format(start),
-                end=self.float_to_srt_time_format(end),
-                text=caption,
+                end=self.float_to_srt_time_format(start + duration),
+                text=text,
             )
             segments.append(line)
         return "\n".join(segments).strip()
