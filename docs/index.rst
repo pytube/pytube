@@ -12,8 +12,9 @@ Release v\ |version|. (:ref:`Installation<install>`)
   :alt: Python Versions
   :target: https://pypi.python.org/pypi/pytube/
 
-.. image:: https://readthedocs.org/projects/python-pytube/badge/?version=latest&style=flat-square
-  :alt: Readthedocs
+.. image:: https://github.com/pytube/pytube/actions/workflows/docs.yml/badge.svg
+  :alt: Documentation
+  :target: https://pytube.github.io/pytube/
 
 **pytube** is a lightweight, Pythonic, dependency-free, library (and
 command-line utility) for downloading YouTube Videos.

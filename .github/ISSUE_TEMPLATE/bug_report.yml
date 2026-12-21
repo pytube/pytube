@@ -1,0 +1,66 @@
+name: Bug report
+description: Create a report to help us improve
+title: "[BUG] "
+labels: ["bug"]
+body:
+  - type: checkboxes
+    id: checklist
+    attributes:
+      label: Before creating an issue
+      options:
+        - label: I installed the latest version from source (`python -m pip install git+https://github.com/pytube/pytube`) and reproduced the bug.
+          required: true
+        - label: I searched existing issues and this is not a duplicate.
+          required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: Describe the bug
+      description: A clear and concise description of what the bug is.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: To Reproduce
+      description: |
+        Please provide:
+        - The video or playlist URL causing the error.
+        - The code where the problem occurs.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+      description: A clear and concise description of what you expected to happen.
+    validations:
+      required: true
+  - type: textarea
+    id: output
+    attributes:
+      label: Output / Traceback
+      description: Full exception traceback, if pytube raises one.
+      render: shell
+    validations:
+      required: false
+  - type: input
+    id: python-version
+    attributes:
+      label: Python version
+      description: Output of `python --version`
+    validations:
+      required: true
+  - type: input
+    id: pytube-version
+    attributes:
+      label: Pytube version
+      description: Output of `python -c "import pytube; print(pytube.__version__)"`
+    validations:
+      required: true
+  - type: input
+    id: install-command
+    attributes:
+      label: Command used to install pytube
+    validations:
+      required: true
