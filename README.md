@@ -34,7 +34,7 @@ Furthermore, *pytube* includes a command-line utility, allowing you to download 
 
 ## Features
 
-- Support for both progressive & DASH streams
+- Support for both progressive & DASH streams, merging DASH video and audio with ffmpeg when it's installed
 - Support for downloading the complete playlist
 - Easily register ``on_download_progress`` & ``on_download_complete`` callbacks
 - Command-line interfaced included
@@ -70,19 +70,21 @@ To download a video using the library in a script, you'll need to import the You
 
 ```python
  >>> from pytube import YouTube
- >>> YouTube('https://youtu.be/2lAe1cqCOXo').streams.first().download()
- >>> yt = YouTube('http://youtube.com/watch?v=2lAe1cqCOXo')
- >>> yt.streams
-  ... .filter(progressive=True, file_extension='mp4')
-  ... .order_by('resolution')
-  ... .desc()
-  ... .first()
-  ... .download()
+ >>> yt = YouTube('https://youtube.com/watch?v=2lAe1cqCOXo')
+ >>> yt.streams.get_highest_resolution().download()
+ >>> yt.streams.get_audio_only().download()
+```
+
+YouTube now often serves a video's picture and sound as separate streams, with no stream that has both. When that happens, `get_highest_resolution()`, `get_lowest_resolution()` and `get_by_resolution()` return a `MergedStream`: its `download()` fetches the video and audio and merges them into one file with [ffmpeg](https://ffmpeg.org), which needs to be installed and on your `PATH`. Without ffmpeg it raises `FFmpegNotFound`, and you can still download the parts yourself:
+
+```python
+ >>> yt.streams.filter(only_video=True).order_by('resolution').last().download()
+ >>> yt.streams.get_audio_only().download()
 ```
 
 ### Using the command-line interface
 
-Using the CLI is remarkably straightforward as well. To download a video at the highest progressive quality, you can use the following command:
+Using the CLI is remarkably straightforward as well. To download a video at the highest quality with both video and audio, you can use the following command (it uses ffmpeg to merge separate video and audio streams):
 ```bash
 $ pytube https://youtube.com/watch?v=2lAe1cqCOXo
 ```
