@@ -11,6 +11,7 @@ from pytube import Channel, Playlist, Search, YouTube
 pytestmark = pytest.mark.live
 
 SAMPLE_VIDEO_URL = "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
+SAMPLE_CHAPTERS_VIDEO_URL = "https://www.youtube.com/watch?v=aircAruvnKk"
 SAMPLE_CHANNEL_URL = "https://www.youtube.com/@3blue1brown"
 SAMPLE_PLAYLIST_URL = (
     "https://www.youtube.com/playlist?list=PLillGF-RfqbbnEGy3ROiLWk7JMCuSyQtX"
@@ -73,3 +74,16 @@ def test_playlist_videos():
     sample = playlist.video_urls[:3]
     assert len(sample) == 3
     assert all(url.startswith("https://www.youtube.com/watch?v=") for url in sample)
+
+
+def test_youtube_chapters():
+    yt = YouTube(SAMPLE_CHAPTERS_VIDEO_URL)
+    chapters = yt.chapters
+    assert len(chapters) >= 10
+    assert chapters[0].title
+    assert chapters[0].start_seconds == 0
+    assert chapters[0].start_label == "0:00:00"
+    assert chapters[0].duration > 0
+
+    no_chapters = YouTube(SAMPLE_VIDEO_URL).chapters
+    assert no_chapters == []
