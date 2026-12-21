@@ -17,7 +17,6 @@ setup(
     name="pytube",
     version=__version__,  # noqa: F821
     author="Ronnie Ghose, Taylor Fox Dahlin, Nick Ficano",
-    author_email="hey@pytube.io",
     packages=["pytube", "pytube.contrib"],
     package_data={"": ["LICENSE"],},
     url="https://github.com/pytube/pytube",
@@ -52,7 +51,7 @@ setup(
     python_requires=">=3.7",
     project_urls={
         "Bug Reports": "https://github.com/pytube/pytube/issues",
-        "Read the Docs": "https://pytube.io",
+        "Documentation": "https://pytube.github.io/pytube/",
     },
     keywords=["youtube", "download", "video", "stream",],
 )
