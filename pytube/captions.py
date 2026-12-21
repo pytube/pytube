@@ -1,4 +1,3 @@
-import math
 import os
 import time
 import json
@@ -21,7 +20,7 @@ def _with_format(url: str, fmt: str) -> str:
 
 
 def _clean_caption_text(text: str) -> str:
-    return unescape(" ".join(text.split()))
+    return " ".join(unescape(text).split())
 
 
 def _format1_cues(root) -> List[Tuple[float, float, str]]:
@@ -132,10 +131,10 @@ class Caption:
 
         float_to_srt_time_format(3.89) -> '00:00:03,890'
         """
-        fraction, whole = math.modf(d)
+        total_ms = int(round(d * 1000))
+        whole, ms = divmod(total_ms, 1000)
         time_fmt = time.strftime("%H:%M:%S,", time.gmtime(whole))
-        ms = f"{fraction:.3f}".replace("0.", "")
-        return time_fmt + ms
+        return f"{time_fmt}{ms:03d}"
 
     @classmethod
     def float_to_vtt_time_format(cls, d: float) -> str:
@@ -170,7 +169,8 @@ class Caption:
         cues = self._extract_cues(xml_captions)
         segments = [
             f"{self.float_to_vtt_time_format(start)} --> "
-            f"{self.float_to_vtt_time_format(start + duration)}\n{text}"
+            f"{self.float_to_vtt_time_format(start + duration)}\n"
+            f"{text.replace('&', '&amp;').replace('<', '&lt;')}"
             for start, duration, text in cues
         ]
         if not segments:
