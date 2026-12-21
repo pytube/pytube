@@ -9,8 +9,6 @@
   </p>
 </div>
 
-### Actively soliciting contributors!
-
 Have ideas for how pytube can be improved? Feel free to open an issue or a pull request!
 
 # pytube
