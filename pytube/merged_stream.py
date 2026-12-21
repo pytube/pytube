@@ -9,6 +9,7 @@ file with ffmpeg, so it can be used in place of a progressive
 import logging
 import os
 import copy
+import errno
 import shutil
 import subprocess  # nosec
 import tempfile
@@ -277,7 +278,13 @@ class MergedStream:
         timeout: Optional[int] = None,
         max_retries: Optional[int] = 0
     ) -> None:
-        """Download the parts and merge them into file_path."""
+        """Download the parts and merge them into file_path.
+
+        An existing file at file_path is replaced only if it is writable,
+        as Stream.download would need, and the new file takes its mode.
+        """
+        if os.path.exists(file_path) and not os.access(file_path, os.W_OK):
+            raise PermissionError(errno.EACCES, os.strerror(errno.EACCES), file_path)
         staging = tempfile.mkdtemp(
             prefix='.pytube-merge-', dir=os.path.dirname(file_path)
         )
@@ -311,6 +318,8 @@ class MergedStream:
                 raise exceptions.FFmpegError(
                     result.returncode, result.stderr.strip()
                 )
+            if os.path.exists(file_path):
+                shutil.copymode(file_path, merged)
             os.replace(merged, file_path)
         finally:
             shutil.rmtree(staging, ignore_errors=True)

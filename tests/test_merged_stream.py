@@ -251,6 +251,40 @@ def test_container_given_to_ffmpeg_for_any_filename(
     assert command[command.index('-f') + 1] == 'matroska'
 
 
+@mock.patch('pytube.merged_stream.subprocess.run')
+@FFMPEG
+@PARTS
+def test_replacing_a_file_keeps_its_mode(which, run, merged, tmp_path):
+    run.side_effect = _fake_ffmpeg()
+    existing = tmp_path / 'out.mp4'
+    existing.write_bytes(b'old')
+    existing.chmod(0o600)
+
+    merged.download(
+        output_path=str(tmp_path), filename='out.mp4', skip_existing=False
+    )
+
+    assert existing.read_bytes() == b'merged'
+    assert existing.stat().st_mode & 0o777 == 0o600
+
+
+@mock.patch('pytube.merged_stream.subprocess.run')
+@FFMPEG
+@mock.patch('pytube.streams.Stream.download')
+def test_read_only_file_is_not_replaced(download, which, run, merged, tmp_path):
+    existing = tmp_path / 'out.mp4'
+    existing.write_bytes(b'keep me')
+    with mock.patch('pytube.merged_stream.os.access', return_value=False):
+        with pytest.raises(PermissionError):
+            merged.download(
+                output_path=str(tmp_path), filename='out.mp4',
+                skip_existing=False,
+            )
+    assert existing.read_bytes() == b'keep me'
+    download.assert_not_called()
+    assert os.listdir(tmp_path) == ['out.mp4']
+
+
 def _ffprobe(stdout):
     result = mock.Mock()
     result.returncode = 0
