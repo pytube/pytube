@@ -154,7 +154,9 @@ class Caption:
         cues = self._extract_cues(xml_captions)
         segments = []
         for sequence_number, (start, duration, text) in enumerate(cues, 1):
-            line = f"{sequence_number}\n{self.float_to_srt_time_format(start)} --> {self.float_to_srt_time_format(start + duration)}\n{text}\n"
+            start_ts = self.float_to_srt_time_format(start)
+            end_ts = self.float_to_srt_time_format(start + duration)
+            line = f"{sequence_number}\n{start_ts} --> {end_ts}\n{text}\n"
             segments.append(line)
         return "\n".join(segments).strip()
 
