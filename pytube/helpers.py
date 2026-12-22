@@ -58,7 +58,7 @@ class DeferredGeneratorList:
                 next_item = next(self.gen)
             except StopIteration:
                 # If we can't find enough elements for the slice, raise an IndexError
-                raise IndexError
+                raise IndexError from None
             else:
                 self._elements.append(next_item)
 
@@ -81,7 +81,7 @@ class DeferredGeneratorList:
         try:
             curr_element = self[self.iter_index]
         except IndexError:
-            raise StopIteration
+            raise StopIteration from None
         self.iter_index += 1
         return curr_element  # noqa:R504
 
@@ -308,7 +308,7 @@ def create_mock_html_json(vid_id) -> dict[str, Any]:
         Dict used to generate the json.gz file
     """
     from pytube import YouTube
-    gzip_filename = 'yt-video-%s-html.json.gz' % vid_id
+    gzip_filename = f'yt-video-{vid_id}-html.json.gz'
 
     # Get the pytube directory in order to navigate to /tests/mocks
     pytube_dir_path = os.path.abspath(

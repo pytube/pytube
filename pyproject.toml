@@ -85,9 +85,13 @@ line-length = 95
 target-version = "py311"
 
 [tool.ruff.lint]
-select = ["E", "F", "W"]
+select = ["E", "F", "W", "I", "UP", "B"]
 ignore = ["E203", "E741"]
 
 [tool.ruff.lint.per-file-ignores]
 # Docstring contains a 93-char MDN URL with a legacy `# noqa:E501`.
 "pytube/cipher.py" = ["E501"]
+# Import order in __init__.py avoids a circular import between __main__ and streams.
+"pytube/__init__.py" = ["I001"]
+# Tests assert exceptions raised by property/attribute access inside pytest.raises().
+"tests/**/*.py" = ["B018"]

@@ -464,7 +464,7 @@ def apply_signature(stream_manifest: dict, vid_info: dict, js: str) -> None:
                 .get("liveStreamability")
             )
             if live_stream:
-                raise LiveStreamError("UNKNOWN")
+                raise LiveStreamError("UNKNOWN") from None
         # 403 Forbidden fix.
         if "signature" in url or (
             "s" not in stream and ("&sig=" in url or "&lsig=" in url)
@@ -795,7 +795,7 @@ def chapters(initial_data: dict, length_seconds: int = 0) -> list[Chapter]:
             duration=duration,
             thumbnails=thumbnails,
         )
-        for (title, start, thumbnails), duration in zip(parsed, durations)
+        for (title, start, thumbnails), duration in zip(parsed, durations, strict=False)
     ]
 
 
@@ -886,7 +886,7 @@ def key_moments(initial_data: dict, length_seconds: int = 0) -> list[KeyMoment]:
             thumbnails=thumbnails,
         )
         for (title, start, duration, thumbnails), fallback in zip(
-            parsed, fallback_durations
+            parsed, fallback_durations, strict=False
         )
     ]
 
