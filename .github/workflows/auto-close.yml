@@ -3,34 +3,29 @@ name: Auto-close out-of-scope
 on:
   issues:
     types: [opened]
-  pull_request_target:
-    types: [opened]
 
 permissions:
   issues: write
-  pull-requests: write
 
 jobs:
   triage:
-    if: ${{ !contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.issue.author_association || github.event.pull_request.author_association) }}
+    if: ${{ !contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.issue.author_association) }}
     runs-on: ubuntu-latest
     env:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       REPO: ${{ github.repository }}
-      EVENT_NAME: ${{ github.event_name }}
-      ITEM_NUMBER: ${{ github.event.issue.number || github.event.pull_request.number }}
-      ITEM_TITLE: ${{ github.event.issue.title || github.event.pull_request.title }}
-      ITEM_BODY: ${{ github.event.issue.body || github.event.pull_request.body }}
+      ITEM_NUMBER: ${{ github.event.issue.number }}
+      ITEM_TITLE: ${{ github.event.issue.title }}
+      ITEM_BODY: ${{ github.event.issue.body }}
     steps:
       - name: Check keywords and close if matched
         run: |
-          python3 - <<'EOF'
+          python3 - <<'PY'
           import os
           import re
           import subprocess
 
           repo = os.environ["REPO"]
-          is_pr = os.environ["EVENT_NAME"] == "pull_request_target"
           number = os.environ["ITEM_NUMBER"]
           text = f"{os.environ.get('ITEM_TITLE', '')}\n{os.environ.get('ITEM_BODY', '')}".lower()
 
@@ -39,7 +34,7 @@ jobs:
                   "pytubefix",
                   r"\bpytube[-_ ]?fix\b",
                   "Closing this automatically: `pytubefix` is a separate project. "
-                  "Please open issues or PRs at https://github.com/JuanBindez/pytubefix instead.",
+                  "Please open issues at https://github.com/JuanBindez/pytubefix instead.",
               ),
               (
                   "yt-dlp",
@@ -76,19 +71,13 @@ jobs:
           name, message = matched
           print(f"Matched rule: {name}. Closing #{number}.")
 
-          if is_pr:
-              subprocess.run(
-                  ["gh", "pr", "close", number, "--repo", repo, "--comment", message],
-                  check=True,
-              )
-          else:
-              subprocess.run(
-                  [
-                      "gh", "issue", "close", number,
-                      "--repo", repo,
-                      "--reason", "not planned",
-                      "--comment", message,
-                  ],
-                  check=True,
-              )
-          EOF
+          subprocess.run(
+              [
+                  "gh", "issue", "close", number,
+                  "--repo", repo,
+                  "--reason", "not planned",
+                  "--comment", message,
+              ],
+              check=True,
+          )
+          PY
