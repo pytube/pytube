@@ -9,7 +9,7 @@ from urllib import parse
 from urllib.error import URLError
 from urllib.request import Request, urlopen
 
-from pytube.exceptions import RegexMatchError, MaxRetriesExceeded
+from pytube.exceptions import MaxRetriesExceeded, RegexMatchError
 from pytube.helpers import regex_search
 
 logger = logging.getLogger(__name__)
@@ -193,7 +193,7 @@ def stream(
     return  # pylint: disable=R1711
 
 
-@lru_cache()
+@lru_cache
 def filesize(url):
     """Fetch size in bytes of file at given URL
 
@@ -203,7 +203,7 @@ def filesize(url):
     return int(head(url)["content-length"])
 
 
-@lru_cache()
+@lru_cache
 def seq_filesize(url):
     """Fetch size in bytes of file at given URL from sequential requests
 

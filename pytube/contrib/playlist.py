@@ -1,12 +1,11 @@
 """Module to download a complete playlist from a youtube channel."""
 import json
 import logging
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
 from datetime import date, datetime
-from typing import Dict, Iterable, List, Optional, Tuple, Union
 
-from pytube import exceptions, extract, request, YouTube
-from pytube.helpers import cache, DeferredGeneratorList, install_proxy, uniqueify
+from pytube import YouTube, exceptions, extract, request
+from pytube.helpers import DeferredGeneratorList, cache, install_proxy, uniqueify
 
 logger = logging.getLogger(__name__)
 
@@ -14,7 +13,7 @@ logger = logging.getLogger(__name__)
 class Playlist(Sequence):
     """Load a YouTube playlist with URL"""
 
-    def __init__(self, url: str, proxies: Optional[Dict[str, str]] = None):
+    def __init__(self, url: str, proxies: dict[str, str] | None = None):
         if proxies:
             install_proxy(proxies)
 
@@ -100,7 +99,7 @@ class Playlist(Sequence):
             raise
         return self._sidebar_info
 
-    def _page_error(self) -> Optional[str]:
+    def _page_error(self) -> str | None:
         """Return the text of an error alert on the playlist page, if any."""
         for alert in self.initial_data.get('alerts', []):
             renderer = alert.get('alertRenderer') or alert.get(
@@ -137,8 +136,8 @@ class Playlist(Sequence):
         return self.ytcfg['INNERTUBE_API_KEY']
 
     def _paginate(
-        self, until_watch_id: Optional[str] = None
-    ) -> Iterable[List[str]]:
+        self, until_watch_id: str | None = None
+    ) -> Iterable[list[str]]:
         """Parse the video links from the page source, yields the /watch?v=
         part from video link
 
@@ -199,7 +198,7 @@ class Playlist(Sequence):
             else:
                 load_more_url, headers, data = None, None, None
 
-    def _build_continuation_url(self, continuation: str) -> Tuple[str, dict, dict]:
+    def _build_continuation_url(self, continuation: str) -> tuple[str, dict, dict]:
         """Helper method to build the url and headers required to request
         the next page of videos
 
@@ -233,7 +232,7 @@ class Playlist(Sequence):
         )
 
     @staticmethod
-    def _extract_videos(raw_json: str) -> Tuple[List[str], Optional[str]]:
+    def _extract_videos(raw_json: str) -> tuple[list[str], str | None]:
         """Extracts videos from a raw json page
 
         :param str raw_json: Input json extracted from the page or the last
@@ -333,7 +332,7 @@ class Playlist(Sequence):
         """
         return DeferredGeneratorList(self.videos_generator())
 
-    def __getitem__(self, i: Union[slice, int]) -> Union[str, List[str]]:
+    def __getitem__(self, i: slice | int) -> str | list[str]:
         return self.video_urls[i]
 
     def __len__(self) -> int:
@@ -344,7 +343,7 @@ class Playlist(Sequence):
 
     @property
     @cache
-    def last_updated(self) -> Optional[date]:
+    def last_updated(self) -> date | None:
         """Extract the date that the playlist was last updated.
 
         For some playlists, this will be a specific date, which is returned as a datetime
@@ -370,7 +369,7 @@ class Playlist(Sequence):
 
     @property
     @cache
-    def title(self) -> Optional[str]:
+    def title(self) -> str | None:
         """Extract playlist title
 
         :return: playlist title (name)
@@ -457,7 +456,7 @@ class Playlist(Sequence):
         return f"https://www.youtube.com{watch_path}"
 
 
-def _playlist_page_items(initial_data: dict) -> Optional[List[dict]]:
+def _playlist_page_items(initial_data: dict) -> list[dict] | None:
     """Return the video items of a playlist page, or None if it has none.
 
     Older pages wrap the videos in a ``playlistVideoListRenderer``; current
@@ -482,7 +481,7 @@ def _playlist_page_items(initial_data: dict) -> Optional[List[dict]]:
     return None
 
 
-def _video_id(item: dict) -> Optional[str]:
+def _video_id(item: dict) -> str | None:
     """Return the video id of a playlist item, in either page layout."""
     if "playlistVideoRenderer" in item:
         return item["playlistVideoRenderer"].get("videoId")
@@ -499,7 +498,7 @@ def _is_continuation_marker(item: dict) -> bool:
     )
 
 
-def _continuation_token(item: dict) -> Optional[str]:
+def _continuation_token(item: dict) -> str | None:
     """Return the continuation token of a playlist's last item, if it has one."""
     try:
         if "continuationItemViewModel" in item:

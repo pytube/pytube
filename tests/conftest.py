@@ -2,8 +2,9 @@
 import gzip
 import json
 import os
-import pytest
 from unittest import mock
+
+import pytest
 
 from pytube import YouTube
 

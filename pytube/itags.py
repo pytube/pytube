@@ -1,5 +1,4 @@
 """This module contains a lookup table of YouTube's itag values."""
-from typing import Dict
 
 PROGRESSIVE_VIDEO = {
     5: ("240p", "64kbps"),
@@ -129,7 +128,7 @@ _3D = [82, 83, 84, 85, 100, 101, 102]
 LIVE = [91, 92, 93, 94, 95, 96, 132, 151]
 
 
-def get_format_profile(itag: int) -> Dict:
+def get_format_profile(itag: int) -> dict:
     """Get additional format information for a given itag.
 
     :param str itag:

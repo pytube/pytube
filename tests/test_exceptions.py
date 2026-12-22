@@ -1,5 +1,6 @@
-import pytest
 from unittest import mock
+
+import pytest
 
 import pytube.exceptions as exceptions
 from pytube import YouTube

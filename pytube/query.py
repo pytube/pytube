@@ -1,6 +1,5 @@
 """This module provides a query interface for media streams and captions."""
-from collections.abc import Mapping, Sequence
-from typing import Callable, List, Optional, Union
+from collections.abc import Callable, Mapping, Sequence
 
 from pytube import Caption, Stream
 from pytube.helpers import deprecated
@@ -178,7 +177,7 @@ class StreamQuery(Sequence):
 
         return self._filter(filters)
 
-    def _filter(self, filters: List[Callable]) -> "StreamQuery":
+    def _filter(self, filters: list[Callable]) -> "StreamQuery":
         fmt_streams = self.fmt_streams
         for filter_lambda in filters:
             fmt_streams = filter(filter_lambda, fmt_streams)
@@ -235,7 +234,7 @@ class StreamQuery(Sequence):
         """
         return self
 
-    def get_by_itag(self, itag: int) -> Optional[Stream]:
+    def get_by_itag(self, itag: int) -> Stream | None:
         """Get the corresponding :class:`Stream <Stream>` for a given itag.
 
         :param int itag:
@@ -250,7 +249,7 @@ class StreamQuery(Sequence):
 
     def get_by_resolution(
         self, resolution: str
-    ) -> Optional[Union[Stream, MergedStream]]:
+    ) -> Stream | MergedStream | None:
         """Get the corresponding :class:`Stream <Stream>` for a given resolution.
 
         A progressive mp4 stream is returned when there is one. Otherwise a
@@ -275,7 +274,7 @@ class StreamQuery(Sequence):
             self.filter(adaptive=True, only_video=True, resolution=resolution)
         )
 
-    def get_lowest_resolution(self) -> Optional[Union[Stream, MergedStream]]:
+    def get_lowest_resolution(self) -> Stream | MergedStream | None:
         """Get the lowest resolution stream with both video and audio.
 
         The lowest resolution progressive mp4 stream when there is one.
@@ -306,7 +305,7 @@ class StreamQuery(Sequence):
 
     def get_highest_resolution(
         self
-    ) -> Optional[Union[Stream, MergedStream]]:
+    ) -> Stream | MergedStream | None:
         """Get the highest resolution stream with both video and audio.
 
         The highest resolution progressive stream when there is one.
@@ -334,7 +333,7 @@ class StreamQuery(Sequence):
         highest = videos.last().resolution
         return self._merged(videos.filter(resolution=highest))
 
-    def _merged(self, videos: "StreamQuery") -> Optional[MergedStream]:
+    def _merged(self, videos: "StreamQuery") -> MergedStream | None:
         """Pair the best of the given video-only streams with an audio stream.
 
         Among the videos, mp4 is preferred so the merged file is an mp4, then
@@ -359,7 +358,7 @@ class StreamQuery(Sequence):
             return None
         return MergedStream(video_stream=video, audio_stream=audio)
 
-    def get_audio_only(self, subtype: str = "mp4") -> Optional[Stream]:
+    def get_audio_only(self, subtype: str = "mp4") -> Stream | None:
         """Get highest bitrate audio stream for given codec (defaults to mp4)
 
         :param str subtype:
@@ -384,7 +383,7 @@ class StreamQuery(Sequence):
         """
         return self._filter([lambda s: s.is_otf == is_otf])
 
-    def first(self) -> Optional[Stream]:
+    def first(self) -> Stream | None:
         """Get the first :class:`Stream <Stream>` in the results.
 
         :rtype: :class:`Stream <Stream>` or None
@@ -413,7 +412,7 @@ class StreamQuery(Sequence):
             pass
 
     @deprecated("Get the size of this list directly using len()")
-    def count(self, value: Optional[str] = None) -> int:  # pragma: no cover
+    def count(self, value: str | None = None) -> int:  # pragma: no cover
         """Get the count of items in the list.
 
         :rtype: int
@@ -424,7 +423,7 @@ class StreamQuery(Sequence):
         return len(self)
 
     @deprecated("This object can be treated as a list, all() is useless")
-    def all(self) -> List[Stream]:  # pragma: no cover
+    def all(self) -> list[Stream]:  # pragma: no cover
         """Get all the results represented by this query as a list.
 
         :rtype: list
@@ -432,7 +431,7 @@ class StreamQuery(Sequence):
         """
         return self.fmt_streams
 
-    def __getitem__(self, i: Union[slice, int]):
+    def __getitem__(self, i: slice | int):
         return self.fmt_streams[i]
 
     def __len__(self) -> int:
@@ -445,7 +444,7 @@ class StreamQuery(Sequence):
 class CaptionQuery(Mapping):
     """Interface for querying the available captions."""
 
-    def __init__(self, captions: List[Caption]):
+    def __init__(self, captions: list[Caption]):
         """Construct a :class:`Caption <Caption>`.
 
         param list captions:
@@ -459,7 +458,7 @@ class CaptionQuery(Mapping):
     )
     def get_by_language_code(
         self, lang_code: str
-    ) -> Optional[Caption]:  # pragma: no cover
+    ) -> Caption | None:  # pragma: no cover
         """Get the :class:`Caption <Caption>` for a given ``lang_code``.
 
         :param str lang_code:
@@ -472,7 +471,7 @@ class CaptionQuery(Mapping):
         return self.lang_code_index.get(lang_code)
 
     @deprecated("This object can be treated as a dictionary")
-    def all(self) -> List[Caption]:  # pragma: no cover
+    def all(self) -> list[Caption]:  # pragma: no cover
         """Get all the results represented by this query as a list.
 
         :rtype: list

@@ -6,16 +6,16 @@ separate video-only and audio-only ("adaptive" or DASH) streams. A
 file with ffmpeg, so it can be used in place of a progressive
 :class:`Stream <pytube.Stream>`.
 """
-import logging
-import os
 import copy
 import errno
 import hashlib
+import logging
+import os
 import shutil
 import subprocess  # nosec
 import tempfile
 from datetime import datetime
-from typing import BinaryIO, List, Optional
+from typing import BinaryIO
 
 from pytube import exceptions
 from pytube.helpers import safe_filename, target_directory
@@ -68,12 +68,12 @@ def _check_replaceable(file_path: str) -> None:
         raise PermissionError(errno.EACCES, os.strerror(errno.EACCES), file_path)
 
 
-def ffmpeg_path() -> Optional[str]:
+def ffmpeg_path() -> str | None:
     """Return the path of the ffmpeg executable, or None if it isn't found."""
     return shutil.which('ffmpeg')
 
 
-def ffprobe_path() -> Optional[str]:
+def ffprobe_path() -> str | None:
     """Return the path of the ffprobe executable, or None if it isn't found."""
     return shutil.which('ffprobe')
 
@@ -108,23 +108,23 @@ class MergedStream:
         return self.video_stream.itag
 
     @property
-    def resolution(self) -> Optional[str]:
+    def resolution(self) -> str | None:
         return self.video_stream.resolution
 
     @property
-    def fps(self) -> Optional[int]:
+    def fps(self) -> int | None:
         return self.video_stream.fps
 
     @property
-    def abr(self) -> Optional[str]:
+    def abr(self) -> str | None:
         return self.audio_stream.abr
 
     @property
-    def video_codec(self) -> Optional[str]:
+    def video_codec(self) -> str | None:
         return self.video_stream.video_codec
 
     @property
-    def audio_codec(self) -> Optional[str]:
+    def audio_codec(self) -> str | None:
         return self.audio_stream.audio_codec
 
     @property
@@ -177,14 +177,14 @@ class MergedStream:
         return _size_in_units(self.filesize, 3)
 
     @property
-    def bitrate(self) -> Optional[int]:
+    def bitrate(self) -> int | None:
         """Combined bitrate of the two streams."""
         if self.video_stream.bitrate is None or self.audio_stream.bitrate is None:
             return None
         return self.video_stream.bitrate + self.audio_stream.bitrate
 
     @property
-    def codecs(self) -> List[str]:
+    def codecs(self) -> list[str]:
         return [c for c in (self.video_codec, self.audio_codec) if c]
 
     @property
@@ -219,9 +219,9 @@ class MergedStream:
 
     def get_file_path(
         self,
-        filename: Optional[str] = None,
-        output_path: Optional[str] = None,
-        filename_prefix: Optional[str] = None,
+        filename: str | None = None,
+        output_path: str | None = None,
+        filename_prefix: str | None = None,
     ) -> str:
         if not filename:
             filename = self.default_filename
@@ -255,12 +255,12 @@ class MergedStream:
 
     def download(
         self,
-        output_path: Optional[str] = None,
-        filename: Optional[str] = None,
-        filename_prefix: Optional[str] = None,
+        output_path: str | None = None,
+        filename: str | None = None,
+        filename_prefix: str | None = None,
         skip_existing: bool = True,
-        timeout: Optional[int] = None,
-        max_retries: Optional[int] = 0,
+        timeout: int | None = None,
+        max_retries: int | None = 0,
         atomic: bool = False,
     ) -> str:
         """Download both streams and merge them into one file with ffmpeg.
@@ -303,8 +303,8 @@ class MergedStream:
         self,
         ffmpeg: str,
         file_path: str,
-        timeout: Optional[int] = None,
-        max_retries: Optional[int] = 0
+        timeout: int | None = None,
+        max_retries: int | None = 0
     ) -> None:
         """Download the parts and merge them into file_path.
 
@@ -369,7 +369,7 @@ class MergedStream:
                 shutil.copyfileobj(fh, buffer)
         self._on_complete(None)
 
-    def _on_complete(self, file_path: Optional[str]) -> None:
+    def _on_complete(self, file_path: str | None) -> None:
         on_complete = self.video_stream._monostate.on_complete
         if on_complete:
             on_complete(self, file_path)

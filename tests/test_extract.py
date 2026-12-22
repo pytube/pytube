@@ -1,7 +1,8 @@
 """Unit tests for the :module:`extract <extract>` module."""
-from datetime import datetime
-import pytest
 import re
+from datetime import datetime
+
+import pytest
 
 from pytube import extract
 from pytube.exceptions import RegexMatchError

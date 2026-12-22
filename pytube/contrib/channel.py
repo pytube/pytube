@@ -1,17 +1,15 @@
-# -*- coding: utf-8 -*-
 """Module for interacting with a user's youtube channel."""
 import json
 import logging
-from typing import Dict, List, Optional, Tuple
 
-from pytube import extract, Playlist, request
+from pytube import Playlist, extract, request
 from pytube.helpers import uniqueify
 
 logger = logging.getLogger(__name__)
 
 
 class Channel(Playlist):
-    def __init__(self, url: str, proxies: Optional[Dict[str, str]] = None):
+    def __init__(self, url: str, proxies: dict[str, str] | None = None):
         """Construct a :class:`Channel <Channel>`.
 
         :param str url:
@@ -135,7 +133,7 @@ class Channel(Playlist):
             return self._about_html
 
     @staticmethod
-    def _extract_videos(raw_json: str) -> Tuple[List[str], Optional[str]]:
+    def _extract_videos(raw_json: str) -> tuple[list[str], str | None]:
         """Extracts videos from a raw json page
 
         :param str raw_json: Input json extracted from the page or the last
@@ -191,7 +189,7 @@ class Channel(Playlist):
         )
 
     @staticmethod
-    def _videos_from_tabs(tabs: List[Dict]) -> List[Dict]:
+    def _videos_from_tabs(tabs: list[dict]) -> list[dict]:
         """Find the video items on a channel page's tabs.
 
         Reads the tab YouTube marks as selected (the page that was
@@ -204,7 +202,7 @@ class Channel(Playlist):
         :rtype: List[Dict]
         :raises KeyError: If no tab holds a video grid.
         """
-        def selected(tab: Dict) -> bool:
+        def selected(tab: dict) -> bool:
             try:
                 return bool(tab["tabRenderer"].get("selected"))
             except (KeyError, TypeError, AttributeError):
@@ -229,7 +227,7 @@ class Channel(Playlist):
         raise KeyError("no video grid found on the channel page")
 
     @staticmethod
-    def _tab_items(tab: Dict) -> Optional[List[Dict]]:
+    def _tab_items(tab: dict) -> list[dict] | None:
         """Get a tab's video items in either layout, or None."""
         items = Channel._rich_grid_items(tab)
         if items is not None:
@@ -240,7 +238,7 @@ class Channel(Playlist):
             return None
 
     @staticmethod
-    def _rich_grid_items(tab: Dict) -> Optional[List[Dict]]:
+    def _rich_grid_items(tab: dict) -> list[dict] | None:
         """Get a tab's richGridRenderer contents, or None."""
         try:
             return tab["tabRenderer"]["content"][
@@ -249,7 +247,7 @@ class Channel(Playlist):
             return None
 
     @staticmethod
-    def _legacy_grid_items(tab: Dict) -> List[Dict]:
+    def _legacy_grid_items(tab: dict) -> list[dict]:
         """Get a tab's gridRenderer items from the older layout.
 
         :raises KeyError: If the tab doesn't use the older layout.
@@ -260,7 +258,7 @@ class Channel(Playlist):
             "gridRenderer"]["items"]
 
     @staticmethod
-    def _video_id(item: Dict) -> Optional[str]:
+    def _video_id(item: dict) -> str | None:
         """Get the video id from a video item of either layout.
 
         Supports ``richItemRenderer`` (``videoRenderer`` or

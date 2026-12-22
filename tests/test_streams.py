@@ -1,12 +1,13 @@
 import os
 import random
-import pytest
 from datetime import datetime
 from unittest import mock
 from unittest.mock import MagicMock
 from urllib.error import HTTPError
 
-from pytube import request, Stream
+import pytest
+
+from pytube import Stream, request
 
 
 @mock.patch("pytube.streams.request")
@@ -32,15 +33,15 @@ def test_filesize(cipher_signature):
 
 
 def test_filesize_kb(cipher_signature):
-    assert cipher_signature.streams[0].filesize_kb == float(3319.877)
+    assert cipher_signature.streams[0].filesize_kb == 3319.877
 
 
 def test_filesize_mb(cipher_signature):
-    assert cipher_signature.streams[0].filesize_mb == float(3.243)
+    assert cipher_signature.streams[0].filesize_mb == 3.243
 
 
 def test_filesize_gb(cipher_signature):
-    assert cipher_signature.streams[0].filesize_gb == float(0.004)
+    assert cipher_signature.streams[0].filesize_gb == 0.004
 
 
 def test_filesize_approx(cipher_signature):
@@ -472,6 +473,7 @@ def test_download_seq_stream_fallback_resets_partial_output(cipher_signature, tm
 
 def test_merged_stream_download_accepts_atomic():
     import inspect
+
     from pytube.merged_stream import MergedStream
 
     sig = inspect.signature(MergedStream.download)

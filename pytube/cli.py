@@ -1,21 +1,18 @@
 #!/usr/bin/env python3
 """A simple command line application to download youtube videos."""
 import argparse
+import datetime as dt
 import gzip
 import json
 import logging
 import os
 import shutil
-import sys
-import datetime as dt
 import subprocess  # nosec
-from typing import List, Optional
+import sys
 
 import pytube.exceptions as exceptions
-from pytube import __version__
-from pytube import CaptionQuery, Playlist, Stream, YouTube
+from pytube import CaptionQuery, Playlist, Stream, YouTube, __version__
 from pytube.helpers import safe_filename, setup_logger
-
 
 logger = logging.getLogger(__name__)
 
@@ -107,7 +104,7 @@ def _perform_args_on_youtube(
 
 
 def _parse_args(
-    parser: argparse.ArgumentParser, args: Optional[List] = None
+    parser: argparse.ArgumentParser, args: list | None = None
 ) -> argparse.Namespace:
     parser.add_argument(
         "url", help="The YouTube /watch or /playlist url", nargs="?"
@@ -270,8 +267,8 @@ def on_progress(
 
 def _download(
     stream: Stream,
-    target: Optional[str] = None,
-    filename: Optional[str] = None,
+    target: str | None = None,
+    filename: str | None = None,
 ) -> None:
     filesize_megabytes = stream.filesize // 1048576
     print(f"{filename or stream.default_filename} | {filesize_megabytes} MB")
@@ -307,7 +304,7 @@ def _unique_name(base: str, subtype: str, media_type: str, target: str) -> str:
 
 
 def ffmpeg_process(
-    youtube: YouTube, resolution: str, target: Optional[str] = None
+    youtube: YouTube, resolution: str, target: str | None = None
 ) -> None:
     """
     Decides the correct video stream to download, then calls _ffmpeg_downloader.
@@ -423,7 +420,7 @@ def _ffmpeg_downloader(
 
 
 def download_by_itag(
-    youtube: YouTube, itag: int, target: Optional[str] = None
+    youtube: YouTube, itag: int, target: str | None = None
 ) -> None:
     """Start downloading a YouTube video.
 
@@ -450,7 +447,7 @@ def download_by_itag(
 
 
 def download_by_resolution(
-    youtube: YouTube, resolution: str, target: Optional[str] = None
+    youtube: YouTube, resolution: str, target: str | None = None
 ) -> None:
     """Start downloading a YouTube video.
 
@@ -490,7 +487,7 @@ _MERGE_ERRORS = (exceptions.FFmpegNotFound, exceptions.FFmpegError)
 
 
 def download_highest_resolution_progressive(
-    youtube: YouTube, resolution: str, target: Optional[str] = None
+    youtube: YouTube, resolution: str, target: str | None = None
 ) -> None:
     """Start downloading the highest resolution stream with video and audio.
 
@@ -539,7 +536,7 @@ def _print_available_captions(captions: CaptionQuery) -> None:
 
 
 def download_caption(
-    youtube: YouTube, lang_code: Optional[str], target: Optional[str] = None
+    youtube: YouTube, lang_code: str | None, target: str | None = None
 ) -> None:
     """Download a caption for the YouTube video.
 
@@ -564,7 +561,7 @@ def download_caption(
 
 
 def download_audio(
-    youtube: YouTube, filetype: str, target: Optional[str] = None
+    youtube: YouTube, filetype: str, target: str | None = None
 ) -> None:
     """
     Given a filetype, downloads the highest quality available audio stream for a

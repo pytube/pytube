@@ -1,8 +1,8 @@
-import socket
 import os
-import pytest
 from unittest import mock
 from urllib.error import URLError
+
+import pytest
 
 from pytube import request
 from pytube.exceptions import MaxRetriesExceeded
@@ -33,7 +33,7 @@ def test_streaming(mock_urlopen):
 
 @mock.patch('pytube.request.urlopen')
 def test_timeout(mock_urlopen):
-    exc = URLError(reason=socket.timeout('timed_out'))
+    exc = URLError(reason=TimeoutError('timed_out'))
     mock_urlopen.side_effect = exc
     generator = request.stream('http://fakeassurl.gov/timeout_test', timeout=1)
     with pytest.raises(MaxRetriesExceeded):
@@ -52,7 +52,7 @@ def test_headers(mock_urlopen):
 @mock.patch("pytube.request.urlopen")
 def test_get(mock_urlopen):
     response = mock.Mock()
-    response.read.return_value = "<html></html>".encode("utf-8")
+    response.read.return_value = b"<html></html>"
     mock_urlopen.return_value = response
     response = request.get("http://fakeassurl.gov")
     assert response == "<html></html>"

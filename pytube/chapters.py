@@ -1,7 +1,6 @@
 """Containers for YouTube video chapters and key moments."""
 from dataclasses import dataclass, field
 from datetime import timedelta
-from typing import List
 
 
 @dataclass
@@ -20,7 +19,7 @@ class Chapter:
     title: str
     start_seconds: int
     duration: int
-    thumbnails: List[ChapterThumbnail] = field(default_factory=list)
+    thumbnails: list[ChapterThumbnail] = field(default_factory=list)
 
     @property
     def start_label(self) -> str:
@@ -37,7 +36,7 @@ class KeyMoment:
     title: str
     start_seconds: int
     duration: int
-    thumbnails: List[ChapterThumbnail] = field(default_factory=list)
+    thumbnails: list[ChapterThumbnail] = field(default_factory=list)
 
     @property
     def start_label(self) -> str:
@@ -67,4 +66,4 @@ class StoryboardLevel:
     cols: int
     rows: int
     interval_ms: int
-    sheet_urls: List[str] = field(default_factory=list)
+    sheet_urls: list[str] = field(default_factory=list)
