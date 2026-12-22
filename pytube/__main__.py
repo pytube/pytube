@@ -8,12 +8,12 @@ smaller peripheral modules and functions.
 """
 import http.client
 import logging
-from typing import Any, Callable, Dict, List, Optional, Tuple
+from collections.abc import Callable
+from typing import Any
 
 import pytube
 import pytube.exceptions as exceptions
-from pytube import extract, request
-from pytube import Stream, StreamQuery
+from pytube import Stream, StreamQuery, extract, request
 from pytube.helpers import install_proxy
 from pytube.innertube import (
     CLIENT_UNAVAILABLE_REASONS,
@@ -47,13 +47,13 @@ class YouTube:
     def __init__(
         self,
         url: str,
-        on_progress_callback: Optional[Callable[[Any, bytes, int], None]] = None,
-        on_complete_callback: Optional[Callable[[Any, Optional[str]], None]] = None,
-        proxies: Dict[str, str] = None,
+        on_progress_callback: Callable[[Any, bytes, int], None] | None = None,
+        on_complete_callback: Callable[[Any, str | None], None] | None = None,
+        proxies: dict[str, str] = None,
         use_oauth: bool = False,
         allow_oauth_cache: bool = True,
         client: str = DEFAULT_CLIENT,
-        po_token_verifier: Optional[Callable[[], Tuple[str, str]]] = None,
+        po_token_verifier: Callable[[], tuple[str, str]] | None = None,
     ):
         """Construct a :class:`YouTube <YouTube>`.
 
@@ -83,28 +83,28 @@ class YouTube:
             for BotGuard-gated clients. Called once lazily on first player
             request so core pytube stays dependency-free.
         """
-        self._js: Optional[str] = None  # js fetched by js_url
-        self._js_url: Optional[str] = None  # the url to the js, parsed from watch html
+        self._js: str | None = None  # js fetched by js_url
+        self._js_url: str | None = None  # the url to the js, parsed from watch html
 
-        self._vid_info: Optional[Dict] = None  # content fetched from innertube/player
+        self._vid_info: dict | None = None  # content fetched from innertube/player
         # InnerTube client that produced _vid_info
-        self._vid_info_client: Optional[str] = None
-        self._visitor_data: Optional[str] = None
-        self._po_token: Optional[str] = None
+        self._vid_info_client: str | None = None
+        self._visitor_data: str | None = None
+        self._po_token: str | None = None
         self._po_token_fetched: bool = False
         self.po_token_verifier = po_token_verifier
 
-        self._watch_html: Optional[str] = None  # the html of /watch?v=<video_id>
-        self._embed_html: Optional[str] = None
-        self._player_config_args: Optional[Dict] = None  # inline js in the html containing
-        self._age_restricted: Optional[bool] = None
+        self._watch_html: str | None = None  # the html of /watch?v=<video_id>
+        self._embed_html: str | None = None
+        self._player_config_args: dict | None = None  # inline js in the html containing
+        self._age_restricted: bool | None = None
 
-        self._fmt_streams: Optional[List[Stream]] = None
+        self._fmt_streams: list[Stream] | None = None
 
         self._initial_data = None
-        self._metadata: Optional[YouTubeMetadata] = None
-        self._chapters: Optional[List] = None
-        self._key_moments: Optional[List] = None
+        self._metadata: YouTubeMetadata | None = None
+        self._chapters: list | None = None
+        self._key_moments: list | None = None
 
         # video_id part of /watch?v=<video_id>
         self.video_id = extract.video_id(url)
@@ -304,7 +304,7 @@ class YouTube:
         return InnerTube(client=self._vid_info_client).require_js_player
 
     @property
-    def visitor_data(self) -> Optional[str]:
+    def visitor_data(self) -> str | None:
         """The visitorData YouTube expects with player requests.
 
         Taken from a WEB client player response, or else from the watch
@@ -334,7 +334,7 @@ class YouTube:
             self._visitor_data = None
         return self._visitor_data
 
-    def _player_response(self, client: str) -> Dict:
+    def _player_response(self, client: str) -> dict:
         """Call the innertube player endpoint with the given client."""
         innertube = InnerTube(
             client=client,
@@ -405,7 +405,7 @@ class YouTube:
         self._vid_info_client = 'ANDROID_EMBED'
 
     @property
-    def caption_tracks(self) -> List[pytube.Caption]:
+    def caption_tracks(self) -> list[pytube.Caption]:
         """Get a list of :class:`Caption <Caption>`.
 
         :rtype: List[Caption]
@@ -483,10 +483,10 @@ class YouTube:
             #  if it doesn't, ask for a report.
             self.check_availability()
             raise exceptions.PytubeError(
-                (
+
                     f'Exception while accessing title of {self.watch_url}. '
                     'Please file a bug report at https://github.com/pytube/pytube'
-                )
+
             )
 
         return self._title
@@ -497,7 +497,7 @@ class YouTube:
         self._title = value
 
     @property
-    def description(self) -> Optional[str]:
+    def description(self) -> str | None:
         """Get the video description.
 
         :rtype: Optional[str]
@@ -530,7 +530,7 @@ class YouTube:
         return text if isinstance(text, str) else None
 
     @property
-    def rating(self) -> Optional[float]:
+    def rating(self) -> float | None:
         """Get the video average rating.
 
         :rtype: Optional[float]
@@ -539,7 +539,7 @@ class YouTube:
         return self.vid_info.get("videoDetails", {}).get("averageRating")
 
     @property
-    def length(self) -> Optional[int]:
+    def length(self) -> int | None:
         """Get the video length in seconds.
 
         :rtype: Optional[int]
@@ -576,7 +576,7 @@ class YouTube:
         self._author = value
 
     @property
-    def keywords(self) -> List[str]:
+    def keywords(self) -> list[str]:
         """Get the video keywords.
 
         :rtype: List[str]
@@ -600,7 +600,7 @@ class YouTube:
         return f'https://www.youtube.com/channel/{self.channel_id}'
 
     @property
-    def metadata(self) -> Optional[YouTubeMetadata]:
+    def metadata(self) -> YouTubeMetadata | None:
         """Get the metadata for the video.
 
         :rtype: YouTubeMetadata
@@ -611,7 +611,7 @@ class YouTube:
             self._metadata = extract.metadata(self.initial_data)
             return self._metadata
 
-    def _markers_source(self) -> Dict:
+    def _markers_source(self) -> dict:
         """Return initial_data, falling back to InnerTube /next."""
         try:
             return self.initial_data
@@ -624,7 +624,7 @@ class YouTube:
             return innertube.next(self.video_id)
 
     @property
-    def chapters(self) -> List:
+    def chapters(self) -> list:
         """Get the chapters for the video.
 
         :rtype: List[pytube.chapters.Chapter]
@@ -636,7 +636,7 @@ class YouTube:
         return self._chapters
 
     @property
-    def key_moments(self) -> List:
+    def key_moments(self) -> list:
         """Get the key moments for the video.
 
         :rtype: List[pytube.chapters.KeyMoment]
@@ -648,7 +648,7 @@ class YouTube:
         return self._key_moments
 
     @property
-    def heatmap(self) -> List:
+    def heatmap(self) -> list:
         """Get 'Most Replayed' heatmap markers for the video.
 
         :rtype: List[pytube.chapters.HeatmapMarker]
@@ -656,7 +656,7 @@ class YouTube:
         return extract.heatmap(self._markers_source())
 
     @property
-    def thumbnails(self) -> List:
+    def thumbnails(self) -> list:
         """Get all available thumbnail URLs and dimensions for the video.
 
         :rtype: List[pytube.chapters.ChapterThumbnail]
@@ -664,7 +664,7 @@ class YouTube:
         return extract.thumbnails(self.vid_info)
 
     @property
-    def storyboards(self) -> List:
+    def storyboards(self) -> list:
         """Get scrubbing preview storyboard sprite-sheet levels for the video.
 
         :rtype: List[pytube.chapters.StoryboardLevel]
@@ -683,7 +683,7 @@ class YouTube:
         """
         self.stream_monostate.on_progress = func
 
-    def register_on_complete_callback(self, func: Callable[[Any, Optional[str]], None]):
+    def register_on_complete_callback(self, func: Callable[[Any, str | None], None]):
         """Register a download complete callback function post initialization.
 
         :param callable func:

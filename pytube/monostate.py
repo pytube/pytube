@@ -1,14 +1,15 @@
-from typing import Any, Callable, Optional
+from collections.abc import Callable
+from typing import Any
 
 
 class Monostate:
     def __init__(
         self,
-        on_progress: Optional[Callable[[Any, bytes, int], None]],
-        on_complete: Optional[Callable[[Any, Optional[str]], None]],
-        title: Optional[str] = None,
-        duration: Optional[int] = None,
-        video_id: Optional[str] = None,
+        on_progress: Callable[[Any, bytes, int], None] | None,
+        on_complete: Callable[[Any, str | None], None] | None,
+        title: str | None = None,
+        duration: int | None = None,
+        video_id: str | None = None,
     ):
         self.on_progress = on_progress
         self.on_complete = on_complete

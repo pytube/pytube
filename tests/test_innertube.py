@@ -433,6 +433,7 @@ def test_player_omits_service_integrity_without_po_token(execute, recorded_playe
 
 def test_innertube_oauth_cache_dir_override_and_env(tmp_path, monkeypatch):
     import os
+
     from pytube.innertube import InnerTube
 
     explicit_dir = tmp_path / 'explicit' / 'nested'

@@ -10,10 +10,9 @@ import logging
 import os
 import stat
 import tempfile
+from datetime import UTC, datetime
 from math import ceil
-
-from datetime import datetime, timezone
-from typing import BinaryIO, Dict, Optional, Tuple
+from typing import BinaryIO
 from urllib.error import HTTPError
 from urllib.parse import parse_qs
 
@@ -34,7 +33,7 @@ class Stream:
     """Container for stream manifest data."""
 
     def __init__(
-        self, stream: Dict, monostate: Monostate
+        self, stream: dict, monostate: Monostate
     ):
         """Construct a :class:`Stream <Stream>`.
 
@@ -66,15 +65,15 @@ class Stream:
         self.video_codec, self.audio_codec = self.parse_codecs()
 
         self.is_otf: bool = stream["is_otf"]
-        self.bitrate: Optional[int] = stream.get("bitrate")
+        self.bitrate: int | None = stream.get("bitrate")
 
         # filesize in bytes
-        self._filesize: Optional[int] = int(stream.get('contentLength', 0))
+        self._filesize: int | None = int(stream.get('contentLength', 0))
         content_length = stream.get('contentLength', 0)
         # filesize in kilobytes, megabytes and gigabytes
-        self._filesize_kb: Optional[float] = _size_in_units(content_length, 1)
-        self._filesize_mb: Optional[float] = _size_in_units(content_length, 2)
-        self._filesize_gb: Optional[float] = _size_in_units(content_length, 3)
+        self._filesize_kb: float | None = _size_in_units(content_length, 1)
+        self._filesize_mb: float | None = _size_in_units(content_length, 2)
+        self._filesize_gb: float | None = _size_in_units(content_length, 3)
 
         # Additional information about the stream format, such as resolution,
         # frame rate, and whether the stream is live (HLS) or 3D.
@@ -124,7 +123,7 @@ class Stream:
         """
         return self.is_progressive or self.type == "video"
 
-    def parse_codecs(self) -> Tuple[Optional[str], Optional[str]]:
+    def parse_codecs(self) -> tuple[str | None, str | None]:
         """Get the video/audio codecs from list of codecs.
 
         Parse a variable length sized list of codecs and returns a
@@ -252,7 +251,7 @@ class Stream:
     def expiration(self) -> datetime:
         expire = parse_qs(self.url.split("?")[1])["expire"][0]
         # Naive UTC datetime, as before; utcfromtimestamp() is deprecated.
-        return datetime.fromtimestamp(int(expire), timezone.utc).replace(
+        return datetime.fromtimestamp(int(expire), UTC).replace(
             tzinfo=None
         )
 
@@ -269,12 +268,12 @@ class Stream:
 
     def download(
         self,
-        output_path: Optional[str] = None,
-        filename: Optional[str] = None,
-        filename_prefix: Optional[str] = None,
+        output_path: str | None = None,
+        filename: str | None = None,
+        filename_prefix: str | None = None,
         skip_existing: bool = True,
-        timeout: Optional[int] = None,
-        max_retries: Optional[int] = 0,
+        timeout: int | None = None,
+        max_retries: int | None = 0,
         atomic: bool = False,
     ) -> str:
         """Write the media stream to disk.
@@ -362,7 +361,7 @@ class Stream:
             self.on_complete(file_path)
             return file_path
 
-        existing_mode: Optional[int] = None
+        existing_mode: int | None = None
         if os.path.exists(file_path):
             try:
                 existing_mode = stat.S_IMODE(os.stat(file_path).st_mode)
@@ -382,7 +381,7 @@ class Stream:
                 fd = None
                 _write_stream(fh)
             if self.filesize and bytes_remaining != 0:
-                raise IOError(
+                raise OSError(
                     f"incomplete download: {bytes_remaining} bytes remaining"
                 )
             os.replace(write_path, file_path)
@@ -407,9 +406,9 @@ class Stream:
 
     def get_file_path(
         self,
-        filename: Optional[str] = None,
-        output_path: Optional[str] = None,
-        filename_prefix: Optional[str] = None,
+        filename: str | None = None,
+        output_path: str | None = None,
+        filename_prefix: str | None = None,
     ) -> str:
         if not filename:
             filename = self.default_filename
@@ -467,7 +466,7 @@ class Stream:
         if self._monostate.on_progress:
             self._monostate.on_progress(self, chunk, bytes_remaining)
 
-    def on_complete(self, file_path: Optional[str]):
+    def on_complete(self, file_path: str | None):
         """On download complete handler function.
 
         :param file_path:

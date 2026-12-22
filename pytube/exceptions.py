@@ -1,5 +1,5 @@
 """Library specific exception definitions."""
-from typing import Pattern, Union
+from re import Pattern
 
 
 class PytubeError(Exception):
@@ -26,7 +26,7 @@ class ExtractError(PytubeError):
 class RegexMatchError(ExtractError):
     """Regex pattern did not return any matches."""
 
-    def __init__(self, caller: str, pattern: Union[str, Pattern]):
+    def __init__(self, caller: str, pattern: str | Pattern):
         """
         :param str caller:
             Calling function

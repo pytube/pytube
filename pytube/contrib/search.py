@@ -1,7 +1,6 @@
 """Module for interacting with YouTube search."""
 # Native python imports
 import logging
-from typing import List, Optional
 
 # Local imports
 from pytube import Channel, Playlist, YouTube
@@ -15,7 +14,7 @@ logger = logging.getLogger(__name__)
 
 
 class Search:
-    def __init__(self, query, params: Optional[str] = None):
+    def __init__(self, query, params: str | None = None):
         """Initialize Search object.
 
         :param str query:
@@ -32,8 +31,8 @@ class Search:
         self._initial_results = None
 
         self._results = None
-        self._playlists: Optional[List[Playlist]] = None
-        self._channels: Optional[List[Channel]] = None
+        self._playlists: list[Playlist] | None = None
+        self._channels: list[Channel] | None = None
         self._completion_suggestions = None
 
         # Used for keeping track of query continuations so that new results
@@ -288,7 +287,7 @@ class Search:
         return items
 
     @property
-    def playlists(self) -> List[Playlist]:
+    def playlists(self) -> list[Playlist]:
         """Return playlist search results as :class:`Playlist` objects.
 
         Supports both current ``lockupViewModel`` entries
@@ -303,7 +302,7 @@ class Search:
         raw = self._innertube_client.search(
             self.query, None, params
         )
-        playlists: List[Playlist] = []
+        playlists: list[Playlist] = []
         seen = set()
         for item in self._extract_item_contents(raw):
             if not isinstance(item, dict):
@@ -327,7 +326,7 @@ class Search:
         return self._playlists
 
     @property
-    def channels(self) -> List[Channel]:
+    def channels(self) -> list[Channel]:
         """Return channel search results as :class:`Channel` objects.
 
         :rtype: List[Channel]
@@ -338,7 +337,7 @@ class Search:
         raw = self._innertube_client.search(
             self.query, None, params
         )
-        channels: List[Channel] = []
+        channels: list[Channel] = []
         seen = set()
         for item in self._extract_item_contents(raw):
             if not isinstance(item, dict):

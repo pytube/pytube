@@ -4,8 +4,8 @@ Provides varint encoding/decoding and UMP part framing with zero external
 dependencies, so pytube can parse SABR responses if YouTube stops returning
 direct ``adaptiveFormats`` URLs.
 """
+from collections.abc import Iterator
 from dataclasses import dataclass
-from typing import Dict, Iterator, List, Tuple
 
 # Well-known YouTube UMP part IDs.
 PART_MEDIA_HEADER = 20
@@ -24,7 +24,7 @@ class UmpPart:
     data: bytes
 
 
-def read_varint(buf: bytes, offset: int = 0) -> Tuple[int, int]:
+def read_varint(buf: bytes, offset: int = 0) -> tuple[int, int]:
     """Read a YouTube UMP varint from ``buf`` starting at ``offset``.
 
     Returns ``(value, new_offset)``. Raises ``ValueError`` if ``buf`` is
@@ -100,12 +100,12 @@ def iter_ump_parts(buf: bytes) -> Iterator[UmpPart]:
         offset = end
 
 
-def parse_ump_parts(buf: bytes) -> List[UmpPart]:
+def parse_ump_parts(buf: bytes) -> list[UmpPart]:
     """Parse all :class:`UmpPart` frames from a raw UMP binary buffer."""
     return list(iter_ump_parts(buf))
 
 
-def has_sabr_url(streaming_data: Dict) -> bool:
+def has_sabr_url(streaming_data: dict) -> bool:
     """Return True if ``streamingData`` carries a ``serverAbrStreamingUrl``."""
     return (
         isinstance(streaming_data, dict)
@@ -114,7 +114,7 @@ def has_sabr_url(streaming_data: Dict) -> bool:
     )
 
 
-def is_sabr_only(streaming_data: Dict) -> bool:
+def is_sabr_only(streaming_data: dict) -> bool:
     """Return True if ``streamingData`` offers SABR without direct format URLs."""
     if not has_sabr_url(streaming_data):
         return False

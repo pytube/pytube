@@ -1,8 +1,7 @@
-import os
 import json
+import os
 import xml.etree.ElementTree as ElementTree
 from html import unescape
-from typing import Dict, List, Optional, Tuple
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 from pytube import request
@@ -22,7 +21,7 @@ def _clean_caption_text(text: str) -> str:
     return " ".join(unescape(text).split())
 
 
-def _format1_cues(root) -> List[Tuple[float, float, str]]:
+def _format1_cues(root) -> list[tuple[float, float, str]]:
     cues = []
     for child in root:
         if "start" not in child.attrib:
@@ -33,7 +32,7 @@ def _format1_cues(root) -> List[Tuple[float, float, str]]:
     return cues
 
 
-def _format3_cues(body) -> List[Tuple[float, float, str]]:
+def _format3_cues(body) -> list[tuple[float, float, str]]:
     cues = []
     for p in body.iter("p"):
         if "t" not in p.attrib:
@@ -53,7 +52,7 @@ def _format3_cues(body) -> List[Tuple[float, float, str]]:
 class Caption:
     """Container for caption tracks."""
 
-    def __init__(self, caption_track: Dict):
+    def __init__(self, caption_track: dict):
         """Construct a :class:`Caption <Caption>`.
 
         :param dict caption_track:
@@ -155,12 +154,9 @@ class Caption:
         cues = self._extract_cues(xml_captions)
         segments = []
         for sequence_number, (start, duration, text) in enumerate(cues, 1):
-            line = "{seq}\n{start} --> {end}\n{text}\n".format(
-                seq=sequence_number,
-                start=self.float_to_srt_time_format(start),
-                end=self.float_to_srt_time_format(start + duration),
-                text=text,
-            )
+            start_ts = self.float_to_srt_time_format(start)
+            end_ts = self.float_to_srt_time_format(start + duration)
+            line = f"{sequence_number}\n{start_ts} --> {end_ts}\n{text}\n"
             segments.append(line)
         return "\n".join(segments).strip()
 
@@ -192,8 +188,8 @@ class Caption:
         self,
         title: str,
         srt: bool = True,
-        output_path: Optional[str] = None,
-        filename_prefix: Optional[str] = None,
+        output_path: str | None = None,
+        filename_prefix: str | None = None,
     ) -> str:
         """Write the media stream to disk.
 
@@ -247,4 +243,4 @@ class Caption:
 
     def __repr__(self):
         """Printable object representation."""
-        return '<Caption lang="{s.name}" code="{s.code}">'.format(s=self)
+        return f'<Caption lang="{self.name}" code="{self.code}">'

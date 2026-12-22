@@ -6,7 +6,7 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from pytube import Caption, CaptionQuery, cli, StreamQuery
+from pytube import Caption, CaptionQuery, StreamQuery, cli
 from pytube.exceptions import PytubeError
 
 parse_args = cli._parse_args

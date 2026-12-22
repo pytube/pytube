@@ -1,7 +1,8 @@
 import os
-import pytest
 from unittest import mock
 from unittest.mock import MagicMock, mock_open, patch
+
+import pytest
 
 from pytube import Caption, CaptionQuery, captions
 

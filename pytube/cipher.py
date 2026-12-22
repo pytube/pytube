@@ -14,8 +14,9 @@ signature and decoding it.
 """
 import logging
 import re
+from collections.abc import Callable
 from itertools import chain
-from typing import Any, Callable, Dict, List, Optional, Tuple
+from typing import Any
 
 from pytube.exceptions import ExtractError, RegexMatchError
 from pytube.helpers import cache, regex_search
@@ -26,7 +27,7 @@ logger = logging.getLogger(__name__)
 
 class Cipher:
     def __init__(self, js: str):
-        self.transform_plan: List[str] = get_transform_plan(js)
+        self.transform_plan: list[str] = get_transform_plan(js)
         var_regex = re.compile(r"^[\w$]+\W")
         var_match = var_regex.search(self.transform_plan[0])
         if not var_match:
@@ -104,7 +105,7 @@ class Cipher:
         return "".join(signature)
 
     @cache
-    def parse_function(self, js_func: str) -> Tuple[str, int]:
+    def parse_function(self, js_func: str) -> tuple[str, int]:
         """Parse the Javascript transform function.
 
         Break a JavaScript transform function down into a two element ``tuple``
@@ -172,7 +173,7 @@ def get_initial_function_name(js: str) -> str:
     )
 
 
-def get_transform_plan(js: str) -> List[str]:
+def get_transform_plan(js: str) -> list[str]:
     """Extract the "transform plan".
 
     The "transform plan" is the functions that the ciphered signature is
@@ -202,7 +203,7 @@ def get_transform_plan(js: str) -> List[str]:
     return [step for step in regex_search(pattern, js, group=1).split(";") if step]
 
 
-def get_transform_object(js: str, var: str) -> List[str]:
+def get_transform_object(js: str, var: str) -> list[str]:
     """Extract the "transform object".
 
     The "transform object" contains the function definitions referenced in the
@@ -234,7 +235,7 @@ def get_transform_object(js: str, var: str) -> List[str]:
     return transform_match.group(1).replace("\n", " ").split(", ")
 
 
-def get_transform_map(js: str, var: str) -> Dict:
+def get_transform_map(js: str, var: str) -> dict:
     """Build a transform function lookup.
 
     Build a lookup table of obfuscated JavaScript function names to the
@@ -293,8 +294,7 @@ def get_throttling_function_name(js: str) -> str:
                 return function_match.group(1)
             idx = idx.strip("[]")
             array = re.search(
-                r'var {nfunc}\s*=\s*(\[.+?\])\s*(?:[,;\n]|$)'.format(
-                    nfunc=re.escape(function_match.group(1))),
+                rf'var {re.escape(function_match.group(1))}\s*=\s*(\[.+?\])\s*(?:[,;\n]|$)',
                 js
             )
             if array:
@@ -337,7 +337,7 @@ def get_throttling_function_code(js: str) -> str:
     return match.group(0) + joined_lines
 
 
-def get_throttling_function_array(js: str) -> List[Any]:
+def get_throttling_function_array(js: str) -> list[Any]:
     """Extract the "c" array.
 
     :param str js:
@@ -446,7 +446,7 @@ def get_throttling_plan(js: str):
     return transform_steps
 
 
-def reverse(arr: List, _: Optional[Any]):
+def reverse(arr: list, _: Any | None):
     """Reverse elements in a list.
 
     This function is equivalent to:
@@ -466,7 +466,7 @@ def reverse(arr: List, _: Optional[Any]):
     return arr[::-1]
 
 
-def splice(arr: List, b: int):
+def splice(arr: list, b: int):
     """Add/remove items to/from a list.
 
     This function is equivalent to:
@@ -483,7 +483,7 @@ def splice(arr: List, b: int):
     return arr[b:]
 
 
-def swap(arr: List, b: int):
+def swap(arr: list, b: int):
     """Swap positions at b modulus the list length.
 
     This function is equivalent to:

@@ -1,10 +1,10 @@
 """This module contains all non-cipher related data extraction logic."""
 import logging
-import urllib.parse
 import re
+import urllib.parse
 from collections import OrderedDict
 from datetime import datetime
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any
 from urllib.parse import parse_qs, quote, urlencode, urlparse
 
 from pytube.chapters import (
@@ -18,8 +18,7 @@ from pytube.cipher import Cipher
 from pytube.exceptions import HTMLParseError, LiveStreamError, RegexMatchError
 from pytube.helpers import regex_search
 from pytube.metadata import YouTubeMetadata
-from pytube.parser import parse_for_object, parse_for_all_objects
-
+from pytube.parser import parse_for_all_objects, parse_for_object
 
 logger = logging.getLogger(__name__)
 
@@ -156,7 +155,7 @@ def video_id(url: str) -> str:
     return regex_search(r"(?:v=|\/)([0-9A-Za-z_-]{11}).*", url, group=1)
 
 
-def visitor_data(response_context: Dict) -> str:
+def visitor_data(response_context: dict) -> str:
     """Extract the ``visitorData`` value from an innertube ``responseContext``.
 
     It is either a top level ``visitorData`` key or a ``visitor_data`` entry
@@ -313,7 +312,7 @@ def js_url(html: str) -> str:
     return "https://youtube.com" + base_js
 
 
-def mime_type_codec(mime_type_codec: str) -> Tuple[str, List[str]]:
+def mime_type_codec(mime_type_codec: str) -> tuple[str, list[str]]:
     """Parse the type data.
 
     Breaks up the data in the ``type`` key of the manifest, which contains the
@@ -445,7 +444,7 @@ def get_ytcfg(html: str) -> str:
     )
 
 
-def apply_signature(stream_manifest: Dict, vid_info: Dict, js: str) -> None:
+def apply_signature(stream_manifest: dict, vid_info: dict, js: str) -> None:
     """Apply the decrypted signature to the stream manifest.
 
     :param dict stream_manifest:
@@ -502,7 +501,7 @@ def apply_signature(stream_manifest: Dict, vid_info: Dict, js: str) -> None:
         stream_manifest[i]["url"] = url
 
 
-def apply_descrambler(stream_data: Dict) -> None:
+def apply_descrambler(stream_data: dict) -> None:
     """Apply various in-place transforms to YouTube's media stream data.
 
     Creates a ``list`` of dictionaries by string splitting on commas, then
@@ -590,7 +589,7 @@ def initial_player_response(watch_html: str) -> str:
     )
 
 
-def metadata(initial_data) -> Optional[YouTubeMetadata]:
+def metadata(initial_data) -> YouTubeMetadata | None:
     """Get the informational metadata for the video.
 
     e.g.:
@@ -606,7 +605,7 @@ def metadata(initial_data) -> Optional[YouTubeMetadata]:
     :rtype: YouTubeMetadata
     """
     try:
-        metadata_rows: List = initial_data["contents"]["twoColumnWatchNextResults"][
+        metadata_rows: list = initial_data["contents"]["twoColumnWatchNextResults"][
             "results"]["results"]["contents"][1]["videoSecondaryInfoRenderer"][
             "metadataRowContainer"]["metadataRowContainerRenderer"]["rows"]
     except (KeyError, IndexError):
@@ -641,14 +640,14 @@ def _extract_simple_text(node: Any) -> str:
     return ""
 
 
-def _parse_thumbnails(node: Any) -> List[ChapterThumbnail]:
+def _parse_thumbnails(node: Any) -> list[ChapterThumbnail]:
     """Parse a YouTube thumbnail object into ChapterThumbnail instances."""
     if not isinstance(node, dict):
         return []
     thumbs = node.get("thumbnails")
     if not isinstance(thumbs, list):
         return []
-    result: List[ChapterThumbnail] = []
+    result: list[ChapterThumbnail] = []
     for thumb in thumbs:
         if not isinstance(thumb, dict) or "url" not in thumb:
             continue
@@ -662,7 +661,7 @@ def _parse_thumbnails(node: Any) -> List[ChapterThumbnail]:
     return result
 
 
-def _markers_map(initial_data: Dict) -> List[Dict]:
+def _markers_map(initial_data: dict) -> list[dict]:
     """Return multiMarkersPlayerBarRenderer.markersMap from initial_data."""
     try:
         markers = (
@@ -686,9 +685,9 @@ def _parse_timestamp_label(label: str) -> int:
     return total
 
 
-def _fill_durations(starts: List[int], length_seconds: int = 0) -> List[int]:
+def _fill_durations(starts: list[int], length_seconds: int = 0) -> list[int]:
     """Compute chapter/key-moment durations from sorted start times."""
-    durations: List[int] = []
+    durations: list[int] = []
     for i, start in enumerate(starts):
         if i + 1 < len(starts):
             durations.append(max(0, starts[i + 1] - start))
@@ -699,7 +698,7 @@ def _fill_durations(starts: List[int], length_seconds: int = 0) -> List[int]:
     return durations
 
 
-def chapters(initial_data: Dict, length_seconds: int = 0) -> List[Chapter]:
+def chapters(initial_data: dict, length_seconds: int = 0) -> list[Chapter]:
     """Extract video chapters from ``ytInitialData``.
 
     Reads ``multiMarkersPlayerBarRenderer.markersMap`` first (preferring
@@ -716,8 +715,8 @@ def chapters(initial_data: Dict, length_seconds: int = 0) -> List[Chapter]:
     if not isinstance(initial_data, dict):
         return []
 
-    raw_chapters: List[Dict] = []
-    fallback_chapters: List[Dict] = []
+    raw_chapters: list[dict] = []
+    fallback_chapters: list[dict] = []
     for entry in _markers_map(initial_data):
         if not isinstance(entry, dict):
             continue
@@ -736,7 +735,7 @@ def chapters(initial_data: Dict, length_seconds: int = 0) -> List[Chapter]:
     if not raw_chapters:
         raw_chapters = fallback_chapters
 
-    parsed: List[Tuple[str, int, List[ChapterThumbnail]]] = []
+    parsed: list[tuple[str, int, list[ChapterThumbnail]]] = []
     for item in raw_chapters:
         renderer = item.get("chapterRenderer") if isinstance(item, dict) else None
         if not isinstance(renderer, dict):
@@ -800,7 +799,7 @@ def chapters(initial_data: Dict, length_seconds: int = 0) -> List[Chapter]:
     ]
 
 
-def key_moments(initial_data: Dict, length_seconds: int = 0) -> List[KeyMoment]:
+def key_moments(initial_data: dict, length_seconds: int = 0) -> list[KeyMoment]:
     """Extract video key moments from ``ytInitialData``.
 
     :param dict initial_data:
@@ -813,7 +812,7 @@ def key_moments(initial_data: Dict, length_seconds: int = 0) -> List[KeyMoment]:
     if not isinstance(initial_data, dict):
         return []
 
-    raw_items: List[Dict] = []
+    raw_items: list[dict] = []
     for entry in _markers_map(initial_data):
         if not isinstance(entry, dict):
             continue
@@ -849,7 +848,7 @@ def key_moments(initial_data: Dict, length_seconds: int = 0) -> List[KeyMoment]:
                     raw_items = contents
                     break
 
-    parsed: List[Tuple[str, int, Optional[int], List[ChapterThumbnail]]] = []
+    parsed: list[tuple[str, int, int | None, list[ChapterThumbnail]]] = []
     for item in raw_items:
         if not isinstance(item, dict):
             continue
@@ -867,7 +866,7 @@ def key_moments(initial_data: Dict, length_seconds: int = 0) -> List[KeyMoment]:
             )
         else:
             continue
-        duration: Optional[int] = None
+        duration: int | None = None
         if "durationMillis" in renderer:
             duration = max(0, int(renderer["durationMillis"]) // 1000)
         thumbnails = _parse_thumbnails(
@@ -892,7 +891,7 @@ def key_moments(initial_data: Dict, length_seconds: int = 0) -> List[KeyMoment]:
     ]
 
 
-def heatmap(initial_data: Dict) -> List[HeatmapMarker]:
+def heatmap(initial_data: dict) -> list[HeatmapMarker]:
     """Extract YouTube 'Most Replayed' heatmap markers from ``ytInitialData``.
 
     :param dict initial_data:
@@ -901,7 +900,7 @@ def heatmap(initial_data: Dict) -> List[HeatmapMarker]:
     """
     if not isinstance(initial_data, dict):
         return []
-    raw_markers: List[Dict] = []
+    raw_markers: list[dict] = []
     for entry in _markers_map(initial_data):
         if not isinstance(entry, dict):
             continue
@@ -917,7 +916,7 @@ def heatmap(initial_data: Dict) -> List[HeatmapMarker]:
         if isinstance(markers, list) and markers:
             raw_markers = markers
             break
-    result: List[HeatmapMarker] = []
+    result: list[HeatmapMarker] = []
     for item in raw_markers:
         renderer = item.get("heatMarkerRenderer") if isinstance(item, dict) else None
         if not isinstance(renderer, dict):
@@ -979,7 +978,7 @@ def heatmap(initial_data: Dict) -> List[HeatmapMarker]:
     return result
 
 
-def thumbnails(vid_info: Dict) -> List[ChapterThumbnail]:
+def thumbnails(vid_info: dict) -> list[ChapterThumbnail]:
     """Extract all available video thumbnails from an InnerTube player response.
 
     :param dict vid_info:
@@ -992,7 +991,7 @@ def thumbnails(vid_info: Dict) -> List[ChapterThumbnail]:
     return _parse_thumbnails(node)
 
 
-def storyboards(vid_info: Dict) -> List[StoryboardLevel]:
+def storyboards(vid_info: dict) -> list[StoryboardLevel]:
     """Extract scrubbing preview storyboard levels from an InnerTube player response.
 
     :param dict vid_info:
@@ -1010,7 +1009,7 @@ def storyboards(vid_info: Dict) -> List[StoryboardLevel]:
         return []
     parts = spec.split("|")
     base_url = parts[0]
-    levels: List[StoryboardLevel] = []
+    levels: list[StoryboardLevel] = []
     for level_idx, raw_level in enumerate(parts[1:]):
         fields = raw_level.split("#")
         if len(fields) < 8:
@@ -1028,7 +1027,7 @@ def storyboards(vid_info: Dict) -> List[StoryboardLevel]:
         sigh = fields[7]
         per_sheet = max(1, cols * rows)
         num_sheets = (count + per_sheet - 1) // per_sheet
-        sheet_urls: List[str] = []
+        sheet_urls: list[str] = []
         for sheet_idx in range(num_sheets):
             url = (
                 base_url.replace("$L", str(level_idx))
