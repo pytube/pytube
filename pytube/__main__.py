@@ -483,11 +483,9 @@ class YouTube:
             #  if it doesn't, ask for a report.
             self.check_availability()
             raise exceptions.PytubeError(
-
-                    f'Exception while accessing title of {self.watch_url}. '
-                    'Please file a bug report at https://github.com/pytube/pytube'
-
-            )
+                f'Exception while accessing title of {self.watch_url}. '
+                'Please file a bug report at https://github.com/pytube/pytube'
+            ) from None
 
         return self._title
 

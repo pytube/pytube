@@ -95,7 +95,8 @@ class Playlist(Sequence):
             error = self._page_error()
             if error is not None:
                 raise exceptions.PlaylistUnavailable(
-                    self.playlist_id, error or 'YouTube reported an error')
+                    self.playlist_id, error or 'YouTube reported an error'
+                ) from None
             raise
         return self._sidebar_info
 
