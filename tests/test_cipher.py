@@ -96,7 +96,7 @@ def test_get_throttling_function_name(base_js):
             'nfunc_name': 'uq'
         }
     ]
-    for code_fragment, base_js_file in zip(base_js_code_fragments, base_js):
+    for code_fragment, base_js_file in zip(base_js_code_fragments, base_js, strict=False):
         assert code_fragment['raw_var'] in base_js_file
         assert code_fragment['raw_code'] in base_js_file
         func_name = cipher.get_throttling_function_name(base_js_file)

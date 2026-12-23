@@ -195,9 +195,8 @@ def get_transform_plan(js: str) -> list[str]:
     """
     name = re.escape(get_initial_function_name(js))
     pattern = (
-        r"%s=function\(\w\){[a-z=\.\(\"\)]*;"
+        rf"{name}=function\(\w\){{[a-z=\.\(\"\)]*;"
         r"((?:[\w$]+(?:\.[\w$]+|\[[\"'][\w$]+[\"']\])\([^;()]*\);)+)(?:.+)}"
-        % name
     )
     logger.debug("getting transform plan")
     return [step for step in regex_search(pattern, js, group=1).split(";") if step]
@@ -225,7 +224,7 @@ def get_transform_object(js: str, var: str) -> list[str]:
     'kT:function(a,b){var c=a[0];a[0]=a[b%a.length];a[b]=c}']
 
     """
-    pattern = r"var %s={(.*?)};" % re.escape(var)
+    pattern = rf"var {re.escape(var)}={{(.*?)}};"
     logger.debug("getting transform object")
     regex = re.compile(pattern, flags=re.DOTALL)
     transform_match = regex.search(js)
@@ -321,7 +320,7 @@ def get_throttling_function_code(js: str) -> str:
     name = re.escape(get_throttling_function_name(js))
 
     # Identify where the function is defined
-    pattern_start = r"%s=function\(\w\)" % name
+    pattern_start = rf"{name}=function\(\w\)"
     regex = re.compile(pattern_start)
     match = regex.search(js)
     if not match:
