@@ -62,6 +62,7 @@ of pytube.
    user/channel
    user/search
    user/cli
+   user/examples
    user/exceptions
 
 The API Documentation

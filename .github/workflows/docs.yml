@@ -37,7 +37,7 @@ jobs:
       - name: Build multi-language HTML documentation
         run: |
           python -m sphinx -b html docs docs/_build/html
-          for lang in es pt_BR zh_CN; do
+          for lang in es pt_BR zh_CN ja fr de ko ru; do
             python -m sphinx -b html -D language="$lang" -D html_baseurl="https://pytube.github.io/pytube/$lang/" docs "docs/_build/html/$lang"
           done
           python - <<'PY'
