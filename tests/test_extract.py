@@ -103,6 +103,20 @@ def test_initial_data(stream_dict):
     assert 'contents' in initial_data
 
 
+def test_initial_data_from_json_element():
+    # The page's loader reads the element instead of assigning an object.
+    html = (
+        '<script id="yt-initial-data" type="application/json" nonce="x">'
+        '{"contents": {"note": "a } in a string"}}</script>'
+        '<script nonce="x">var ytDataEl = document.getElementById'
+        "('yt-initial-data'); window['ytInitialData'] = "
+        'JSON.parse(ytDataEl.textContent);</script>'
+    )
+    assert extract.initial_data(html) == {
+        'contents': {'note': 'a } in a string'}
+    }
+
+
 @pytest.mark.parametrize(
     "url,expected",
     [
