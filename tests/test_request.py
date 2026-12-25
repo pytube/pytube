@@ -1,6 +1,7 @@
 import os
+from http.client import IncompleteRead
 from unittest import mock
-from urllib.error import URLError
+from urllib.error import HTTPError, URLError
 
 import pytest
 
@@ -61,3 +62,109 @@ def test_get(mock_urlopen):
 def test_get_non_http():
     with pytest.raises(ValueError):  # noqa: PT011
         request.get("file://bad")
+
+
+# stream() resilience
+
+
+def _response(*reads, length='6'):
+    """A urlopen response whose read() gives each of reads (an exception is raised)."""
+    response = mock.Mock()
+    response.read.side_effect = list(reads)
+    response.info.return_value = {'Content-Length': length}
+    return response
+
+
+def _ranges(mock_urlopen):
+    """The ``range=`` of each request made, probe for the size excluded."""
+    ranges = [
+        call.args[0].full_url.rsplit('range=', 1)[1]
+        for call in mock_urlopen.call_args_list
+    ]
+    return [r for r in ranges if r != '0-99999999999']
+
+
+@mock.patch('pytube.request.urlopen')
+def test_stream_retries_server_errors(mock_urlopen):
+    error = HTTPError('http://x', 503, 'Service Unavailable', None, None)
+    # The size probe is a request of its own, so it gets a response too.
+    mock_urlopen.side_effect = [error, error, _response(b'abcdef', b''),
+                                _response(b'unused')]
+    chunks = list(request.stream('http://x/?a=b', max_retries=2))
+    assert b''.join(chunks) == b'abcdef'
+
+
+@mock.patch('pytube.request.urlopen')
+def test_stream_gives_up_on_server_errors(mock_urlopen):
+    mock_urlopen.side_effect = HTTPError('http://x', 502, 'Bad Gateway', None, None)
+    with pytest.raises(MaxRetriesExceeded) as raised:
+        list(request.stream('http://x/?a=b', max_retries=2))
+    assert mock_urlopen.call_count == 3
+    assert raised.value.__cause__.code == 502
+
+
+@mock.patch('pytube.request.urlopen')
+def test_stream_without_retries_raises_the_server_error(mock_urlopen):
+    mock_urlopen.side_effect = HTTPError('http://x', 503, 'Unavailable', None, None)
+    with pytest.raises(HTTPError):
+        list(request.stream('http://x/?a=b'))
+    assert mock_urlopen.call_count == 1
+
+
+@pytest.mark.parametrize('code', [403, 404])
+@mock.patch('pytube.request.urlopen')
+def test_stream_does_not_retry_client_errors(mock_urlopen, code):
+    # A 404 means a segmented stream: Stream.download falls back on it.
+    mock_urlopen.side_effect = HTTPError('http://x', code, 'No', None, None)
+    with pytest.raises(HTTPError):
+        list(request.stream('http://x/?a=b', max_retries=3))
+    assert mock_urlopen.call_count == 1
+
+
+@mock.patch('pytube.request.urlopen')
+def test_stream_keeps_partial_data_of_incomplete_read(mock_urlopen):
+    first = _response(IncompleteRead(b'abc', 3))
+    # Asks again for what is missing: bytes 3-5.
+    second = _response(b'def', b'')
+    mock_urlopen.side_effect = [first, _response(b''), second]
+    chunks = list(request.stream('http://x/?a=b', max_retries=1))
+    assert chunks == [b'abc', b'def']
+    assert _ranges(mock_urlopen) == ['0-9437183', '3-5']
+
+
+@mock.patch('pytube.request.urlopen')
+def test_stream_incomplete_read_without_retries_still_yields_what_arrived(mock_urlopen):
+    mock_urlopen.side_effect = [_response(IncompleteRead(b'abc', 3)), _response(b'')]
+    generator = request.stream('http://x/?a=b')
+    assert next(generator) == b'abc'
+    with pytest.raises(MaxRetriesExceeded):
+        next(generator)
+
+
+@mock.patch('pytube.request.urlopen')
+def test_stream_retries_read_timeouts(mock_urlopen):
+    mock_urlopen.side_effect = [
+        _response(TimeoutError('timed out')), _response(b''),
+        _response(b'abcdef', b''),
+    ]
+    assert b''.join(request.stream('http://x/?a=b', max_retries=1)) == b'abcdef'
+
+
+@mock.patch('pytube.request.urlopen')
+def test_stream_range_size_sets_the_request_ranges_without_global_change(mock_urlopen):
+    before = request.default_range_size
+    mock_urlopen.side_effect = [
+        _response(b'abcd', b''), _response(b'', length='6'),
+        _response(b'ef', b''),
+    ]
+    chunks = list(request.stream('http://x/?a=b', range_size=4))
+    assert chunks == [b'abcd', b'ef']
+    assert _ranges(mock_urlopen) == ['0-3', '4-5']
+    assert request.default_range_size == before
+
+
+@mock.patch('pytube.request.urlopen')
+def test_stream_none_max_retries_means_none(mock_urlopen):
+    mock_urlopen.side_effect = URLError(reason=TimeoutError('timed_out'))
+    with pytest.raises(MaxRetriesExceeded):
+        list(request.stream('http://x/?a=b', max_retries=None))

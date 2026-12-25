@@ -14,6 +14,7 @@ import os
 import shutil
 import subprocess  # nosec
 import tempfile
+from collections.abc import Callable
 from datetime import datetime
 from typing import BinaryIO
 
@@ -262,7 +263,8 @@ class MergedStream:
         timeout: int | None = None,
         max_retries: int | None = 0,
         atomic: bool = False,
-    ) -> str:
+        interrupt_checker: Callable[[], bool] | None = None,
+    ) -> str | None:
         """Download both streams and merge them into one file with ffmpeg.
 
         Takes the same arguments as :meth:`Stream.download
@@ -271,15 +273,17 @@ class MergedStream:
         is moved into place only once ffmpeg succeeds, so an interrupted or
         failed merge leaves nothing at the output path. The on_progress
         callback is called for each part as it downloads, and on_complete
-        once, with this MergedStream and the merged file.
+        once, with this MergedStream and the merged file. If
+        ``interrupt_checker`` returns True the download stops, nothing is
+        left behind, on_complete isn't called and None is returned.
 
         :raises FFmpegNotFound:
             If ffmpeg isn't installed. Nothing is downloaded then.
         :raises FFmpegError:
             If ffmpeg fails to merge the parts.
         :returns:
-            Path to the merged file
-        :rtype: str
+            Path to the merged file, or None if it was interrupted
+        :rtype: str or None
         """
         ffmpeg = ffmpeg_path()
         if ffmpeg is None:
@@ -295,7 +299,10 @@ class MergedStream:
             self._on_complete(file_path)
             return file_path
 
-        self._merge(ffmpeg, file_path, timeout, max_retries)
+        if not self._merge(
+            ffmpeg, file_path, timeout, max_retries, interrupt_checker
+        ):
+            return None
         self._on_complete(file_path)
         return file_path
 
@@ -304,18 +311,24 @@ class MergedStream:
         ffmpeg: str,
         file_path: str,
         timeout: int | None = None,
-        max_retries: int | None = 0
-    ) -> None:
+        max_retries: int | None = 0,
+        interrupt_checker: Callable[[], bool] | None = None,
+    ) -> bool:
         """Download the parts and merge them into file_path.
 
         An existing file at file_path is replaced only if it is writable,
         as Stream.download would need, and the new file takes its mode.
+        Returns False, with nothing written, if interrupt_checker stopped it.
         """
         _check_replaceable(file_path)
         staging = tempfile.mkdtemp(
             prefix='.pytube-merge-', dir=os.path.dirname(file_path)
         )
         try:
+            # Only given when there is one, as for Stream.download.
+            extra = (
+                {'interrupt_checker': interrupt_checker} if interrupt_checker else {}
+            )
             parts = [
                 _part(stream).download(
                     output_path=staging,
@@ -323,11 +336,14 @@ class MergedStream:
                     skip_existing=False,
                     timeout=timeout,
                     max_retries=max_retries,
+                    **extra,
                 )
                 for kind, stream in (
                     ('video', self.video_stream), ('audio', self.audio_stream)
                 )
             ]
+            if None in parts:
+                return False
             merged = os.path.join(staging, f'merged.{self.subtype}')
             command = [
                 ffmpeg, '-y', '-loglevel', 'error',
@@ -350,6 +366,7 @@ class MergedStream:
             if os.path.exists(file_path):
                 shutil.copymode(file_path, merged)
             os.replace(merged, file_path)
+            return True
         finally:
             shutil.rmtree(staging, ignore_errors=True)
 
