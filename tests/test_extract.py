@@ -103,6 +103,12 @@ def test_initial_data(stream_dict):
     assert 'contents' in initial_data
 
 
+def test_initial_data_element_without_content_is_a_missing_match():
+    # Not an IndexError, which the callers' fallbacks would not catch.
+    with pytest.raises(RegexMatchError):
+        extract.initial_data('<script id="yt-initial-data" type="application/json">')
+
+
 def test_initial_data_from_json_element():
     # The page's loader reads the element instead of assigning an object.
     html = (

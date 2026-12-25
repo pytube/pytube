@@ -207,7 +207,18 @@ class MergedStream:
         video = getattr(self.video_stream._monostate, 'video_id', None)
         if not video:
             video = safe_filename(self.title)
-        return f'{video}:{self.video_stream.itag}+{self.audio_stream.itag}'
+        source = f'{video}:{self.video_stream.itag}+{self.audio_stream.itag}'
+        # The same itag is also served as dubbed and as DRC audio. Only the
+        # original track keeps the plain source, which files already carry.
+        audio = self.audio_stream
+        if not audio.is_default_audio_track:
+            source += ':' + (
+                audio.audio_track_language_id_regionalized
+                or audio.audio_track_name or 'dubbed'
+            )
+        if audio.is_drc:
+            source += ':drc'
+        return source
 
     @property
     def _legacy_merge_tag(self) -> str:
@@ -329,8 +340,11 @@ class MergedStream:
             extra = (
                 {'interrupt_checker': interrupt_checker} if interrupt_checker else {}
             )
-            parts = [
-                _part(stream).download(
+            parts = []
+            for kind, stream in (
+                ('video', self.video_stream), ('audio', self.audio_stream)
+            ):
+                part = _part(stream).download(
                     output_path=staging,
                     filename=f'{kind}.{stream.subtype}',
                     skip_existing=False,
@@ -338,12 +352,9 @@ class MergedStream:
                     max_retries=max_retries,
                     **extra,
                 )
-                for kind, stream in (
-                    ('video', self.video_stream), ('audio', self.audio_stream)
-                )
-            ]
-            if None in parts:
-                return False
+                if part is None:  # interrupted: don't start the next part
+                    return False
+                parts.append(part)
             merged = os.path.join(staging, f'merged.{self.subtype}')
             command = [
                 ffmpeg, '-y', '-loglevel', 'error',
