@@ -198,6 +198,9 @@ class Search:
         self._initial_results = None
 
         self._results = None
+        # Whether the first page is loaded, which it is also when it has no
+        #  videos but Shorts, playlists or channels.
+        self._loaded = False
         # What the same results hold besides videos, filled in as they load
         self._shorts: list[YouTube] = []
         self._playlist_results: list[Playlist] = []
@@ -238,12 +241,13 @@ class Search:
         :returns:
             A list of YouTube objects.
         """
-        if self._results:
+        if self._loaded:
             return self._results
 
-        videos, continuation = self.fetch_and_parse()
+        videos, continuation = self._parse_page()
         self._results = videos
         self._current_continuation = continuation
+        self._loaded = True
         return self._results
 
     @property
@@ -360,11 +364,25 @@ class Search:
         This method does not return the results, but instead updates the results property.
         """
         if self._current_continuation:
-            videos, continuation = self.fetch_and_parse(self._current_continuation)
+            videos, continuation = self._parse_page(self._current_continuation)
             self._results.extend(videos)
             self._current_continuation = continuation
         else:
             raise IndexError
+
+    def _parse_page(self, continuation=None):
+        """``fetch_and_parse``, leaving the typed views as they were if it fails.
+
+        The next try asks for the same page, which would add its items twice.
+        """
+        views = (self._shorts, self._playlist_results, self._channel_results, self._all)
+        sizes = [len(view) for view in views]
+        try:
+            return self.fetch_and_parse(continuation)
+        except BaseException:
+            for view, size in zip(views, sizes, strict=True):
+                del view[size:]
+            raise
 
     def fetch_and_parse(self, continuation=None):
         """Fetch from the innertube API and parse the results.
@@ -603,9 +621,11 @@ class Search:
                     playlist_id = lockup.get('contentId')
             if playlist_id and playlist_id not in seen:
                 seen.add(playlist_id)
-                playlists.append(
-                    Playlist(f'https://www.youtube.com/playlist?list={playlist_id}')
-                )
+                playlists.append(Playlist(
+                    f'https://www.youtube.com/playlist?list={playlist_id}',
+                    client=self.client,
+                    po_token_verifier=self.po_token_verifier,
+                ))
         self._playlists = playlists
         return self._playlists
 
@@ -632,8 +652,10 @@ class Search:
             channel_id = renderer.get('channelId')
             if channel_id and channel_id not in seen:
                 seen.add(channel_id)
-                channels.append(
-                    Channel(f'https://www.youtube.com/channel/{channel_id}')
-                )
+                channels.append(Channel(
+                    f'https://www.youtube.com/channel/{channel_id}',
+                    client=self.client,
+                    po_token_verifier=self.po_token_verifier,
+                ))
         self._channels = channels
         return self._channels

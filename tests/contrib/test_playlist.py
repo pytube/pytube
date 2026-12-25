@@ -5,6 +5,7 @@ from unittest import mock
 import pytest
 
 from pytube import Playlist
+from pytube.contrib.playlist import _short_id
 from pytube.exceptions import (
     BotDetection,
     PlaylistUnavailable,
@@ -296,13 +297,20 @@ def test_watch_panel_picks_up_after_a_dropped_continuation(request_get, browse, 
 
 @mock.patch("pytube.innertube.InnerTube.next")
 @mock.patch("pytube.request.get")
-def test_watch_panel_requests_are_capped(request_get, next_):
+def test_watch_panel_requests_are_capped(request_get, next_, caplog):
     request_get.return_value = _full_page_html(100)
     # A panel that never stops offering new videos.
     next_.side_effect = (_panel(f"n{i:010d}") for i in range(1000))
     playlist = Playlist("https://www.youtube.com/playlist?list=PLabc")
     assert len(list(playlist.url_generator())) == 130
     assert next_.call_count == 30
+    assert "may have more videos" in caplog.text
+
+
+def test_short_id_keeps_hyphens_of_the_id_without_an_endpoint():
+    short = {"entityId": "shorts-shelf-item-abc-defg_hi"}
+    assert _short_id(short) == "abc-defg_hi"
+    assert _short_id({}) is None
 
 
 @mock.patch("pytube.innertube.InnerTube.next")

@@ -95,6 +95,18 @@ def test_stream_retries_server_errors(mock_urlopen):
 
 
 @mock.patch('pytube.request.urlopen')
+def test_stream_asks_for_the_size_again_when_the_probe_failed(mock_urlopen):
+    error = HTTPError('http://x', 503, 'Service Unavailable', None, None)
+    mock_urlopen.side_effect = [
+        _response(b'abcd'), error,  # the first range, then the size probe fails
+        _response(b'abcd', b''), _response(b'', length='6'),
+        _response(b'ef', b''),
+    ]
+    chunks = list(request.stream('http://x/?a=b', range_size=4, max_retries=1))
+    assert b''.join(chunks) == b'abcdef'
+
+
+@mock.patch('pytube.request.urlopen')
 def test_stream_gives_up_on_server_errors(mock_urlopen):
     mock_urlopen.side_effect = HTTPError('http://x', 502, 'Bad Gateway', None, None)
     with pytest.raises(MaxRetriesExceeded) as raised:
