@@ -128,8 +128,9 @@ Each property returns ``[]`` when the video does not include that metadata.
 Likes and Other Watch Page Details
 ----------------------------------
 
-Some details only come from the watch page's data, which pytube reads from
-YouTube's ``next`` endpoint::
+Some details only come from the watch page's data. pytube reads them from
+YouTube's ``next`` endpoint, except ``original_title``, which takes a request
+to the player endpoint as the ``WEB`` client::
 
     >>> yt.likes
     '576069'
