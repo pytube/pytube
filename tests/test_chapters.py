@@ -233,6 +233,9 @@ def test_youtube_chapters_falls_back_to_innertube_next():
         assert len(chapters) == 1
         assert chapters[0].title == "From next"
         assert chapters[0].duration == 90
+        # Key moments and heatmap read the same response, not another one.
+        yt.key_moments
+        yt.heatmap
         mock_next.assert_called_once_with("dQw4w9WgXcQ")
 
 

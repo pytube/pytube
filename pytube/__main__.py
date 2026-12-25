@@ -800,12 +800,8 @@ class YouTube:
         try:
             return self.initial_data
         except exceptions.RegexMatchError:
-            innertube = InnerTube(
-                client='WEB',
-                use_oauth=self.use_oauth,
-                allow_cache=self.allow_oauth_cache,
-            )
-            return innertube.next(self.video_id)
+            # Cached with the other readers of the next endpoint.
+            return self.vid_details
 
     @property
     def chapters(self) -> list:
