@@ -334,6 +334,8 @@ class YouTube:
         )
         innertube.insert_visitor_data(self.visitor_data)
         innertube.insert_po_token(self._po_token)
+        if requires_js_player(client):
+            innertube.insert_signature_timestamp(self._sts_or_none())
         timeout = (
             {} if source.timeout is None else {'timeout': source.timeout}
         )
@@ -343,6 +345,9 @@ class YouTube:
         )
         if fresh is None:
             raise exceptions.SABRReloadRequired(token.encode('utf-8'))
+        if self._requires_js_player:
+            # As for the first url, in _sabr_source.
+            fresh.url = extract.apply_n_to_url(fresh.url, self.js, self.js_url)
         source.update(fresh)
 
     def check_availability(self):

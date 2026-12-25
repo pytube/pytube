@@ -355,6 +355,8 @@ class MergedStream:
                 if part is None:  # interrupted: don't start the next part
                     return False
                 parts.append(part)
+            if interrupt_checker and interrupt_checker():
+                return False
             merged = os.path.join(staging, f'merged.{self.subtype}')
             command = [
                 ffmpeg, '-y', '-loglevel', 'error',
@@ -374,6 +376,8 @@ class MergedStream:
                 )
             # Checked again: the downloads can take a while.
             _check_replaceable(file_path)
+            if interrupt_checker and interrupt_checker():  # ffmpeg took a while
+                return False
             if os.path.exists(file_path):
                 shutil.copymode(file_path, merged)
             os.replace(merged, file_path)

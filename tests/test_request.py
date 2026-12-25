@@ -227,3 +227,14 @@ def test_stream_asks_for_the_size_again_after_an_unreadable_one(mock_urlopen):
     # Without the second probe the download would stop at the provisional size.
     chunks = list(request.stream('http://x/?a=b', range_size=4))
     assert b''.join(chunks) == b'abcdef'
+
+
+@mock.patch('pytube.request.urlopen')
+def test_stream_gives_up_when_nothing_more_arrives(mock_urlopen):
+    mock_urlopen.side_effect = [_response(b'abc', b''), _response(b'')] + [
+        _response(b'') for _ in range(5)]
+    generator = request.stream('http://x/?a=b', max_retries=1)
+    assert next(generator) == b'abc'
+    with pytest.raises(MaxRetriesExceeded):
+        next(generator)
+    assert _ranges(mock_urlopen) == ['0-9437183', '3-5', '3-5', '3-5']
