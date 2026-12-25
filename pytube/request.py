@@ -173,7 +173,6 @@ def stream(
                 timeout=timeout
             )
             if not size_known:
-                size_known = True
                 try:
                     resp = _execute_request(
                         url + f"&range={0}-{99999999999}",
@@ -184,6 +183,9 @@ def stream(
                     file_size = int(content_range)
                 except (KeyError, IndexError, ValueError) as e:
                     logger.error(e)
+                # Only now: a probe that failed and is retried must ask again,
+                # or the first range would pass for the whole file.
+                size_known = True
             while True:
                 try:
                     chunk = response.read()
