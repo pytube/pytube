@@ -336,13 +336,6 @@ class UnknownVideoError(VideoUnavailable):
         return message
 
 
-class SABRError(PytubeError):
-    """Server ABR streaming failed."""
-
-    def __init__(self, message: str):
-        super().__init__(message)
-
-
 class FFmpegNotFound(PytubeError):
     """A merged download needs ffmpeg, and it isn't installed."""
 
