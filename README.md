@@ -95,3 +95,14 @@ You can also do the same for a playlist:
 ```bash
 $ pytube "https://www.youtube.com/playlist?list=PLS1QulWo1RIaJECMeUT4LFwJ-ghgoSH6n"
 ```
+
+Commands do more than that. Each starts with a command word (`info`, `search`, `captions`, `streams`, `playlist` or `download`); they print data on stdout and progress on stderr, so they pipe:
+```bash
+$ pytube info "https://youtube.com/watch?v=2lAe1cqCOXo"          # title, author, length, views, ...
+$ pytube search python tutorial -n 5                             # url, title, duration
+$ pytube streams "https://youtube.com/watch?v=2lAe1cqCOXo"       # itag, container, resolution, ...
+$ pytube captions "https://youtube.com/watch?v=2lAe1cqCOXo" -c en > en.srt
+$ pytube download "https://youtube.com/@3blue1brown" -n 3 -o videos/    # a channel's latest videos
+$ pytube download URL -a --audio-track es -o - | mpv -           # audio piped to a player
+```
+See the [CLI documentation](https://pytube.github.io/pytube/user/cli.html) for all options.
