@@ -380,6 +380,28 @@ def test_shorts_follow_continuations(request_get, browse):
     assert all(call[1]['visitor_data'] == 'visitor' for call in browse.call_args_list)
 
 
+@mock.patch('pytube.innertube.InnerTube.browse')
+@mock.patch('pytube.request.get')
+def test_a_tab_is_read_page_by_page_and_remembered_when_complete(request_get, browse):
+    request_get.return_value = _page_html(_tab('shorts', {"richGridRenderer": {
+        "contents": [_short("aaaaaaaaaaa"), _continuation_item("page-2")]}}))
+    browse.side_effect = [
+        _continuation_page(_short("bbbbbbbbbbb"), _continuation_item("page-3")),
+        _continuation_page(_short("ccccccccccc")),
+    ]
+    c = Channel(CHANNEL)
+    # The first Short doesn't load the rest of the tab.
+    assert c.shorts[0].video_id == "aaaaaaaaaaa"
+    browse.assert_not_called()
+    # Reading all of it does, and then it is remembered.
+    assert [s.video_id for s in c.shorts] == [
+        "aaaaaaaaaaa", "bbbbbbbbbbb", "ccccccccccc"]
+    assert browse.call_count == 2
+    assert len(c.shorts) == 3
+    assert browse.call_count == 2
+    assert request_get.call_count == 2  # the first read stopped early
+
+
 @mock.patch('pytube.request.get')
 def test_channel_without_the_tab_has_no_items(request_get):
     # YouTube answers a missing tab with the channel's videos.
