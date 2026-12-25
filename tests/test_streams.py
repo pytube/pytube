@@ -578,6 +578,9 @@ def test_download_interrupted_leaves_no_file(fresh_stream, tmp_path):
     complete.assert_not_called()
 
 
+@pytest.mark.skipif(
+    os.name == 'nt', reason="Windows can't replace a file that is open"
+)
 def test_download_interrupted_keeps_a_file_another_download_put_in_place(
     fresh_stream, tmp_path
 ):
@@ -722,6 +725,19 @@ def test_iter_chunks_falls_back_to_seq_stream_on_404(fresh_stream):
         assert b''.join(fresh_stream.iter_chunks(chunk_size=3)) == b'abcdef'
     # The fallback keeps to the chunk size asked for.
     assert seq.call_args.kwargs['range_size'] == 3
+
+
+def test_stream_to_buffer_writes_a_chunk_before_reporting_it(fresh_stream):
+    buffer = io.BytesIO()
+    seen = []
+    fresh_stream._monostate.on_progress = (
+        lambda stream, chunk, remaining: seen.append((buffer.getvalue(), remaining))
+    )
+    with mock.patch(
+        'pytube.streams.request.stream', return_value=iter([b'abc', b'def'])
+    ):
+        fresh_stream.stream_to_buffer(buffer)
+    assert seen == [(b'abc', 3), (b'abcdef', 0)]
 
 
 def test_stream_to_buffer_falls_back_to_seq_stream_on_404(fresh_stream):
