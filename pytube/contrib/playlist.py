@@ -272,6 +272,11 @@ class Playlist(Sequence):
             seen.update(new)
             yield new
             last_path = new[-1]
+        logger.warning(
+            'Stopped reading the watch panel of %s after %d requests; the '
+            'playlist may have more videos.',
+            self.playlist_id, _MAX_PANEL_REQUESTS,
+        )
 
     @staticmethod
     def _extract_videos(raw_json: str | dict) -> tuple[list[str], str | None]:
@@ -575,7 +580,7 @@ def _short_id(short: dict) -> str | None:
         return short["onTap"]["innertubeCommand"]["reelWatchEndpoint"]["videoId"]
     except (KeyError, TypeError):
         entity_id = short.get("entityId") or ""
-        return entity_id.rpartition("-")[2] or None
+        return entity_id.removeprefix("shorts-shelf-item-") or None
 
 
 def _panel_video_ids(next_response: dict) -> list[str]:

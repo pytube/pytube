@@ -6,7 +6,7 @@ from urllib.error import HTTPError, URLError
 import pytest
 
 from pytube import request
-from pytube.exceptions import MaxRetriesExceeded
+from pytube.exceptions import MaxRetriesExceeded, RegexMatchError
 
 
 @mock.patch("pytube.request.urlopen")
@@ -91,6 +91,44 @@ def test_stream_retries_server_errors(mock_urlopen):
     mock_urlopen.side_effect = [error, error, _response(b'abcdef', b''),
                                 _response(b'unused')]
     chunks = list(request.stream('http://x/?a=b', max_retries=2))
+    assert b''.join(chunks) == b'abcdef'
+
+
+@mock.patch('pytube.request.stream')
+def test_seq_stream_follows_the_segments_the_header_counts(stream):
+    stream.side_effect = [
+        iter([b'head', b'er\r\nSegment-Count: 2\r\n']), iter([b'a']), iter([b'b']),
+    ]
+    assert b''.join(request.seq_stream('http://x/?a=b')) == (
+        b'header\r\nSegment-Count: 2\r\nab')
+    assert [call.args[0].rsplit('sq=', 1)[1] for call in stream.call_args_list] == [
+        '0', '1', '2']
+
+
+@mock.patch('pytube.request.stream')
+def test_seq_stream_chunks_stay_within_range_size(stream):
+    stream.side_effect = [iter([b'Segment-Count: 1\r\n']), iter([b'ab'])]
+    chunks = list(request.seq_stream('http://x/?a=b', range_size=4))
+    assert b''.join(chunks) == b'Segment-Count: 1\r\nab'
+    assert max(len(chunk) for chunk in chunks) <= 4
+
+
+@mock.patch('pytube.request.stream')
+def test_seq_stream_yields_nothing_when_the_header_has_no_segment_count(stream):
+    stream.return_value = iter([b'some other header'])
+    with pytest.raises(RegexMatchError):
+        next(request.seq_stream('http://x/?a=b'))
+
+
+@mock.patch('pytube.request.urlopen')
+def test_stream_asks_for_the_size_again_when_the_probe_failed(mock_urlopen):
+    error = HTTPError('http://x', 503, 'Service Unavailable', None, None)
+    mock_urlopen.side_effect = [
+        _response(b'abcd'), error,  # the first range, then the size probe fails
+        _response(b'abcd', b''), _response(b'', length='6'),
+        _response(b'ef', b''),
+    ]
+    chunks = list(request.stream('http://x/?a=b', range_size=4, max_retries=1))
     assert b''.join(chunks) == b'abcdef'
 
 

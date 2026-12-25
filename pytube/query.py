@@ -469,8 +469,14 @@ class StreamQuery(Sequence):
             default = [s for s in tracked if s.is_default_audio_track]
             extra = [s for s in tracked if not s.is_default_audio_track]
         else:
-            default = [s for s in tracked if s._audio_is_default]
-            extra = [s for s in tracked if not s._audio_is_default]
+            # No original here (the set was filtered): a track that says it is
+            # dubbed stays extra, and audioIsDefault only decides for the rest.
+            default = [
+                s for s in tracked
+                if s._audio_content is None and s._audio_is_default
+            ]
+            kept = {id(s) for s in default}
+            extra = [s for s in tracked if id(s) not in kept]
         return default, extra
 
     def get_default_audio_track(self) -> "StreamQuery":

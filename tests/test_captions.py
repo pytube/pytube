@@ -285,6 +285,19 @@ SAMPLE_XML = (
 )
 
 
+def test_save_captions_keeps_the_file_when_the_captions_cannot_be_had(tmp_path):
+    caption = Caption(
+        {"url": "url1", "name": {"simpleText": "English"}, "vssId": ".en"}
+    )
+    path = tmp_path / "captions.srt"
+    path.write_text("old captions", encoding="utf-8")
+    with patch.object(
+        Caption, "generate_srt_captions", side_effect=OSError("down")
+    ), pytest.raises(OSError):
+        caption.save_captions(str(path))
+    assert path.read_text(encoding="utf-8") == "old captions"
+
+
 def test_save_captions_writes_srt_to_the_given_filename(tmp_path):
     caption = Caption(
         {"url": "url1", "name": {"simpleText": "English"}, "vssId": ".en"}

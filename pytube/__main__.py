@@ -36,8 +36,8 @@ from pytube.monostate import Monostate
 
 logger = logging.getLogger(__name__)
 
-# Seconds to wait for the watch page when it is only needed for the
-# description fallback.
+# Seconds to wait for the watch page or the next endpoint when they are only
+# needed for the description fallback or the other optional fields.
 DESCRIPTION_FALLBACK_TIMEOUT = 10
 
 # What a best-effort read of the ``next`` endpoint can fail with.
@@ -619,7 +619,7 @@ class YouTube:
                 client='WEB',
                 use_oauth=self.use_oauth,
                 allow_cache=self.allow_oauth_cache,
-            ).next(self.video_id)
+            ).next(self.video_id, timeout=DESCRIPTION_FALLBACK_TIMEOUT)
         return self._vid_details
 
     @vid_details.setter
