@@ -79,6 +79,15 @@ temporary directory and replaces the output path only after FFmpeg succeeds::
 
     >>> stream.download(atomic=True)
 
+A download whose size is unknown can't be checked against it, so it never ends
+quietly part way. A SABR stream YouTube gave no size for is always downloaded
+atomically. A stream that stops while neither the server nor the url has said
+how long it is raises
+:class:`UnconfirmedDownload <pytube.exceptions.UnconfirmedDownload>`, and
+``download`` leaves no partial file behind. It is a subclass of
+``MaxRetriesExceeded``. There is no resuming: without the size, nothing could
+show that a resumed file is whole.
+
 Filtering Streams
 =================
 

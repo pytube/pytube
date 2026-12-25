@@ -8,7 +8,7 @@ from urllib.error import HTTPError
 
 import pytest
 
-from pytube import Stream, request
+from pytube import Stream, exceptions, request
 from tests.stream_factory import (
     TRACK_ES,
     TRACK_ORIGINAL,
@@ -827,3 +827,39 @@ def test_atomic_download_is_private_until_whole(cipher_signature, tmp_path):
     assert modes == [0o600]
     assert os.stat(saved).st_mode & 0o777 == 0o644
     assert [p.name for p in tmp_path.iterdir()] == ["new.mp4"]
+
+
+@pytest.mark.parametrize("atomic", [False, True])
+def test_an_unconfirmed_download_leaves_nothing_at_the_destination(
+    cipher_signature, tmp_path, atomic
+):
+    stream = cipher_signature.streams[0]
+    stream._filesize = 10
+
+    def chunks(*args, **kwargs):
+        yield b"abc"
+        raise exceptions.UnconfirmedDownload("cut")
+
+    completed = mock.Mock()
+    stream._monostate.on_complete = completed
+    with mock.patch("pytube.streams.request.stream", side_effect=chunks):
+        with pytest.raises(exceptions.UnconfirmedDownload):
+            stream.download(str(tmp_path), "a.mp4", atomic=atomic)
+    assert list(tmp_path.iterdir()) == []
+    completed.assert_not_called()
+
+
+def test_another_failure_leaves_the_partial_file_as_before(
+    cipher_signature, tmp_path
+):
+    stream = cipher_signature.streams[0]
+    stream._filesize = 10
+
+    def chunks(*args, **kwargs):
+        yield b"abc"
+        raise OSError("disk")
+
+    with mock.patch("pytube.streams.request.stream", side_effect=chunks):
+        with pytest.raises(OSError):
+            stream.download(str(tmp_path), "a.mp4")
+    assert (tmp_path / "a.mp4").read_bytes() == b"abc"
