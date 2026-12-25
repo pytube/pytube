@@ -8,7 +8,7 @@ from urllib import parse
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
-from pytube.exceptions import MaxRetriesExceeded, RegexMatchError
+from pytube.exceptions import MaxRetriesExceeded, RegexMatchError, UnconfirmedDownload
 from pytube.helpers import regex_search
 
 logger = logging.getLogger(__name__)
@@ -145,6 +145,12 @@ def stream(
     arrived are kept, and only the rest is asked for again), or if the server
     answered with a 5xx error. Other errors, like a 404, are raised at once.
 
+    The stream ends at the size the server gives when asked, or else at the
+    ``clen`` of the url. With neither, the end can't be confirmed, so the
+    stream never ends quietly.
+
+    :raises UnconfirmedDownload:
+        If it stops part way and its size is unknown.
     :param str url: The URL to perform the GET request for.
     :param int timeout: Seconds before a request times out.
     :param int max_retries: Times to try each range again. Defaults to 0.
@@ -159,95 +165,93 @@ def stream(
     downloaded = 0
     tries = 0
     empty = 0  # answers in a row with no bytes
-    # With the size unknown, ranges are asked for until one brings nothing.
-    while not size_known or downloaded < file_size:
-        stop_pos = downloaded + range_size - 1
-        if size_known:
-            stop_pos = min(stop_pos, file_size - 1)
-        failure = None
-        start = downloaded
-        response = None
-
-        try:
-            response = _execute_request(
-                url + f"&range={downloaded}-{stop_pos}",
-                method="GET",
-                timeout=timeout
-            )
-            if not size_known:
-                try:
-                    resp = _execute_request(
-                        url + f"&range={0}-{99999999999}",
-                        method="GET",
-                        timeout=timeout
-                    )
-                    content_range = resp.info()["Content-Length"]
-                    file_size = int(content_range)
-                    # Only now: a probe that failed must be asked again, or
-                    # the first range would pass for the whole file.
-                    size_known = True
-                # TypeError: the answer had no Content-Length at all.
-                except (KeyError, IndexError, TypeError, ValueError) as e:
-                    logger.error(e)
-            while True:
-                try:
-                    chunk = response.read()
-                except http.client.IncompleteRead as e:
-                    # Keep what arrived, and ask for the rest again.
-                    chunk, failure = e.partial, e
-                if chunk:
-                    downloaded += len(chunk)
-                    yield chunk
-                if failure or not chunk:
-                    break
-        except HTTPError as e:
-            # With the size unknown, a range past the end may be refused. The
-            # size probe being refused says nothing about the end.
-            if (
-                e.code == 416 and response is None and not size_known
-                and downloaded >= max(1, _declared_length(url))
-            ):
+    # The url's clen also says where the stream ends, if no probe does. With
+    #  neither, nothing can show that the end was reached.
+    declared = _declared_length(url)
+    try:
+        while True:
+            end = file_size if size_known else declared
+            if (size_known or declared) and downloaded >= end:
                 break
-            # A server error may pass. Any other (a 404) won't.
-            if e.code < 500 or not max_retries:
-                raise
-            failure = e
-        except URLError as e:
-            # We only want to skip over timeout errors, and
-            # raise any other URLError exceptions
-            if not isinstance(e.reason, socket.timeout):
-                raise
-            failure = e
-        except TimeoutError as e:
-            failure = e
-        except http.client.IncompleteRead as e:
-            # Raised while the request was opening (a truncated redirect
-            # body), so none of these bytes belong to the stream.
-            failure = e
+            stop_pos = downloaded + range_size - 1
+            if size_known:
+                stop_pos = min(stop_pos, file_size - 1)
+            failure = None
+            start = downloaded
 
-        if downloaded > start:
-            empty = 0
-        if failure is None:
-            tries = 0
+            try:
+                response = _execute_request(
+                    url + f"&range={downloaded}-{stop_pos}",
+                    method="GET",
+                    timeout=timeout
+                )
+                if not size_known:
+                    try:
+                        resp = _execute_request(
+                            url + f"&range={0}-{99999999999}",
+                            method="GET",
+                            timeout=timeout
+                        )
+                        content_range = resp.info()["Content-Length"]
+                        file_size = int(content_range)
+                        # Only now: a probe that failed must be asked again, or
+                        # the first range would pass for the whole file.
+                        size_known = True
+                    # TypeError: the answer had no Content-Length at all.
+                    except (KeyError, IndexError, TypeError, ValueError) as e:
+                        logger.error(e)
+                while True:
+                    try:
+                        chunk = response.read()
+                    except http.client.IncompleteRead as e:
+                        # Keep what arrived, and ask for the rest again.
+                        chunk, failure = e.partial, e
+                    if chunk:
+                        downloaded += len(chunk)
+                        yield chunk
+                    if failure or not chunk:
+                        break
+            except HTTPError as e:
+                # A server error may pass. Any other (a 404) won't.
+                if e.code < 500 or not max_retries:
+                    raise
+                failure = e
+            except URLError as e:
+                # We only want to skip over timeout errors, and
+                # raise any other URLError exceptions
+                if not isinstance(e.reason, socket.timeout):
+                    raise
+                failure = e
+            except TimeoutError as e:
+                failure = e
+            except http.client.IncompleteRead as e:
+                # Raised while the request was opening (a truncated redirect
+                # body), so none of these bytes belong to the stream.
+                failure = e
+
             if downloaded > start:
-                continue
-            # Nothing came, though bytes are owed: don't ask forever.
-            empty += 1
-            if empty > max(max_retries, _EMPTY_ANSWERS_ALLOWED):
-                # Size unknown: what arrived is taken for the whole, unless
-                # there is nothing or the url says there is more.
-                if size_known or downloaded < max(1, _declared_length(url)):
+                empty = 0
+            if failure is None:
+                tries = 0
+                if downloaded > start:
+                    continue
+                # Nothing came, though bytes are owed: don't ask forever.
+                empty += 1
+                if empty > max(max_retries, _EMPTY_ANSWERS_ALLOWED):
                     raise MaxRetriesExceeded()
-                break
-            continue
-        tries += 1
-        # If the max retries is exceeded, raise an exception
-        if tries > max_retries:
-            raise MaxRetriesExceeded() from failure
-    if not size_known:
-        logger.warning(
-            "Could not learn the size of the stream; it may be cut short."
-        )
+                continue
+            tries += 1
+            # If the max retries is exceeded, raise an exception
+            if tries > max_retries:
+                raise MaxRetriesExceeded() from failure
+    except (OSError, http.client.HTTPException, MaxRetriesExceeded) as e:
+        # A 404 stays as it is: Stream.download reads such a stream in segments.
+        if size_known or not downloaded or getattr(e, "code", None) == 404:
+            raise
+        raise UnconfirmedDownload(
+            "the stream stopped and its size is unknown, so it can't be told "
+            "whether all of it arrived"
+        ) from e
     return  # pylint: disable=R1711
 
 

@@ -20,7 +20,7 @@ import logging
 import time
 from base64 import urlsafe_b64decode
 from collections.abc import Callable, Iterator
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from urllib.error import HTTPError, URLError
 from urllib.parse import parse_qs, urlsplit
 
@@ -684,6 +684,9 @@ class SabrDownload:
             format_id = FormatId.decode(_first(init, 2, b""))
             if format_id.itag == self.format_id.itag and (
                 format_id.xtags == self.format_id.xtags
+                # Another revision ends elsewhere; 0 is one that isn't named.
+                and (not format_id.lmt or not self.format_id.lmt
+                     or format_id.lmt == self.format_id.lmt)
             ):
                 self.end_sequence = _int(init, 4, self.end_sequence)
         elif part_id == PART_SABR_REDIRECT:
@@ -854,6 +857,8 @@ class SabrDownload:
                 f"itag {self.format_id.itag} changed in the reloaded "
                 "player response"
             )
+        if not target.content_length:  # keep the size the download began with
+            target = replace(target, content_length=self.target.content_length)
         self.target = target
         self.other = self._companion()  # the old one may be gone
         self.url = self.source.url

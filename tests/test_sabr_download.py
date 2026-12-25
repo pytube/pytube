@@ -1002,3 +1002,54 @@ def test_download_line_says_unknown_for_a_merge_with_an_unsized_part(capsys):
     with mock.patch.object(MergedStream, "exists_at_path", return_value=True):
         cli._download(merged)
     assert "unknown size" in capsys.readouterr().out
+
+
+def unsized_stream():
+    response = player_response()
+    for fmt in response["streamingData"]["adaptiveFormats"]:
+        del fmt["contentLength"]
+    return make_youtube(response).streams.get_by_itag(140)
+
+
+def test_a_cut_off_download_of_unknown_size_leaves_the_old_file(
+    tmp_path, monkeypatch
+):
+    def cut_off(*args, **kwargs):
+        yield b"part"
+        # Nothing new may be at the destination while the download runs.
+        assert target.read_bytes() == b"old copy"
+        raise exceptions.SABRStalled(5)
+
+    monkeypatch.setattr(sabr, "download", cut_off)
+    target = tmp_path / "a.mp4"
+    target.write_bytes(b"old copy")
+    stream = unsized_stream()
+    with pytest.raises(exceptions.SABRStalled):
+        stream.download(str(tmp_path), "a.mp4")
+    assert target.read_bytes() == b"old copy"
+    with pytest.raises(exceptions.SABRStalled):
+        stream.download(str(tmp_path), "new.mp4")
+    assert [p.name for p in tmp_path.iterdir()] == ["a.mp4"]
+
+
+def test_a_whole_download_of_unknown_size_is_saved(tmp_path, monkeypatch):
+    monkeypatch.setattr(sabr, "download", lambda *a, **k: iter([b"ab", b"cd"]))
+    saved = unsized_stream().download(str(tmp_path), "a.mp4")
+    assert open(saved, "rb").read() == b"abcd"
+    assert [p.name for p in tmp_path.iterdir()] == ["a.mp4"]
+
+
+def test_a_reload_without_a_size_keeps_the_one_known(video):
+    source = make_source(video, reload=lambda token: None)
+    download = SabrDownload(source, video.id)
+    source.formats = (SabrFormat(video.id, "video", 0, 0),)
+    download._reload(b"token")
+    assert download.target.content_length == len(video.data)
+
+
+@pytest.mark.parametrize("lmt, accepted", [(LMT, True), (0, True), (LMT + 1, False)])
+def test_end_sequence_of_another_revision_is_ignored(video, lmt, accepted):
+    download = SabrDownload(make_source(video), video.id)
+    init = encode_message([(2, [(1, video.itag), (2, lmt)]), (4, 3)])
+    list(download._handle_part(sabr.PART_FORMAT_INIT, init, {}))
+    assert download.end_sequence == (3 if accepted else None)
