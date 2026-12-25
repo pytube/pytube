@@ -9,6 +9,7 @@ import copy
 import json
 import os
 import pathlib
+import socket
 import tempfile
 import time
 from urllib import parse
@@ -557,7 +558,9 @@ class InnerTube:
             'racyCheckOk': True
         }
 
-    def _call_api(self, endpoint, query, data):
+    def _call_api(
+        self, endpoint, query, data, timeout=socket._GLOBAL_DEFAULT_TIMEOUT
+    ):
         """Make a request to a given endpoint with the provided query parameters and data."""
         # Remove the API key if oauth is being used.
         if self.use_oauth:
@@ -582,7 +585,8 @@ class InnerTube:
             endpoint_url,
             'POST',
             headers=headers,
-            data=data
+            data=data,
+            timeout=timeout,
         )
         return json.loads(response.read())
 
@@ -642,7 +646,13 @@ class InnerTube:
         ...
         # return self._call_api(endpoint, query, self.base_data)  # noqa:E800
 
-    def next(self, video_id=None, continuation=None, playlist_id=None):
+    def next(
+        self,
+        video_id=None,
+        continuation=None,
+        playlist_id=None,
+        timeout=socket._GLOBAL_DEFAULT_TIMEOUT,
+    ):
         """Make a request to the next endpoint.
 
         :param Optional[str] video_id:
@@ -652,6 +662,8 @@ class InnerTube:
         :param Optional[str] playlist_id:
             Playlist to load the watch panel for, with ``video_id`` as the
             current video.
+        :param Optional[float] timeout:
+            Seconds before the request times out. Defaults to no limit.
         :rtype: dict
         :returns:
             Raw next info results.
@@ -665,7 +677,7 @@ class InnerTube:
         if continuation:
             data['continuation'] = continuation
         data.update(self.base_data)
-        return self._call_api(endpoint, self.base_params, data)
+        return self._call_api(endpoint, self.base_params, data, timeout)
 
     def player(self, video_id):
         """Make a request to the player endpoint.

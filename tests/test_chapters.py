@@ -2,6 +2,7 @@
 from unittest import mock
 
 from pytube import Chapter, ChapterThumbnail, KeyMoment, YouTube, extract
+from pytube.__main__ import DESCRIPTION_FALLBACK_TIMEOUT
 from pytube.exceptions import RegexMatchError
 
 
@@ -236,7 +237,8 @@ def test_youtube_chapters_falls_back_to_innertube_next():
         # Key moments and heatmap read the same response, not another one.
         yt.key_moments
         yt.heatmap
-        mock_next.assert_called_once_with("dQw4w9WgXcQ")
+        mock_next.assert_called_once_with(
+            "dQw4w9WgXcQ", timeout=DESCRIPTION_FALLBACK_TIMEOUT)
 
 
 def test_extract_heatmap_markers():
