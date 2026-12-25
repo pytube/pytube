@@ -1151,7 +1151,7 @@ def _cmd_search(args: argparse.Namespace, session: _Session) -> int:
             search.get_next_results()
         except IndexError:
             break
-        more = list(search.results)
+        more = list(search.results or [])
         barren = barren + 1 if len(more) == len(found) else 0
         found = more
     for video in found[: args.limit]:

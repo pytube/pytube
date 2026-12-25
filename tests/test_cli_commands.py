@@ -648,3 +648,19 @@ def test_a_failed_move_keeps_a_file_someone_else_put_there(workdir, monkeypatch)
         cli._write_atomically(str(workdir / "a.srt"), "text", force=False)
     assert (workdir / "a.srt").read_text() == "theirs"
     assert os.listdir(workdir) == ["a.srt"]
+
+
+def test_search_goes_on_past_a_page_without_a_result_section(monkeypatch, capsys):
+    empty = page(token="T")
+    sections = empty["contents"]["twoColumnSearchResultsRenderer"][
+        "primaryContents"]["sectionListRenderer"]["contents"]
+    sections[:] = [s for s in sections if "itemSectionRenderer" not in s]
+    responses = {
+        None: empty,
+        "T": page(("c" * 11, "Third", "1:02"), first=False),
+    }
+    monkeypatch.setattr(
+        Search, "fetch_query", lambda self, continuation=None: responses[continuation]
+    )
+    assert cli.run(["search", "words", "-n", "3"]) == 0
+    assert "ccccccccccc" in capsys.readouterr().out
