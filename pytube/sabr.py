@@ -835,7 +835,11 @@ class SabrDownload:
             self.source.reload(token.decode("utf-8"))
         except HTTPError as e:
             raise exceptions.SABRHTTPError(e.code) from e
-        except (OSError, http.client.HTTPException, ValueError) as e:
+        except (
+            OSError, http.client.HTTPException, ValueError,
+            # A response of another shape than a player response has.
+            AttributeError, KeyError, TypeError,
+        ) as e:
             raise exceptions.SABRError(f"SABR reload failed: {e}") from e
         target = self.source.find(self.format_id)
         if target is None or target.id != self.format_id:

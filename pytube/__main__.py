@@ -332,7 +332,8 @@ class YouTube:
             use_oauth=self.use_oauth,
             allow_cache=self.allow_oauth_cache
         )
-        innertube.insert_visitor_data(self.visitor_data)
+        # Only what is at hand: looking it up takes requests with no timeout.
+        innertube.insert_visitor_data(self._visitor_data)
         innertube.insert_po_token(self._po_token)
         if requires_js_player(client):
             innertube.insert_signature_timestamp(self._sts_or_none())
