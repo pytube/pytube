@@ -302,6 +302,58 @@ _default_clients = {
         },
         'api_key': 'AIzaSyAO_FJ2SlqU8Q4STEHLGCilw_Y9_11qcW8'
     },
+    # The YouTube TV (Cobalt) app. Needs the player's signatureTimestamp.
+    'TV': {
+        'context': {
+            'client': {
+                'clientName': 'TVHTML5',
+                'clientVersion': '7.20260114.12.00',
+            }
+        },
+        'header': {
+            'User-Agent': 'Mozilla/5.0 (ChromiumStylePlatform) Cobalt/Version',
+            'X-Youtube-Client-Name': '7',
+            'X-Youtube-Client-Version': '7.20260114.12.00',
+        },
+        'api_key': 'AIzaSyAO_FJ2SlqU8Q4STEHLGCilw_Y9_11qcW8',
+        'require_js_player': True
+    },
+    'TV_SIMPLY': {
+        'context': {
+            'client': {
+                'clientName': 'TVHTML5_SIMPLY',
+                'clientVersion': '1.0',
+            }
+        },
+        'header': {
+            'User-Agent': 'Mozilla/5.0 (ChromiumStylePlatform) Cobalt/Version',
+            'X-Youtube-Client-Name': '75',
+            'X-Youtube-Client-Version': '1.0',
+        },
+        'api_key': 'AIzaSyAO_FJ2SlqU8Q4STEHLGCilw_Y9_11qcW8',
+        'require_js_player': True
+    },
+    # WEB as Safari on macOS sends it, which gets different formats.
+    'WEB_SAFARI': {
+        'context': {
+            'client': {
+                'clientName': 'WEB',
+                'clientVersion': '2.20260708.00.00',
+                'platform': 'DESKTOP',
+            }
+        },
+        'header': {
+            'User-Agent': (
+                'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) '
+                'AppleWebKit/605.1.15 (KHTML, like Gecko) Version/15.5 '
+                'Safari/605.1.15'
+            ),
+            'X-Youtube-Client-Name': '1',
+            'X-Youtube-Client-Version': '2.20260708.00.00',
+        },
+        'api_key': 'AIzaSyAO_FJ2SlqU8Q4STEHLGCilw_Y9_11qcW8',
+        'require_js_player': True
+    },
 }
 # Client used for video playback by default, and the clients tried in turn
 # when YouTube says the video is not available to the one before.
@@ -332,6 +384,13 @@ CLIENT_UNAVAILABLE_REASONS = (
     'This video is not available',
     'The page needs to be reloaded.',
 )
+
+
+
+def requires_js_player(client: str) -> bool:
+    """Whether the stream urls of ``client`` need deciphering with base.js."""
+    return _default_clients[client].get('require_js_player', True)
+
 
 _token_timeout = 1800
 _cache_dir = pathlib.Path(__file__).parent.resolve() / '__cache__'
@@ -368,12 +427,11 @@ class InnerTube:
         self.context = copy.deepcopy(_default_clients[client]['context'])
         self.header = dict(_default_clients[client]['header'])
         self.api_key = _default_clients[client]['api_key']
-        self.require_js_player = _default_clients[client].get(
-            'require_js_player', True
-        )
+        self.require_js_player = requires_js_player(client)
         self.access_token = None
         self.refresh_token = None
         self.po_token = None
+        self.signature_timestamp = None
         self.use_oauth = use_oauth
         self.allow_cache = allow_cache
         resolved_cache_dir = (
@@ -408,6 +466,17 @@ class InnerTube:
         """
         if visitor_data:
             self.context['client']['visitorData'] = visitor_data
+
+    def insert_signature_timestamp(self, signature_timestamp):
+        """Send the player's ``signatureTimestamp`` with player requests.
+
+        Clients that need base.js deciphering are turned away without it.
+
+        :param int signature_timestamp:
+            The ``signatureTimestamp`` (``sts``) of the player's base.js.
+        """
+        if signature_timestamp:
+            self.signature_timestamp = signature_timestamp
 
     def insert_po_token(self, po_token):
         """Send a BotGuard ``poToken`` with player requests.
@@ -694,12 +763,17 @@ class InnerTube:
         }
         if self.po_token:
             data['serviceIntegrityDimensions'] = {'poToken': self.po_token}
-        if reload_token:
-            data['playbackContext'] = {
-                'reloadPlaybackContext': {
-                    'reloadPlaybackParams': {'token': reload_token}
-                }
+        playback_context = {}
+        if self.signature_timestamp:
+            playback_context['contentPlaybackContext'] = {
+                'signatureTimestamp': self.signature_timestamp,
             }
+        if reload_token:
+            playback_context['reloadPlaybackContext'] = {
+                'reloadPlaybackParams': {'token': reload_token}
+            }
+        if playback_context:
+            data['playbackContext'] = playback_context
         data.update(self.base_data)
         return self._call_api(endpoint, query, data)
 

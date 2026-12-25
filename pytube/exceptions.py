@@ -38,6 +38,20 @@ class RegexMatchError(ExtractError):
         self.pattern = pattern
 
 
+class JSSolverUnavailable(ExtractError):
+    """The optional JavaScript solver, or a JavaScript runtime, is missing.
+
+    Deciphering signatures and ``n`` parameters of current players needs
+    ``pip install "pytube[js]"`` and node, deno, bun or quickjs on the PATH.
+    """
+
+    def __init__(self, reason: str):
+        super().__init__(
+            f'{reason}. Install it with pip install "pytube[js]" and make '
+            'sure node, deno, bun or quickjs is on the PATH.'
+        )
+
+
 class InterpretationError(ExtractError):
     """The player JavaScript could not be interpreted."""
 

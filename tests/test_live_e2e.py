@@ -8,7 +8,7 @@ import os
 
 import pytest
 
-from pytube import Channel, Playlist, Search, YouTube
+from pytube import Channel, Playlist, Search, YouTube, js
 from pytube.contrib.search import Filter
 
 pytestmark = pytest.mark.live
@@ -177,3 +177,19 @@ def test_sabr_download_through_the_ios_client(tmp_path):
     assert audio.is_sabr
     output_path = audio.download(output_path=str(tmp_path), atomic=True)
     assert os.path.getsize(output_path) == audio.filesize
+
+
+@pytest.mark.skipif(not js.available(), reason="needs pytube[js] and a runtime")
+def test_js_solver_answers_for_the_current_player():
+    yt = YouTube(SAMPLE_VIDEO_URL)
+    n_answers, _ = js.solve(yt.js, n=["abcdefghijkl"], js_url=yt.js_url)
+    assert n_answers["abcdefghijkl"] != "abcdefghijkl"
+    assert yt.signature_timestamp > 0
+
+
+def test_signature_clients_return_streams_and_sabr_details():
+    for client in ("TV_SIMPLY", "WEB_SAFARI"):
+        yt = YouTube(SAMPLE_VIDEO_URL, client=client)
+        assert len(yt.streams) > 0
+        assert yt.server_abr_streaming_url
+        assert yt.video_playback_ustreamer_config
