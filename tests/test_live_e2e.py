@@ -161,7 +161,9 @@ def test_search_filters_and_typed_results():
     search.get_next_results()
     assert len(search.results) > 20
 
-    search = Search("minecraft shorts")
+    # A query whose first pages mix videos and Shorts ("minecraft shorts"
+    # now comes back as Shorts only, or nearly).
+    search = Search("funny cats")
     assert len(search.videos) > 0
     assert len(search.shorts) > 0
     assert len(search.all) >= len(search.videos) + len(search.shorts)
