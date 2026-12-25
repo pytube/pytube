@@ -112,7 +112,9 @@ def seq_stream(
         url, timeout=timeout, max_retries=max_retries, range_size=range_size
     ))
     segment_count = int(regex_search(b'Segment-Count: (\\d+)', segment_data, 1))
-    yield segment_data
+    size = range_size or default_range_size
+    for start in range(0, len(segment_data), size):  # no chunk over range_size
+        yield segment_data[start:start + size]
 
     # We request these segments sequentially to build the file.
     seq_num = 1
