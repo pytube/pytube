@@ -800,6 +800,8 @@ def test_url_less_formats_become_sabr_streams():
     assert audio.filesize == 410
     assert audio._sabr.client_info["clientName"] == 5
     assert audio._sabr is streams.get_by_itag(137)._sabr
+    # the player response itself stays plain json data
+    assert not any("sabr" in f for f in yt.vid_info["streamingData"]["adaptiveFormats"])
 
 
 def test_url_less_formats_are_skipped_without_sabr():

@@ -78,6 +78,8 @@ class YouTube:
             VISION_OS, which returns adaptive streams only. If YouTube says
             the video isn't available to it, the clients in
             ``YouTube.fallback_clients`` are tried in turn (none by default).
+            Formats a client gets no url for (IOS, for one) are downloaded
+            through SABR; see :mod:`pytube.sabr`.
         :param callable po_token_verifier:
             (Optional) Zero-arg callable returning ``(visitor_data, po_token)``
             for BotGuard-gated clients. Called once lazily on first player
@@ -253,7 +255,7 @@ class YouTube:
                 if sabr_source is None:
                     logger.debug('skipping itag %s with no url', stream.get('itag'))
                     continue
-                stream['sabr'] = sabr_source
+                stream = {**stream, 'sabr': sabr_source}
             video = Stream(
                 stream=stream,
                 monostate=self.stream_monostate,
