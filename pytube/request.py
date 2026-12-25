@@ -6,7 +6,7 @@ import re
 import socket
 from functools import lru_cache
 from urllib import parse
-from urllib.error import URLError
+from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
 from pytube.exceptions import MaxRetriesExceeded, RegexMatchError
@@ -88,10 +88,12 @@ def post(url, extra_headers=None, data=None, timeout=socket._GLOBAL_DEFAULT_TIME
 def seq_stream(
     url,
     timeout=socket._GLOBAL_DEFAULT_TIMEOUT,
-    max_retries=0
+    max_retries=0,
+    range_size=None
 ):
     """Read the response in sequence.
     :param str url: The URL to perform the GET request for.
+    :param int range_size: Bytes to ask for at a time. Defaults to 9 MiB.
     :rtype: Iterable[bytes]
     """
     # YouTube expects a request sequence number as part of the parameters.
@@ -106,7 +108,9 @@ def seq_stream(
     url = base_url + parse.urlencode(querys)
 
     segment_data = b''
-    for chunk in stream(url, timeout=timeout, max_retries=max_retries):
+    for chunk in stream(
+        url, timeout=timeout, max_retries=max_retries, range_size=range_size
+    ):
         yield chunk
         segment_data += chunk
 
@@ -125,7 +129,9 @@ def seq_stream(
         querys['sq'] = seq_num
         url = base_url + parse.urlencode(querys)
 
-        yield from stream(url, timeout=timeout, max_retries=max_retries)
+        yield from stream(
+            url, timeout=timeout, max_retries=max_retries, range_size=range_size
+        )
         seq_num += 1
     return  # pylint: disable=R1711
 
@@ -133,63 +139,83 @@ def seq_stream(
 def stream(
     url,
     timeout=socket._GLOBAL_DEFAULT_TIMEOUT,
-    max_retries=0
+    max_retries=0,
+    range_size=None
 ):
     """Read the response in chunks.
+
+    A range that fails is asked for again, up to ``max_retries`` times, if
+    the request timed out, if the connection closed early (the bytes that
+    arrived are kept, and only the rest is asked for again), or if the server
+    answered with a 5xx error. Other errors, like a 404, are raised at once.
+
     :param str url: The URL to perform the GET request for.
+    :param int timeout: Seconds before a request times out.
+    :param int max_retries: Times to try each range again. Defaults to 0.
+    :param int range_size: Bytes to ask for at a time, so the most a chunk
+        holds. Defaults to ``default_range_size``, 9 MiB.
     :rtype: Iterable[bytes]
     """
-    file_size: int = default_range_size  # fake filesize to start
+    range_size = range_size or default_range_size
+    max_retries = max_retries or 0
+    file_size: int = range_size  # fake filesize to start
+    size_known = False
     downloaded = 0
+    tries = 0
     while downloaded < file_size:
-        stop_pos = min(downloaded + default_range_size, file_size) - 1
-        tries = 0
+        stop_pos = min(downloaded + range_size, file_size) - 1
+        failure = None
 
-        # Attempt to make the request multiple times as necessary.
-        while True:
-            # If the max retries is exceeded, raise an exception
-            if tries >= 1 + max_retries:
-                raise MaxRetriesExceeded()
+        try:
+            response = _execute_request(
+                url + f"&range={downloaded}-{stop_pos}",
+                method="GET",
+                timeout=timeout
+            )
+            if not size_known:
+                size_known = True
+                try:
+                    resp = _execute_request(
+                        url + f"&range={0}-{99999999999}",
+                        method="GET",
+                        timeout=timeout
+                    )
+                    content_range = resp.info()["Content-Length"]
+                    file_size = int(content_range)
+                except (KeyError, IndexError, ValueError) as e:
+                    logger.error(e)
+            while True:
+                try:
+                    chunk = response.read()
+                except http.client.IncompleteRead as e:
+                    # Keep what arrived, and ask for the rest again.
+                    chunk, failure = e.partial, e
+                if chunk:
+                    downloaded += len(chunk)
+                    yield chunk
+                if failure or not chunk:
+                    break
+        except HTTPError as e:
+            # A server error may pass. Any other (a 404) won't.
+            if e.code < 500 or not max_retries:
+                raise
+            failure = e
+        except URLError as e:
+            # We only want to skip over timeout errors, and
+            # raise any other URLError exceptions
+            if not isinstance(e.reason, socket.timeout):
+                raise
+            failure = e
+        except TimeoutError as e:
+            failure = e
 
-            # Try to execute the request, ignoring socket timeouts
-            try:
-                response = _execute_request(
-                    url + f"&range={downloaded}-{stop_pos}",
-                    method="GET",
-                    timeout=timeout
-                )
-            except URLError as e:
-                # We only want to skip over timeout errors, and
-                # raise any other URLError exceptions
-                if isinstance(e.reason, socket.timeout):
-                    pass
-                else:
-                    raise
-            except http.client.IncompleteRead:
-                # Allow retries on IncompleteRead errors for unreliable connections
-                pass
-            else:
-                # On a successful request, break from loop
-                break
-            tries += 1
-
-        if file_size == default_range_size:
-            try:
-                resp = _execute_request(
-                    url + f"&range={0}-{99999999999}",
-                    method="GET",
-                    timeout=timeout
-                )
-                content_range = resp.info()["Content-Length"]
-                file_size = int(content_range)
-            except (KeyError, IndexError, ValueError) as e:
-                logger.error(e)
-        while True:
-            chunk = response.read()
-            if not chunk:
-                break
-            downloaded += len(chunk)
-            yield chunk
+        if failure is None:
+            tries = 0
+            continue
+        tries += 1
+        # If the max retries is exceeded, raise an exception
+        if tries > max_retries:
+            raise MaxRetriesExceeded() from failure
     return  # pylint: disable=R1711
 
 

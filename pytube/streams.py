@@ -6,10 +6,12 @@ combined). This was referred to as ``Video`` in the legacy pytube version, but
 has been renamed to accommodate DASH (which serves the audio and video
 separately).
 """
+import base64
 import logging
 import os
 import stat
 import tempfile
+from collections.abc import Callable, Iterator
 from datetime import UTC, datetime
 from math import ceil
 from typing import BinaryIO
@@ -23,17 +25,59 @@ from pytube.monostate import Monostate
 
 logger = logging.getLogger(__name__)
 
+# Bytes asked for at a time by a download that can be interrupted.
+_INTERRUPTIBLE_RANGE_SIZE = 1024 * 1024
+
 
 def _size_in_units(size_bytes, power: int) -> float:
     """Convert a size in bytes to KB (power=1), MB (2) or GB (3), rounded up to 3 places."""
     return float(ceil(float(size_bytes) / 1024 ** power * 1000) / 1000)
 
 
+def _to_int(value) -> int | None:
+    try:
+        return int(value)
+    except (TypeError, ValueError):
+        return None
+
+
+def _parse_xtags(xtags: str | None) -> dict[str, str]:
+    """Read the tags of ``xtags``, which is base64 of a protobuf of them.
+
+    Each tag is a message of field 1, holding its name (field 1) and value
+    (field 2), such as ``drc=1`` or ``acont=original``. Reading stops at
+    anything unexpected.
+    """
+    if not xtags:
+        return {}
+    try:
+        data = base64.urlsafe_b64decode(xtags + '=' * (-len(xtags) % 4))
+    except ValueError:
+        return {}
+    tags: dict[str, str] = {}
+    pos = 0
+    try:
+        # Lengths here are always under 128, so one byte each.
+        while pos < len(data) and data[pos] == 0x0a:
+            entry = data[pos + 2:pos + 2 + data[pos + 1]]
+            pos += 2 + data[pos + 1]
+            name_end = 2 + entry[1]
+            value_end = name_end + 2 + entry[name_end + 1]
+            tags[entry[2:name_end].decode()] = entry[name_end + 2:value_end].decode()
+    except (IndexError, UnicodeDecodeError):
+        pass
+    return tags
+
+
 class Stream:
     """Container for stream manifest data."""
 
     def __init__(
-        self, stream: dict, monostate: Monostate
+        self,
+        stream: dict,
+        monostate: Monostate,
+        po_token: str | None = None,
+        video_playback_ustreamer_config: str | None = None,
     ):
         """Construct a :class:`Stream <Stream>`.
 
@@ -42,6 +86,11 @@ class Stream:
         :param dict monostate:
             Dictionary of data shared across all instances of
             :class:`Stream <Stream>`.
+        :param str po_token:
+            (optional) The PO token the stream's url was made with.
+        :param str video_playback_ustreamer_config:
+            (optional) The ``videoPlaybackUstreamerConfig`` of the player
+            response the stream came from.
         """
         # A dictionary shared between all instances of :class:`Stream <Stream>`
         # (Borg pattern).
@@ -88,6 +137,50 @@ class Stream:
         self.is_3d = itag_profile["is_3d"]
         self.is_hdr = itag_profile["is_hdr"]
         self.is_live = itag_profile["is_live"]
+
+        self.po_token = po_token
+        self.video_playback_ustreamer_config = video_playback_ustreamer_config
+        self.xtags: str | None = stream.get('xtags')
+        self.width: int | None = stream.get('width')  # Video streams only
+        self.height: int | None = stream.get('height')  # Video streams only
+        # Duration and modification time (microseconds since the epoch), as
+        # YouTube gives them as strings.
+        self.durationMs: int | None = _to_int(stream.get('approxDurationMs'))
+        self.last_Modified: int | None = _to_int(stream.get('lastModified'))
+        # Dynamic range compression: the same itag is also served with
+        # louder quiet parts.
+        tags = _parse_xtags(self.xtags)
+        self.is_drc: bool = bool(stream.get('isDrc')) or tags.get('drc') == '1'
+
+        # Videos dubbed into several languages have an audio stream per
+        # track, all with the same itag. Only those say which track it is.
+        audio_track = stream.get('audioTrack') or {}
+        self.includes_multiple_audio_tracks: bool = bool(audio_track)
+        display_name = audio_track.get('displayName')
+        track_id = audio_track.get('id')
+        # 'English (United States) original' -> 'English'
+        self.audio_track_name: str | None = (
+            display_name.split(' (')[0].split(' original')[0].strip()
+            if display_name else None
+        )
+        self.audio_track_name_regionalized: str | None = display_name
+        # 'en-US.4' -> 'en'
+        self.audio_track_language_id_regionalized: str | None = (
+            track_id.split('.')[0] if track_id else None
+        )
+        self.audio_track_language_id: str | None = (
+            track_id.split('.')[0].split('-')[0] if track_id else None
+        )
+        # YouTube marks the track in the viewer's language as the default,
+        # which isn't the original one: the original says so in its xtags
+        # (acont=original), or else in its name.
+        self._audio_is_default: bool = audio_track.get('audioIsDefault', True)
+        if 'acont' in tags:
+            self.is_default_audio_track: bool = tags['acont'] == 'original'
+        elif display_name:
+            self.is_default_audio_track = 'original' in display_name.lower()
+        else:
+            self.is_default_audio_track = True
 
     @property
     def is_adaptive(self) -> bool:
@@ -275,7 +368,8 @@ class Stream:
         timeout: int | None = None,
         max_retries: int | None = 0,
         atomic: bool = False,
-    ) -> str:
+        interrupt_checker: Callable[[], bool] | None = None,
+    ) -> str | None:
         """Write the media stream to disk.
 
         :param output_path:
@@ -307,9 +401,14 @@ class Stream:
             only after completion, removing the partial file on error. Defaults
             to False.
         :type atomic: bool
+        :param interrupt_checker:
+            (optional) A function called before each chunk is written. If it
+            returns True the download stops, the partly written file is
+            removed, ``on_complete`` is not called and None is returned.
+        :type interrupt_checker: callable or None
         :returns:
-            Path to the saved video
-        :rtype: str
+            Path to the saved video, or None if the download was interrupted
+        :rtype: str or None
 
         """
         file_path = self.get_file_path(
@@ -323,17 +422,29 @@ class Stream:
             self.on_complete(file_path)
             return file_path
 
+        if interrupt_checker and interrupt_checker():
+            return None
+
         bytes_remaining = self.filesize
         logger.debug(f'downloading ({self.filesize} total bytes) file to {file_path}')
+        # A chunk is a whole range request, so smaller ranges let the
+        # interrupt checker be asked more often.
+        range_kwargs = (
+            {'range_size': _INTERRUPTIBLE_RANGE_SIZE} if interrupt_checker else {}
+        )
 
-        def _write_stream(fh: BinaryIO) -> None:
+        def _write_stream(fh: BinaryIO) -> bool:
+            """Write the chunks; False if interrupt_checker stopped it."""
             nonlocal bytes_remaining
             try:
                 for chunk in request.stream(
                     self.url,
                     timeout=timeout,
-                    max_retries=max_retries
+                    max_retries=max_retries,
+                    **range_kwargs,
                 ):
+                    if interrupt_checker and interrupt_checker():
+                        return False
                     # reduce the (bytes) remainder by the length of the chunk.
                     bytes_remaining -= len(chunk)
                     # send to the on_progress callback.
@@ -348,16 +459,23 @@ class Stream:
                 for chunk in request.seq_stream(
                     self.url,
                     timeout=timeout,
-                    max_retries=max_retries
+                    max_retries=max_retries,
+                    **range_kwargs,
                 ):
+                    if interrupt_checker and interrupt_checker():
+                        return False
                     # reduce the (bytes) remainder by the length of the chunk.
                     bytes_remaining -= len(chunk)
                     # send to the on_progress callback.
                     self.on_progress(chunk, fh, bytes_remaining)
+            return True
 
         if not atomic:
             with open(file_path, "wb") as fh:
-                _write_stream(fh)
+                completed = _write_stream(fh)
+            if not completed:
+                os.remove(file_path)
+                return None
             self.on_complete(file_path)
             return file_path
 
@@ -379,7 +497,10 @@ class Stream:
                 os.fchmod(fd, existing_mode)
             with os.fdopen(fd, "wb") as fh:
                 fd = None
-                _write_stream(fh)
+                completed = _write_stream(fh)
+            if not completed:
+                os.remove(write_path)
+                return None
             if self.filesize and bytes_remaining != 0:
                 raise OSError(
                     f"incomplete download: {bytes_remaining} bytes remaining"
@@ -439,6 +560,51 @@ class Stream:
             self.on_progress(chunk, buffer, bytes_remaining)
         self.on_complete(None)
 
+    def iter_chunks(self, chunk_size: int | None = None) -> Iterator[bytes]:
+        """Iterate over the media stream's bytes without writing a file.
+
+        The ``on_progress`` callback is called for each chunk and
+        ``on_complete`` (with no file path) once the last one is read.
+
+        :param int chunk_size:
+            (optional) Size in bytes of each request, so of each chunk at
+            most. Defaults to 9 MiB.
+        :rtype: Iterator[bytes]
+        """
+        if chunk_size is not None and chunk_size <= 0:
+            raise ValueError('chunk_size must be a positive number of bytes')
+        bytes_remaining = self.filesize
+        sent = False
+        try:
+            for chunk in request.stream(self.url, range_size=chunk_size):
+                sent = True
+                bytes_remaining -= len(chunk)
+                self.on_progress_for_chunks(chunk, bytes_remaining)
+                yield chunk
+        except HTTPError as e:
+            # Segmented streams answer 404 to a plain range request. They
+            # can only be read from the start, so not once chunks went out.
+            if e.code != 404 or sent:
+                raise
+            bytes_remaining = self.filesize
+            for chunk in request.seq_stream(self.url):
+                bytes_remaining -= len(chunk)
+                self.on_progress_for_chunks(chunk, bytes_remaining)
+                yield chunk
+        self.on_complete(None)
+
+    def on_progress_for_chunks(self, chunk: bytes, bytes_remaining: int):
+        """Call the ``on_progress`` callback, if there is one, for a chunk.
+
+        :param bytes chunk:
+            Segment of media file binary data.
+        :param int bytes_remaining:
+            The delta between the total file size in bytes and amount already
+            downloaded.
+        """
+        if self._monostate.on_progress:
+            self._monostate.on_progress(self, chunk, bytes_remaining)
+
     def on_progress(
         self, chunk: bytes, file_handler: BinaryIO, bytes_remaining: int
     ):
@@ -463,8 +629,7 @@ class Stream:
         """
         file_handler.write(chunk)
         logger.debug("download remaining: %s", bytes_remaining)
-        if self._monostate.on_progress:
-            self._monostate.on_progress(self, chunk, bytes_remaining)
+        self.on_progress_for_chunks(chunk, bytes_remaining)
 
     def on_complete(self, file_path: str | None):
         """On download complete handler function.

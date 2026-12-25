@@ -551,3 +551,40 @@ def test_cli_default_download_uses_merged_stream(_download, merged):
     youtube.streams.get_highest_resolution.return_value = merged
     cli.download_highest_resolution_progressive(youtube, 'highest', target='/t')
     _download.assert_called_once_with(merged, target='/t')
+
+
+# interrupt_checker
+
+
+@mock.patch('pytube.merged_stream.subprocess.run')
+@FFMPEG
+@mock.patch('pytube.streams.Stream.download', return_value=None)
+def test_interrupted_merge_returns_none_and_leaves_nothing(
+    download, which, run, merged, tmp_path
+):
+    on_complete = mock.Mock()
+    merged.video_stream._monostate.on_complete = on_complete
+    checker = mock.Mock(return_value=True)
+
+    result = merged.download(output_path=str(tmp_path), interrupt_checker=checker)
+
+    assert result is None
+    # The checker is passed on to the part downloads
+    assert download.call_args.kwargs['interrupt_checker'] is checker
+    run.assert_not_called()
+    on_complete.assert_not_called()
+    assert os.listdir(tmp_path) == []
+
+
+@mock.patch('pytube.merged_stream.subprocess.run')
+@FFMPEG
+@mock.patch('pytube.streams.Stream.download')
+def test_merge_without_interrupt_checker_calls_parts_as_before(
+    download, which, run, merged, tmp_path
+):
+    download.side_effect = lambda **kwargs: _fake_part_download(None, **kwargs)
+    run.side_effect = _fake_ffmpeg()
+
+    merged.download(output_path=str(tmp_path), filename='out.mp4')
+
+    assert all('interrupt_checker' not in c.kwargs for c in download.call_args_list)

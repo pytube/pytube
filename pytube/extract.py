@@ -501,6 +501,32 @@ def apply_signature(stream_manifest: dict, vid_info: dict, js: str) -> None:
         stream_manifest[i]["url"] = url
 
 
+def apply_po_token(stream_manifest: list, vid_info: dict, po_token: str) -> None:
+    """Add the PO token to the stream urls as the ``pot`` parameter.
+
+    googlevideo.com refuses the streams of the clients that need a PO token
+    without it. A ``pot`` the url already has is replaced; the rest of the
+    url is left as it is.
+
+    :param list stream_manifest:
+        Details of the media streams available.
+    :param dict vid_info:
+        The player response the streams came from.
+    :param str po_token:
+        The PO token, as given by the PO token verifier.
+
+    """
+    pot = urlencode({'pot': po_token})
+    for stream in stream_manifest:
+        url = stream.get('url')
+        if not url:
+            # Formats served only through server ABR have no url.
+            continue
+        path, _, query = url.partition('?')
+        params = [p for p in query.split('&') if p and not p.startswith('pot=')]
+        stream['url'] = f'{path}?{"&".join([*params, pot])}'
+
+
 def apply_descrambler(stream_data: dict) -> None:
     """Apply various in-place transforms to YouTube's media stream data.
 

@@ -59,6 +59,16 @@ check the result before downloading::
     >>> if stream is not None:
     ...     stream.download()
 
+The three also take ``progressive=False``, which returns the best video-only
+(adaptive) :class:`Stream <pytube.Stream>` instead of a merged one, with no audio
+and no need for FFmpeg. ``get_highest_resolution()`` takes a ``mime_type`` too,
+to pick among the streams of one type::
+
+    >>> yt.streams.get_highest_resolution(progressive=False)
+    <Stream: itag="137" mime_type="video/mp4" res="1080p" fps="30fps" vcodec="avc1.640028" progressive="False" type="video">
+    >>> yt.streams.get_highest_resolution(mime_type='video/webm')
+    <MergedStream: video itag="248" res="1080p" audio itag="251" abr="160kbps" container="webm">
+
 To avoid leaving a partial file behind if a download is interrupted or stops
 early, pass ``atomic=True``. For :class:`Stream <pytube.Stream>`, pytube
 downloads into a unique temporary file in the target directory, verifies the
@@ -115,6 +125,28 @@ To query the streams that contain only the audio track::
     <Stream: itag="250" mime_type="audio/webm" abr="70kbps" acodec="opus" progressive="False" type="audio">,
     <Stream: itag="251" mime_type="audio/webm" abr="160kbps" acodec="opus" progressive="False" type="audio">]
 
+Dubbed audio tracks and DRC audio
+---------------------------------
+
+Some videos are dubbed: they have an audio stream, with the same itag, for each
+language. Audio streams also come with and without dynamic range compression
+(DRC). Streams say which they are with ``is_drc``, ``audio_track_name``
+(``"Spanish"``), ``audio_track_name_regionalized`` (``"Spanish (Latin
+America)"``, or ``"English (US) original"``), ``audio_track_language_id``
+(``"es"``), ``audio_track_language_id_regionalized`` (``"es-US"``),
+``includes_multiple_audio_tracks`` and ``is_default_audio_track``, which is
+true for the original track::
+
+    >>> yt.streams.filter(only_audio=True, is_drc=False, audio_track_name='Spanish')
+    >>> yt.streams.get_extra_audio_track_by_name('Spanish').get_audio_only()
+    >>> yt.streams.get_default_audio_track()  # without the dubbed audio streams
+    >>> yt.streams.get_extra_audio_track()    # only the dubbed audio streams, or None
+
+``get_audio_only()`` and ``get_by_itag()`` prefer the original track without DRC
+when several streams share an itag. Streams of a video with a single audio track
+have no track names, and ``is_default_audio_track`` is true. ``Stream`` also has
+``xtags``, ``width``, ``height``, ``durationMs`` and ``last_Modified``.
+
 Filtering for MP4 streams
 -------------------------
 
@@ -167,3 +199,25 @@ returns ``None`` for one that isn't there.
 
 The download method has a number of different useful arguments, which are
 documented in the API reference here: :meth:`pytube.Stream.download`.
+
+To stop a download from outside, for instance from a GUI, pass an
+``interrupt_checker``: a function that is asked before each chunk is written,
+which is at most 1 MiB with one. When it returns ``True`` the download stops,
+the partly written file is removed, ``on_complete`` is not called and
+``download()`` returns ``None``::
+
+    >>> cancelled = False
+    >>> path = stream.download(interrupt_checker=lambda: cancelled)
+
+To process the bytes yourself, :meth:`iter_chunks() <pytube.Stream.iter_chunks>`
+yields them without writing a file, calling the progress callback as it goes.
+:class:`Buffer <pytube.Buffer>` collects a stream (or a text, such as captions)
+in memory, to pipe it on::
+
+    >>> from pytube import Buffer
+    >>> buffer = Buffer()
+    >>> buffer.download_in_buffer(yt.streams.get_audio_only())
+    >>> buffer.redirect_to_stdout()  # python script.py | ffplay -i -
+
+Downloads that are given ``max_retries`` also try again after a 5xx error from
+the server, and keep the bytes that arrived before a connection closed early.

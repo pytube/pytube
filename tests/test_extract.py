@@ -150,3 +150,28 @@ def test_extract_video_id_rejects_non_youtube_host(url):
 )
 def test_extract_video_id_valid_urls(url, expected):
     assert extract.video_id(url) == expected
+
+
+# apply_po_token
+
+
+def test_apply_po_token_sets_pot_and_keeps_the_rest_of_the_url():
+    manifest = [
+        {'url': 'https://rr1.example.invalid/videoplayback?a=1&sig=AB%3D%3D&n=x'},
+        {'url': 'https://rr1.example.invalid/videoplayback?a=1&pot=old&b=2'},
+        {'itag': 140},  # served only through server ABR: no url
+    ]
+    extract.apply_po_token(manifest, {}, 'tok/+=')
+    assert manifest[0]['url'] == (
+        'https://rr1.example.invalid/videoplayback?a=1&sig=AB%3D%3D&n=x&pot=tok%2F%2B%3D'
+    )
+    assert manifest[1]['url'] == (
+        'https://rr1.example.invalid/videoplayback?a=1&b=2&pot=tok%2F%2B%3D'
+    )
+    assert 'url' not in manifest[2]
+
+
+def test_apply_po_token_to_url_without_query():
+    manifest = [{'url': 'https://example.invalid/videoplayback'}]
+    extract.apply_po_token(manifest, {}, 'tok')
+    assert manifest[0]['url'] == 'https://example.invalid/videoplayback?pot=tok'
