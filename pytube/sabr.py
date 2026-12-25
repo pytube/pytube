@@ -677,7 +677,10 @@ class SabrDownload:
             self.cookie = _first(policy, 7, self.cookie)
         elif part_id == PART_FORMAT_INIT:
             init = decode_message(payload)
-            if FormatId.decode(_first(init, 2, b"")).itag == self.format_id.itag:
+            format_id = FormatId.decode(_first(init, 2, b""))
+            if format_id.itag == self.format_id.itag and (
+                format_id.xtags == self.format_id.xtags
+            ):
                 self.end_sequence = _int(init, 4, self.end_sequence)
         elif part_id == PART_SABR_REDIRECT:
             url = _first(decode_message(payload), 1, b"").decode("utf-8")

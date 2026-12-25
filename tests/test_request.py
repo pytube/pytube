@@ -242,8 +242,14 @@ def test_stream_gives_up_when_nothing_more_arrives(mock_urlopen):
 
 @mock.patch('pytube.request.urlopen')
 def test_stream_warns_when_it_ends_with_its_size_unknown(mock_urlopen, caplog):
-    mock_urlopen.side_effect = [_response(b'abcd', b''), _response(b'', length='?')]
-    assert list(request.stream('http://x/?a=b', range_size=4)) == [b'abcd']
+    # A full range is not the end: more is asked for until nothing comes.
+    mock_urlopen.side_effect = [
+        _response(b'abcd', b''), _response(b'', length='?'),
+        _response(b'ef', b''), _response(b'', length='?'),
+    ] + [_response(b'') if i % 2 == 0 else _response(b'', length='?')
+         for i in range(6)]
+    chunks = list(request.stream('http://x/?a=b', range_size=4))
+    assert chunks == [b'abcd', b'ef']
     assert 'may be cut short' in caplog.text
 
 
@@ -266,3 +272,28 @@ def test_stream_partial_bytes_restart_the_empty_count(mock_urlopen):
     ]
     chunks = list(request.stream('http://x/?a=b', max_retries=1))
     assert chunks == [b'ab', b'cd']
+
+
+@pytest.mark.parametrize('end', [
+    HTTPError('http://x', 416, 'Range Not Satisfiable', None, None),
+    None,  # empty answers
+])
+@mock.patch('pytube.request.urlopen')
+def test_stream_of_unknown_size_still_knows_bytes_are_missing(mock_urlopen, end):
+    first = [_response(b'ab', b''), _response(b'', length='?')]
+    empties = [_response(b'') if i % 2 == 0 else _response(b'', length='?')
+               for i in range(6)]
+    mock_urlopen.side_effect = first + ([end] if end else empties)
+    generator = request.stream('http://x/?clen=6', range_size=4)
+    assert next(generator) == b'ab'
+    with pytest.raises((MaxRetriesExceeded, HTTPError)):
+        next(generator)
+
+
+@mock.patch('pytube.request.urlopen')
+def test_stream_of_unknown_size_ends_where_more_is_refused(mock_urlopen):
+    mock_urlopen.side_effect = [
+        _response(b'abcd', b''), _response(b'', length='?'),
+        HTTPError('http://x', 416, 'Range Not Satisfiable', None, None),
+    ]
+    assert list(request.stream('http://x/?a=b', range_size=4)) == [b'abcd']

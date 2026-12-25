@@ -272,8 +272,10 @@ def _download(
     target: str | None = None,
     filename: str | None = None,
 ) -> None:
-    filesize_megabytes = stream.filesize // 1048576
-    print(f"{filename or stream.default_filename} | {filesize_megabytes} MB")
+    filesize = stream.filesize
+    # 0 is a SABR stream YouTube gave no size for.
+    size = f"{filesize // 1048576} MB" if filesize else "unknown size"
+    print(f"{filename or stream.default_filename} | {size}")
     file_path = stream.get_file_path(filename=filename, output_path=target)
     if stream.exists_at_path(file_path):
         print(f"Already downloaded at:\n{file_path}")

@@ -154,13 +154,16 @@ def stream(
     """
     range_size = range_size or default_range_size
     max_retries = max_retries or 0
-    file_size: int = range_size  # fake filesize to start
+    file_size = 0  # until a probe says
     size_known = False
     downloaded = 0
     tries = 0
     empty = 0  # answers in a row with no bytes
-    while downloaded < file_size:
-        stop_pos = min(downloaded + range_size, file_size) - 1
+    # With the size unknown, ranges are asked for until one brings nothing.
+    while not size_known or downloaded < file_size:
+        stop_pos = downloaded + range_size - 1
+        if size_known:
+            stop_pos = min(stop_pos, file_size - 1)
         failure = None
         start = downloaded
 
@@ -196,6 +199,12 @@ def stream(
                 if failure or not chunk:
                     break
         except HTTPError as e:
+            # With the size unknown, asking past the end may be refused.
+            if (
+                e.code == 416 and not size_known
+                and downloaded >= max(1, _declared_length(url))
+            ):
+                break
             # A server error may pass. Any other (a 404) won't.
             if e.code < 500 or not max_retries:
                 raise
@@ -222,9 +231,11 @@ def stream(
             # Nothing came, though bytes are owed: don't ask forever.
             empty += 1
             if empty > max(max_retries, _EMPTY_ANSWERS_ALLOWED):
-                if size_known or not downloaded:
+                # Size unknown: what arrived is taken for the whole, unless
+                # there is nothing or the url says there is more.
+                if size_known or downloaded < max(1, _declared_length(url)):
                     raise MaxRetriesExceeded()
-                break  # size unknown: what arrived is taken for the whole
+                break
             continue
         tries += 1
         # If the max retries is exceeded, raise an exception
@@ -235,6 +246,12 @@ def stream(
             "Could not learn the size of the stream; it may be cut short."
         )
     return  # pylint: disable=R1711
+
+
+def _declared_length(url: str) -> int:
+    """The length a media url states in ``clen``, or 0."""
+    values = parse.parse_qs(parse.urlsplit(url).query).get("clen")
+    return int(values[0]) if values and values[0].isdigit() else 0
 
 
 @lru_cache
