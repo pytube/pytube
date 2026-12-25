@@ -11,7 +11,7 @@ import subprocess  # nosec
 import sys
 
 import pytube.exceptions as exceptions
-from pytube import CaptionQuery, Playlist, Stream, YouTube, __version__
+from pytube import CaptionQuery, MergedStream, Playlist, Stream, YouTube, __version__
 from pytube.helpers import safe_filename, setup_logger
 
 logger = logging.getLogger(__name__)
@@ -273,8 +273,13 @@ def _download(
     filename: str | None = None,
 ) -> None:
     filesize = stream.filesize
-    # 0 is a SABR stream YouTube gave no size for.
-    size = f"{filesize // 1048576} MB" if filesize else "unknown size"
+    # 0 is a SABR stream YouTube gave no size for, alone or in a merge.
+    parts = (
+        (stream.video_stream, stream.audio_stream)
+        if isinstance(stream, MergedStream) else (stream,)
+    )
+    known = all(part.filesize for part in parts)
+    size = f"{filesize // 1048576} MB" if known else "unknown size"
     print(f"{filename or stream.default_filename} | {size}")
     file_path = stream.get_file_path(filename=filename, output_path=target)
     if stream.exists_at_path(file_path):
