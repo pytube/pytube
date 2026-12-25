@@ -10,7 +10,7 @@ from urllib.error import HTTPError, URLError
 
 import pytest
 
-from pytube import MergedStream, Stream, YouTube, exceptions, sabr
+from pytube import MergedStream, Stream, YouTube, cli, exceptions, sabr
 from pytube.innertube import InnerTube
 from pytube.monostate import Monostate
 from pytube.sabr import (
@@ -953,3 +953,11 @@ def test_unknown_sabr_size_is_not_taken_for_an_empty_file(tmp_path):
     empty = tmp_path / "empty.mp4"
     empty.write_bytes(b"")
     assert not stream.exists_at_path(str(empty))
+
+
+def test_progress_bar_is_skipped_for_a_stream_of_unknown_size():
+    response = player_response()
+    for fmt in response["streamingData"]["adaptiveFormats"]:
+        del fmt["contentLength"]
+    stream = make_youtube(response).streams.get_by_itag(140)
+    cli.on_progress(stream, b"abc", -3)  # raised ZeroDivisionError
