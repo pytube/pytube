@@ -317,3 +317,34 @@ def test_a_page_that_fails_to_parse_adds_nothing_when_asked_again(innertube_sear
 def test_search_installs_proxies(install_proxy):
     Search("query", proxies={"http": "things"})
     install_proxy.assert_called_once_with({"http": "things"})
+
+
+@mock.patch("pytube.innertube.InnerTube.search")
+def test_results_come_from_every_item_section(innertube_search):
+    innertube_search.return_value = {"contents": {"twoColumnSearchResultsRenderer": {
+        "primaryContents": {"sectionListRenderer": {"contents": [
+            {"itemSectionRenderer": {"contents": [
+                {"channelRenderer": {"channelId": "UCabc"}}, _video("aaaaaaaaaaa")]}},
+            {"itemSectionRenderer": {"contents": [
+                {"channelRenderer": {"channelId": "UCdef"}}, _video("bbbbbbbbbbb")]}},
+        ]}}}}}
+    search = Search("query")
+    assert [c.channel_uri for c in search.channel] == [
+        "/channel/UCabc", "/channel/UCdef"]
+    assert [v.video_id for v in search.results] == ["aaaaaaaaaaa", "bbbbbbbbbbb"]
+
+
+@mock.patch("pytube.innertube.InnerTube.search")
+def test_a_page_without_results_is_an_empty_list(innertube_search):
+    innertube_search.return_value = {"contents": {"twoColumnSearchResultsRenderer": {
+        "primaryContents": {"sectionListRenderer": {"contents": []}}}}}
+    assert Search("query").videos == []
+
+
+@mock.patch("pytube.innertube.InnerTube.search")
+def test_fetch_and_parse_leaves_the_typed_results_alone(innertube_search):
+    innertube_search.return_value = _results([_video("aaaaaaaaaaa")])
+    search = Search("query")
+    search.results
+    search.fetch_and_parse()
+    assert [v.video_id for v in search.all] == ["aaaaaaaaaaa"]

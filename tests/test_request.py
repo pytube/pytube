@@ -206,3 +206,24 @@ def test_stream_none_max_retries_means_none(mock_urlopen):
     mock_urlopen.side_effect = URLError(reason=TimeoutError('timed_out'))
     with pytest.raises(MaxRetriesExceeded):
         list(request.stream('http://x/?a=b', max_retries=None))
+
+
+@mock.patch('pytube.request.urlopen')
+def test_stream_retries_incomplete_read_while_opening(mock_urlopen):
+    # A truncated redirect body: none of it is part of the stream.
+    mock_urlopen.side_effect = [
+        IncompleteRead(b'<html>', 3), _response(b'abcdef', b''), _response(b'')]
+    assert list(request.stream('http://x/?a=b', max_retries=1)) == [b'abcdef']
+    assert _ranges(mock_urlopen) == ['0-9437183', '0-9437183']
+
+
+@mock.patch('pytube.request.urlopen')
+def test_stream_asks_for_the_size_again_after_an_unreadable_one(mock_urlopen):
+    mock_urlopen.side_effect = [
+        _response(b'ab', b''), _response(b'', length='?'),  # a short range
+        _response(b'cd', b''), _response(b'', length='6'),
+        _response(b'ef', b''),
+    ]
+    # Without the second probe the download would stop at the provisional size.
+    chunks = list(request.stream('http://x/?a=b', range_size=4))
+    assert b''.join(chunks) == b'abcdef'

@@ -175,11 +175,11 @@ def stream(
                     )
                     content_range = resp.info()["Content-Length"]
                     file_size = int(content_range)
+                    # Only now: a probe that failed must be asked again, or
+                    # the first range would pass for the whole file.
+                    size_known = True
                 except (KeyError, IndexError, ValueError) as e:
                     logger.error(e)
-                # Only now: a probe that failed and is retried must ask again,
-                # or the first range would pass for the whole file.
-                size_known = True
             while True:
                 try:
                     chunk = response.read()
@@ -203,6 +203,10 @@ def stream(
                 raise
             failure = e
         except TimeoutError as e:
+            failure = e
+        except http.client.IncompleteRead as e:
+            # Raised while the request was opening (a truncated redirect
+            # body), so none of these bytes belong to the stream.
             failure = e
 
         if failure is None:

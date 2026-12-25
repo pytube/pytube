@@ -248,8 +248,9 @@ class Channel(Playlist):
         The channel page holds them behind a continuation of its header.
         """
         if self._about is None:
-            self._about = {}
+            # Read the page first: if that fails, nothing is remembered.
             header = self.initial_data.get('header', {})
+            self._about = {}
             token = _last_continuation(_find_key(
                 header, 'engagementPanelSectionListRenderer'))
             if token:
@@ -420,7 +421,9 @@ class Channel(Playlist):
         token = _last_continuation(tab['content'])
         innertube = InnerTube('WEB')
         visitor_data = self._visitor_data_of(extract.get_ytcfg(html), data)
-        while follow and token:
+        asked: set[str] = set()
+        while follow and token and token not in asked:
+            asked.add(token)
             response = innertube.browse(
                 continuation=token, visitor_data=visitor_data)
             items = [
@@ -449,8 +452,11 @@ class Channel(Playlist):
         seen: set[tuple[str, str]] = set()
         for page in self._tab_pages(tab_url, follow):
             for entry in page:
-                if entry not in seen:
-                    seen.add(entry)
+                kind, ident = entry
+                # A Home page can list a Short among the videos as well.
+                key = ('video' if kind == 'short' else kind, ident)
+                if key not in seen:
+                    seen.add(key)
                     entries.append(entry)
                     yield entry
         self._tabs[tab_url] = entries

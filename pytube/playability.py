@@ -29,7 +29,7 @@ _REASON_RULES = (
     (r'members-only|join this channel', exceptions.MembersOnly),
     (r'live stream recording is not available', exceptions.RecordingUnavailable),
     (r'live (event|stream) has ended', exceptions.LiveStreamEnded),
-    (r'\bbot\b', exceptions.BotDetection),
+    (r'not a bot\b', exceptions.BotDetection),
     (
         r'confirm your age|inappropriate for some users|age[- ]restricted',
         exceptions.AgeRestrictedError,
@@ -39,11 +39,12 @@ _REASON_RULES = (
         r'(in|from|to) (your|this) (country|region|location)',
         exceptions.VideoRegionBlocked,
     ),
-    (r'copyright', exceptions.VideoBlockedByCopyright),
+    # Before the copyright rule: a termination can be for copyright reasons.
     (
         r'account associated with this video has been terminated',
         exceptions.AccountTerminated,
     ),
+    (r'copyright', exceptions.VideoBlockedByCopyright),
     (r'terms of service', exceptions.VideoRemovedByYouTubeForViolatingTOS),
     (r'removed by the uploader', exceptions.VideoRemovedByUploader),
 )

@@ -638,3 +638,22 @@ def test_a_video_turned_away_does_not_stop_the_iteration(request_get, player):
         assert video.po_token == "token"
     assert errors == [BotDetection, VideoPrivate]
     assert verifier.call_count == 3
+
+
+@mock.patch("pytube.innertube.InnerTube.next", side_effect=OSError("offline"))
+@mock.patch("pytube.request.get")
+def test_a_failing_watch_panel_keeps_what_was_found(request_get, next_):
+    request_get.return_value = _full_page_html(100)
+    playlist = Playlist("https://www.youtube.com/playlist?list=PLabc")
+    assert len(list(playlist.url_generator())) == 100
+    next_.assert_called_once()
+
+
+@mock.patch("pytube.innertube.InnerTube.next", return_value={})
+@mock.patch("pytube.request.get")
+def test_a_full_page_with_a_repeat_still_asks_the_watch_panel(request_get, next_):
+    request_get.return_value = _lockup_page_html(
+        [_lockup(f"a{i:010d}") for i in range(99)] + [_lockup(f"a{0:010d}")])
+    playlist = Playlist("https://www.youtube.com/playlist?list=PLabc")
+    assert len(list(playlist.url_generator())) == 99
+    next_.assert_called_once()
