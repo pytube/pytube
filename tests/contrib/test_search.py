@@ -338,7 +338,9 @@ def test_results_come_from_every_item_section(innertube_search):
 def test_a_page_without_results_is_an_empty_list(innertube_search):
     innertube_search.return_value = {"contents": {"twoColumnSearchResultsRenderer": {
         "primaryContents": {"sectionListRenderer": {"contents": []}}}}}
-    assert Search("query").videos == []
+    search = Search("query")
+    assert search.results is None  # as before
+    assert search.videos == []
 
 
 @mock.patch("pytube.innertube.InnerTube.search")
@@ -348,3 +350,17 @@ def test_fetch_and_parse_leaves_the_typed_results_alone(innertube_search):
     search.results
     search.fetch_and_parse()
     assert [v.video_id for v in search.all] == ["aaaaaaaaaaa"]
+
+
+@mock.patch("pytube.innertube.InnerTube.search")
+def test_results_start_on_a_later_page(innertube_search):
+    empty = {"contents": {"twoColumnSearchResultsRenderer": {"primaryContents": {
+        "sectionListRenderer": {"contents": [{"continuationItemRenderer": {
+            "continuationEndpoint": {"continuationCommand": {"token": "n"}}}}]}}}}}
+    innertube_search.side_effect = [empty, {"onResponseReceivedCommands": [{
+        "appendContinuationItemsAction": {"continuationItems": [
+            {"itemSectionRenderer": {"contents": [_video("aaaaaaaaaaa")]}}]}}]}]
+    search = Search("query")
+    assert search.results is None
+    search.get_next_results()
+    assert [v.video_id for v in search.results] == ["aaaaaaaaaaa"]

@@ -241,12 +241,20 @@ def test_stream_gives_up_when_nothing_more_arrives(mock_urlopen):
 
 
 @mock.patch('pytube.request.urlopen')
-def test_stream_does_not_end_quietly_with_its_size_unknown(mock_urlopen):
+def test_stream_warns_when_it_ends_with_its_size_unknown(mock_urlopen, caplog):
     mock_urlopen.side_effect = [_response(b'abcd', b''), _response(b'', length='?')]
-    generator = request.stream('http://x/?a=b', range_size=4)
-    assert next(generator) == b'abcd'
-    with pytest.raises(MaxRetriesExceeded):
-        next(generator)
+    assert list(request.stream('http://x/?a=b', range_size=4)) == [b'abcd']
+    assert 'may be cut short' in caplog.text
+
+
+@mock.patch('pytube.request.urlopen')
+def test_stream_of_unknown_size_ends_when_nothing_more_comes(mock_urlopen):
+    mock_urlopen.side_effect = [_response(b'ab', b''), _response(b'', length='?')] + [
+        response
+        for _ in range(3)
+        for response in (_response(b''), _response(b'', length='?'))
+    ]
+    assert list(request.stream('http://x/?a=b', range_size=4)) == [b'ab']
 
 
 @mock.patch('pytube.request.urlopen')

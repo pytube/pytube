@@ -986,3 +986,24 @@ def test_progress_bar_is_skipped_for_a_stream_of_unknown_size():
         del fmt["contentLength"]
     stream = make_youtube(response).streams.get_by_itag(140)
     cli.on_progress(stream, b"abc", -3)  # raised ZeroDivisionError
+
+
+def test_reload_does_not_sign_in_again(monkeypatch):
+    tokens = []
+
+    def call_api(self, endpoint, query, data, timeout=None):
+        if not self.access_token:  # where the user would be asked
+            self.access_token, self.refresh_token, self.expires = "a", "r", 2e9
+            tokens.append("asked")
+        return player_response()
+
+    monkeypatch.setattr(InnerTube, "_call_api", call_api)
+    yt = YouTube(
+        "https://www.youtube.com/watch?v=aaaaaaaaaaa",
+        client="IOS", use_oauth=True, allow_oauth_cache=False,
+    )
+    yt._visitor_data = "visitor"
+    source = yt.streams.get_by_itag(140)._sabr
+    source.reload("one")
+    source.reload("two")
+    assert tokens == ["asked"]

@@ -135,6 +135,8 @@ class YouTube:
         self._key_moments: list | None = None
         self._vid_details: dict | None = None  # content fetched from innertube/next
         self._web_player_response: dict | None = None
+        # The InnerTube of each client's player request, for its OAuth tokens
+        self._player_innertubes: dict[str, InnerTube] = {}
         self._web_caption_tracks: list[pytube.Caption] | None = None
 
         # video_id part of /watch?v=<video_id>
@@ -332,6 +334,13 @@ class YouTube:
             use_oauth=self.use_oauth,
             allow_cache=self.allow_oauth_cache
         )
+        # Without a token cache, signing in again would stop to ask the user.
+        signed_in = self._player_innertubes.get(client)
+        if signed_in is not None and not innertube.access_token:
+            innertube.access_token = signed_in.access_token
+            innertube.refresh_token = signed_in.refresh_token
+            innertube.expires = signed_in.expires
+        self._player_innertubes[client] = innertube
         # Only what is at hand: looking it up takes requests with no timeout.
         innertube.insert_visitor_data(self._visitor_data)
         innertube.insert_po_token(self._po_token)
@@ -499,6 +508,7 @@ class YouTube:
         innertube.insert_po_token(self._po_token)
         if requires_js_player(client):
             innertube.insert_signature_timestamp(self._sts_or_none())
+        self._player_innertubes[client] = innertube
         return innertube.player(self.video_id)
 
     @property
