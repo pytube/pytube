@@ -66,7 +66,8 @@ def view_count(next_data: dict) -> int | None:
     node = renderer.get("viewCount")
     node = node.get("videoViewCountRenderer") if isinstance(node, dict) else None
     text = _text(node.get("viewCount")) if isinstance(node, dict) else ""
-    if not text:
+    # A live video states how many are watching now, which isn't its views.
+    if not text or "watching" in text:
         return None
     # "No views" has no digits and means zero.
     return int(digits(text) or 0)

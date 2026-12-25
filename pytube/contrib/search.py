@@ -245,7 +245,7 @@ class Search:
             return self._results
 
         videos, continuation = self._parse_page()
-        self._results = videos
+        self._results = videos or []  # None: the page had no result section
         self._current_continuation = continuation
         self._loaded = True
         return self._results
@@ -365,24 +365,30 @@ class Search:
         """
         if self._current_continuation:
             videos, continuation = self._parse_page(self._current_continuation)
-            self._results.extend(videos)
+            self._results.extend(videos or [])
             self._current_continuation = continuation
         else:
             raise IndexError
 
     def _parse_page(self, continuation=None):
-        """``fetch_and_parse``, leaving the typed views as they were if it fails.
+        """Parse a page of results and add it to the typed views.
 
-        The next try asks for the same page, which would add its items twice.
+        They are left as they were if it fails: the next try asks for the same
+        page, which would add its items twice.
         """
-        views = (self._shorts, self._playlist_results, self._channel_results, self._all)
-        sizes = [len(view) for view in views]
+        sizes = [len(view) for view in self._typed_views()]
         try:
-            return self.fetch_and_parse(continuation)
+            return self._collect_page(continuation)
         except BaseException:
-            for view, size in zip(views, sizes, strict=True):
-                del view[size:]
+            self._trim_typed_views(sizes)
             raise
+
+    def _typed_views(self) -> tuple[list, ...]:
+        return (self._shorts, self._playlist_results, self._channel_results, self._all)
+
+    def _trim_typed_views(self, sizes: list[int]) -> None:
+        for view, size in zip(self._typed_views(), sizes, strict=True):
+            del view[size:]
 
     def fetch_and_parse(self, continuation=None):
         """Fetch from the innertube API and parse the results.
@@ -393,6 +399,15 @@ class Search:
         :returns:
             A tuple of a list of YouTube objects and a continuation string.
         """
+        # Only the results and get_next_results() add to the typed views.
+        sizes = [len(view) for view in self._typed_views()]
+        try:
+            return self._collect_page(continuation)
+        finally:
+            self._trim_typed_views(sizes)
+
+    def _collect_page(self, continuation=None):
+        """:meth:`fetch_and_parse`, adding the items to the typed views."""
         # Begin by executing the query and identifying the relevant sections
         #  of the results
         raw_results = self.fetch_query(continuation)
@@ -404,11 +419,11 @@ class Search:
         except KeyError:
             sections = raw_results['onResponseReceivedCommands'][0][
                 'appendContinuationItemsAction']['continuationItems']
-        item_renderer = None
+        item_renderers = []
         continuation_renderer = None
         for s in sections:
             if 'itemSectionRenderer' in s:
-                item_renderer = s['itemSectionRenderer']
+                item_renderers.append(s['itemSectionRenderer'])
             if 'continuationItemRenderer' in s:
                 continuation_renderer = s['continuationItemRenderer']
 
@@ -420,9 +435,13 @@ class Search:
             next_continuation = None
 
         # If the itemSectionRenderer doesn't exist, assume no results.
-        if item_renderer:
+        if item_renderers:
             videos = []
-            raw_video_list = item_renderer['contents']
+            raw_video_list = [
+                item
+                for renderer in item_renderers
+                for item in renderer.get('contents', [])
+            ]
             for video_details in raw_video_list:
                 self._collect(video_details)
 

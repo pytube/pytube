@@ -1,4 +1,5 @@
 """Module to download a complete playlist from a youtube channel."""
+import http.client
 import json
 import logging
 from collections.abc import Callable, Iterable, Sequence
@@ -205,9 +206,8 @@ class Playlist(Sequence):
 
     def _pages(self) -> Iterable[list[str]]:
         """Yield the /watch?v= paths of each page of the playlist."""
-        videos_urls, continuation = self._extract_videos(
-            extract.initial_data(self.html)
-        )
+        page = extract.initial_data(self.html)
+        videos_urls, continuation = self._extract_videos(page)
         if not videos_urls and continuation is None:
             # An error page has no videos; say why instead of yielding none.
             error = self._page_error()
@@ -223,11 +223,10 @@ class Playlist(Sequence):
         innertube = InnerTube('WEB')
         while continuation:
             logger.debug("loading more videos: %s", continuation)
-            videos_urls, continuation = self._extract_videos(
-                innertube.browse(
-                    continuation=continuation, visitor_data=self.visitor_data
-                )
+            page = innertube.browse(
+                continuation=continuation, visitor_data=self.visitor_data
             )
+            videos_urls, continuation = self._extract_videos(page)
             seen.update(videos_urls)
             last_path = videos_urls[-1] if videos_urls else last_path
             yield videos_urls
@@ -238,7 +237,8 @@ class Playlist(Sequence):
         if (
             self._has_watch_panel
             and last_path
-            and (len(videos_urls) >= _PAGE_SIZE or not videos_urls)
+            # Repeated videos count towards a full page.
+            and (self._page_size(page) >= _PAGE_SIZE or not videos_urls)
         ):
             yield from self._watch_panel_pages(last_path, seen)
 
@@ -258,10 +258,18 @@ class Playlist(Sequence):
         innertube = InnerTube('WEB')
         innertube.insert_visitor_data(self.visitor_data)
         for _ in range(_MAX_PANEL_REQUESTS):
-            panel = innertube.next(
-                video_id=last_path.split('=', 1)[1],
-                playlist_id=self.playlist_id,
-            )
+            try:
+                panel = innertube.next(
+                    video_id=last_path.split('=', 1)[1],
+                    playlist_id=self.playlist_id,
+                )
+            except (OSError, http.client.HTTPException, ValueError) as e:
+                # The videos found so far stand: the list may well be whole.
+                logger.warning(
+                    'Could not ask the watch panel of %s for more videos: %s',
+                    self.playlist_id, e,
+                )
+                return
             paths = uniqueify([
                 f"/watch?v={video_id}"
                 for video_id in _panel_video_ids(panel)
@@ -279,15 +287,8 @@ class Playlist(Sequence):
         )
 
     @staticmethod
-    def _extract_videos(raw_json: str | dict) -> tuple[list[str], str | None]:
-        """Extracts videos from a raw json page
-
-        :param raw_json: Input json (text or parsed) extracted from the page
-            or the last server response
-        :rtype: Tuple[List[str], Optional[str]]
-        :returns: Tuple containing a list of up to 100 video watch ids and
-            a continuation token, if more videos are available
-        """
+    def _page_items(raw_json: str | dict) -> list:
+        """The entries of a page or continuation response, as they came."""
         initial_data = (
             json.loads(raw_json) if isinstance(raw_json, str) else raw_json
         )
@@ -301,7 +302,24 @@ class Playlist(Sequence):
                     'appendContinuationItemsAction']['continuationItems']
             except (KeyError, IndexError, TypeError) as p:
                 logger.info(p)
-                return [], None
+                return []
+        return videos
+
+    def _page_size(self, raw_json: str | dict) -> int:
+        """How many videos a page listed, repeated ones included."""
+        return sum(1 for item in self._page_items(raw_json) if _video_id(item))
+
+    @staticmethod
+    def _extract_videos(raw_json: str | dict) -> tuple[list[str], str | None]:
+        """Extracts videos from a raw json page
+
+        :param raw_json: Input json (text or parsed) extracted from the page
+            or the last server response
+        :rtype: Tuple[List[str], Optional[str]]
+        :returns: Tuple containing a list of up to 100 video watch ids and
+            a continuation token, if more videos are available
+        """
+        videos = Playlist._page_items(raw_json)
 
         continuation = None
         if videos:

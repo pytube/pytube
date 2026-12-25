@@ -157,6 +157,8 @@ def is_sabr_only(streaming_data: dict) -> bool:
 # --- protobuf wire format (just what SABR uses) ---------------------------
 
 def _pb_varint(value: int) -> bytes:
+    if value < 0:
+        raise ValueError("protobuf varints here must be non-negative")
     out = bytearray()
     while True:
         low = value & 0x7F
@@ -173,6 +175,8 @@ def encode_message(fields: list[tuple[int, object]]) -> bytes:
 
     ints are varints, ``str``/``bytes`` are length-delimited, and a list is
     a nested message of the same kind of pairs.
+
+    :raises ValueError: if an int is negative.
     """
     out = bytearray()
     for number, value in fields:
@@ -245,6 +249,14 @@ def _first(message: dict[int, list], number: int, default=None):
     return values[0] if values else default
 
 
+def _int(message: dict[int, list], number: int, default=None):
+    """Like :func:`_first`, for a field that must be a number."""
+    value = _first(message, number, default)
+    if value is not default and not isinstance(value, int):
+        raise ValueError(f"protobuf field {number} is not a number")
+    return value
+
+
 # --- messages ---------------------------------------------------------------
 
 @dataclass(frozen=True)
@@ -315,6 +327,9 @@ class SabrSource:
         (Optional) Called with the token of a reload request from the
         server. It fetches the player response again and updates this
         source in place with :meth:`update`.
+    :param float timeout:
+        (Optional) Seconds the request made by ``reload`` may take. A
+        download sets it to its own timeout before it calls ``reload``.
     """
 
     url: str
@@ -324,6 +339,7 @@ class SabrSource:
     user_agent: str | None = None
     po_token: bytes | None = None
     reload: Callable[[str], None] | None = None
+    timeout: float | None = None
 
     @classmethod
     def from_player_response(
@@ -404,6 +420,11 @@ class SabrSource:
             if fmt.id.itag == format_id.itag and fmt.id.xtags == format_id.xtags:
                 return fmt
         return None
+
+
+def _domain(url: str) -> str:
+    """The last two labels of the url's host, e.g. ``googlevideo.com``."""
+    return ".".join((urlsplit(url).hostname or "").split(".")[-2:])
 
 
 def _b64decode(value: str) -> bytes:
@@ -549,7 +570,12 @@ class SabrDownload:
                 audio[0] if audio else None
             )
 
+        # Kept per download: another download of the video may reload the
+        # shared source, and this one keeps talking to the url it has.
         self.url = source.url
+        self.config = source.ustreamer_config
+        # Whether to claim ``other`` as buffered; it stays selected either way.
+        self.claim_other = True
         self.cookie: bytes | None = None
         self.backoff_ms = 0
         self.contexts: dict[int, tuple[bytes, bool]] = {}
@@ -587,7 +613,7 @@ class SabrDownload:
                 (4, 1),
                 (5, self._last_sequence),
             ]))
-        if self.other:
+        if self.other and self.claim_other:
             # Claimed as buffered from start to end (the segment number is
             # only an upper bound; the server goes by time).
             fields.append((3, [
@@ -597,7 +623,7 @@ class SabrDownload:
                 (4, 1),
                 (5, 0x7FFFFFFF),
             ]))
-        fields.append((5, self.source.ustreamer_config))
+        fields.append((5, self.config))
         for number, kind in ((16, "audio"), (17, "video")):
             format_id = self._formats_for(kind)
             if format_id:
@@ -647,15 +673,20 @@ class SabrDownload:
                 yield from self._finish_segment(segment)
         elif part_id == PART_NEXT_REQUEST_POLICY:
             policy = decode_message(payload)
-            self.backoff_ms = _first(policy, 4, 0)
+            self.backoff_ms = _int(policy, 4, 0)
             self.cookie = _first(policy, 7, self.cookie)
         elif part_id == PART_FORMAT_INIT:
             init = decode_message(payload)
             if FormatId.decode(_first(init, 2, b"")).itag == self.format_id.itag:
-                self.end_sequence = _first(init, 4, self.end_sequence)
+                self.end_sequence = _int(init, 4, self.end_sequence)
         elif part_id == PART_SABR_REDIRECT:
             url = _first(decode_message(payload), 1, b"").decode("utf-8")
             if url:
+                # The next request carries the PO token and session cookie.
+                if urlsplit(url).scheme != "https":
+                    raise ValueError("redirect to a url that isn't https")
+                if _domain(url) != _domain(self.source.url):
+                    raise ValueError("redirect to another domain")
                 logger.debug("SABR redirect to %s", urlsplit(url).netloc)
                 self.url = url
         elif part_id == PART_SABR_ERROR:
@@ -673,6 +704,8 @@ class SabrDownload:
         elif part_id == PART_RELOAD:
             reload = _first(decode_message(payload), 1, b"")
             token = _first(decode_message(reload), 1, b"")
+            if not isinstance(token, bytes):
+                raise ValueError("reload token is not a string")
             raise exceptions.SABRReloadRequired(token)
         elif part_id == PART_CONTEXT_UPDATE:
             update = decode_message(payload)
@@ -734,9 +767,15 @@ class SabrDownload:
                     break  # header not complete yet
                 if start + size > len(buf):
                     break
-                yield from self._handle_part(
-                    part_id, bytes(buf[start:start + size]), segments
-                )
+                try:
+                    yield from self._handle_part(
+                        part_id, bytes(buf[start:start + size]), segments
+                    )
+                except (AttributeError, IndexError, TypeError) as e:
+                    # A field of another type or shape than expected.
+                    raise ValueError(
+                        f"unexpected field in UMP part {part_id}: {e}"
+                    ) from e
                 pos = start + size
             del buf[:pos]
         if buf:
@@ -791,7 +830,13 @@ class SabrDownload:
             raise exceptions.SABRReloadRequired(token)
         self._reloads += 1
         logger.debug("SABR reload %s", self._reloads)
-        self.source.reload(token.decode("utf-8"))
+        self.source.timeout = self.timeout
+        try:
+            self.source.reload(token.decode("utf-8"))
+        except HTTPError as e:
+            raise exceptions.SABRHTTPError(e.code) from e
+        except (OSError, http.client.HTTPException, ValueError) as e:
+            raise exceptions.SABRError(f"SABR reload failed: {e}") from e
         target = self.source.find(self.format_id)
         if target is None or target.id != self.format_id:
             raise exceptions.SABRError(
@@ -800,6 +845,7 @@ class SabrDownload:
             )
         self.target = target
         self.url = self.source.url
+        self.config = self.source.ustreamer_config
         self.cookie = None
         self.contexts.clear()
         self.sending.clear()
@@ -816,10 +862,14 @@ class SabrDownload:
                 self._reload(e.token)
                 continue
             except exceptions.SABRServerError as e:
-                if e.error_type not in _SELECTION_ERRORS or not self.other:
+                if (
+                    e.error_type not in _SELECTION_ERRORS
+                    or not self.other
+                    or not self.claim_other
+                ):
                     raise
                 logger.debug("SABR: %s, not leaving the audio out", e.error_type)
-                self.other = None
+                self.claim_other = False
                 continue
             logger.debug(
                 "SABR request %s: %s bytes, seq %s, buffered to %s ms, "

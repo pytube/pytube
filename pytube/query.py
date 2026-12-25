@@ -11,6 +11,15 @@ def _rank(stream: Stream) -> tuple[bool, bool]:
     return (not stream.is_drc, stream.is_default_audio_track)
 
 
+def _top_audio(audio: "StreamQuery") -> Stream | None:
+    """The best ranked of the highest bitrate streams, audio being by abr."""
+    best = audio.last()
+    if best is None:
+        return None
+    # Reversed, so of equal rank the last one is chosen, as it always was.
+    return max(reversed([s for s in audio if s.abr == best.abr]), key=_rank)
+
+
 class StreamQuery(Sequence):
     """Interface for querying the available media streams."""
 
@@ -430,8 +439,8 @@ class StreamQuery(Sequence):
         video = self._best_video(videos)
         if video is None:
             return None
-        audio = self.get_audio_only(video.subtype) or (
-            self.filter(only_audio=True).order_by("abr").last()
+        audio = self.get_audio_only(video.subtype) or _top_audio(
+            self.filter(only_audio=True).order_by("abr")
         )
         if audio is None:
             return None
@@ -451,13 +460,8 @@ class StreamQuery(Sequence):
             The :class:`Stream <Stream>` matching the given itag or None if
             not found.
         """
-        audio = self.filter(only_audio=True, subtype=subtype).order_by("abr")
-        best = audio.last()
-        if best is None:
-            return None
-        # Reversed, so of equal rank the last one is chosen, as it always was.
-        return max(
-            reversed([s for s in audio if s.abr == best.abr]), key=_rank
+        return _top_audio(
+            self.filter(only_audio=True, subtype=subtype).order_by("abr")
         )
 
     def _audio_tracks_by_default(self) -> tuple[list[Stream], list[Stream]]:
