@@ -535,7 +535,6 @@ class Stream:
                     fh.close()  # Windows removes no open file
                     _remove_own_file()
                     raise
-                opened = os.fstat(fh.fileno())
             if not completed:
                 _remove_own_file()
                 return None
