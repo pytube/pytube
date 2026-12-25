@@ -166,6 +166,7 @@ def stream(
             stop_pos = min(stop_pos, file_size - 1)
         failure = None
         start = downloaded
+        response = None
 
         try:
             response = _execute_request(
@@ -185,7 +186,8 @@ def stream(
                     # Only now: a probe that failed must be asked again, or
                     # the first range would pass for the whole file.
                     size_known = True
-                except (KeyError, IndexError, ValueError) as e:
+                # TypeError: the answer had no Content-Length at all.
+                except (KeyError, IndexError, TypeError, ValueError) as e:
                     logger.error(e)
             while True:
                 try:
@@ -199,9 +201,10 @@ def stream(
                 if failure or not chunk:
                     break
         except HTTPError as e:
-            # With the size unknown, asking past the end may be refused.
+            # With the size unknown, a range past the end may be refused. The
+            # size probe being refused says nothing about the end.
             if (
-                e.code == 416 and not size_known
+                e.code == 416 and response is None and not size_known
                 and downloaded >= max(1, _declared_length(url))
             ):
                 break
