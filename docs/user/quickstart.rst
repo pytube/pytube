@@ -84,6 +84,15 @@ InnerTube player requests, keeping the core library dependency-free::
     ...     return (visitor_data, po_token)
     >>> yt = YouTube(url, client='ANDROID_VR', po_token_verifier=po_token_verifier)
 
+The token is added to the stream urls as the ``pot`` parameter, which the
+clients that need a PO token require to download. It is also ``yt.po_token``,
+and you can set that yourself, before reading ``yt.streams``, if you get the
+token some other way. Each ``Stream`` has it as ``stream.po_token``.
+
+``client`` is the seventh parameter of ``YouTube``, so pass it by keyword:
+``YouTube(url, client='WEB')``. A client name where a callback goes raises a
+``TypeError`` that says so.
+
 Chapters and Key Moments
 ------------------------
 

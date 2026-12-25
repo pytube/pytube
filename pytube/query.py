@@ -6,6 +6,11 @@ from pytube.helpers import deprecated
 from pytube.merged_stream import MergedStream
 
 
+def _rank(stream: Stream) -> tuple[bool, bool]:
+    """Orders streams of one itag: the original track, not DRC, is highest."""
+    return (not stream.is_drc, stream.is_default_audio_track)
+
+
 class StreamQuery(Sequence):
     """Interface for querying the available media streams."""
 
@@ -16,7 +21,13 @@ class StreamQuery(Sequence):
             list of :class:`Stream <Stream>` instances.
         """
         self.fmt_streams = fmt_streams
-        self.itag_index = {int(s.itag): s for s in fmt_streams}
+        # The same itag is also served as DRC audio and as each dubbed track,
+        # so the plain original one is kept. Otherwise the last one wins.
+        self.itag_index: dict[int, Stream] = {}
+        for s in fmt_streams:
+            kept = self.itag_index.get(int(s.itag))
+            if kept is None or _rank(s) >= _rank(kept):
+                self.itag_index[int(s.itag)] = s
 
     def filter(
         self,
@@ -37,6 +48,8 @@ class StreamQuery(Sequence):
         adaptive=None,
         is_dash=None,
         custom_filter_functions=None,
+        is_drc=None,
+        audio_track_name=None,
     ):
         """Apply the given filtering criterion.
 
@@ -120,6 +133,17 @@ class StreamQuery(Sequence):
         :type custom_filter_functions:
             list or None
 
+        :param bool is_drc:
+            Include only (True) or exclude (False) streams with dynamic
+            range compression.
+
+        :param str audio_track_name:
+            (optional) The name of an audio track of a dubbed video, such as
+            ``"Spanish"`` or ``"Spanish (Latin America)"``, in either form
+            and in any case. Streams without audio tracks don't match.
+        :type audio_track_name:
+            str or None
+
         """
         filters = []
         if res or resolution:
@@ -174,6 +198,18 @@ class StreamQuery(Sequence):
 
         if is_dash is not None:
             filters.append(lambda s: s.is_dash == is_dash)
+
+        if is_drc is not None:
+            filters.append(lambda s: s.is_drc == is_drc)
+
+        if audio_track_name:
+            wanted = audio_track_name.lower()
+            filters.append(
+                lambda s: wanted in (
+                    (s.audio_track_name or '').lower(),
+                    (s.audio_track_name_regionalized or '').lower(),
+                )
+            )
 
         return self._filter(filters)
 
@@ -248,7 +284,7 @@ class StreamQuery(Sequence):
         return self.itag_index.get(int(itag))
 
     def get_by_resolution(
-        self, resolution: str
+        self, resolution: str, progressive: bool = True
     ) -> Stream | MergedStream | None:
         """Get the corresponding :class:`Stream <Stream>` for a given resolution.
 
@@ -259,22 +295,30 @@ class StreamQuery(Sequence):
 
         :param str resolution:
             Video resolution i.e. "720p", "480p", "360p", "240p", "144p"
+        :param bool progressive:
+            (optional) Pass False to get the video-only (adaptive) stream
+            at that resolution instead, which has no audio and needs no
+            ffmpeg. Defaults to True.
         :rtype: :class:`Stream <Stream>`, :class:`MergedStream
             <pytube.MergedStream>` or None
         :returns:
             The stream at the given resolution, or None if not found.
 
         """
-        progressive = self.filter(
-            progressive=True, subtype="mp4", resolution=resolution
-        ).first()
         if progressive:
-            return progressive
-        return self._merged(
-            self.filter(adaptive=True, only_video=True, resolution=resolution)
+            found = self.filter(
+                progressive=True, subtype="mp4", resolution=resolution
+            ).first()
+            if found:
+                return found
+        return self._adaptive(
+            self.filter(adaptive=True, only_video=True, resolution=resolution),
+            merge=progressive,
         )
 
-    def get_lowest_resolution(self) -> Stream | MergedStream | None:
+    def get_lowest_resolution(
+        self, progressive: bool = True
+    ) -> Stream | MergedStream | None:
         """Get the lowest resolution stream with both video and audio.
 
         The lowest resolution progressive mp4 stream when there is one.
@@ -282,29 +326,34 @@ class StreamQuery(Sequence):
         resolution video-only stream and an audio stream, which needs ffmpeg
         to download.
 
+        :param bool progressive:
+            (optional) Pass False to get the lowest resolution video-only
+            (adaptive) stream instead, which has no audio and needs no
+            ffmpeg. Defaults to True.
         :rtype: :class:`Stream <Stream>`, :class:`MergedStream
             <pytube.MergedStream>` or None
         :returns:
             The stream, or None if there is no video.
 
         """
-        progressive = (
-            self.filter(progressive=True, subtype="mp4")
-            .order_by("resolution")
-            .first()
-        )
         if progressive:
-            return progressive
+            found = (
+                self.filter(progressive=True, subtype="mp4")
+                .order_by("resolution")
+                .first()
+            )
+            if found:
+                return found
         videos = self.filter(adaptive=True, only_video=True).order_by(
             "resolution"
         )
         if not videos:
             return None
         lowest = videos.first().resolution
-        return self._merged(videos.filter(resolution=lowest))
+        return self._adaptive(videos.filter(resolution=lowest), merge=progressive)
 
     def get_highest_resolution(
-        self
+        self, progressive: bool = True, mime_type: str | None = None
     ) -> Stream | MergedStream | None:
         """Get the highest resolution stream with both video and audio.
 
@@ -316,34 +365,53 @@ class StreamQuery(Sequence):
         :class:`FFmpegNotFound <pytube.exceptions.FFmpegNotFound>` if ffmpeg
         isn't installed.
 
+        :param bool progressive:
+            (optional) Pass False to get the highest resolution video-only
+            (adaptive) stream instead, which has no audio and needs no
+            ffmpeg. Defaults to True.
+        :param str mime_type:
+            (optional) Only consider streams of this mime type, such as
+            ``"video/webm"``.
         :rtype: :class:`Stream <Stream>`, :class:`MergedStream
             <pytube.MergedStream>` or None
         :returns:
             The stream, or None if there is no video.
 
         """
-        progressive = self.filter(progressive=True).order_by("resolution").last()
         if progressive:
-            return progressive
-        videos = self.filter(adaptive=True, only_video=True).order_by(
-            "resolution"
-        )
+            found = (
+                self.filter(progressive=True, mime_type=mime_type)
+                .order_by("resolution")
+                .last()
+            )
+            if found:
+                return found
+        videos = self.filter(
+            adaptive=True, only_video=True, mime_type=mime_type
+        ).order_by("resolution")
         if not videos:
             return None
         highest = videos.last().resolution
-        return self._merged(videos.filter(resolution=highest))
+        return self._adaptive(videos.filter(resolution=highest), merge=progressive)
 
-    def _merged(self, videos: "StreamQuery") -> MergedStream | None:
-        """Pair the best of the given video-only streams with an audio stream.
+    def _adaptive(
+        self, videos: "StreamQuery", merge: bool
+    ) -> Stream | MergedStream | None:
+        """The best of the video-only streams, merged with audio if asked."""
+        if merge:
+            return self._merged(videos)
+        return self._best_video(videos)
 
-        Among the videos, mp4 is preferred so the merged file is an mp4, then
-        the higher frame rate, then H.264 (avc1), which plays almost
-        everywhere. The audio is the highest bitrate audio stream in the same
-        container, or in any container if there is none.
+    @staticmethod
+    def _best_video(videos: "StreamQuery") -> Stream | None:
+        """The best of the video-only streams of one resolution.
+
+        mp4 is preferred, so a merged file is an mp4, then the higher frame
+        rate, then H.264 (avc1), which plays almost everywhere.
         """
         if not videos:
             return None
-        video = max(
+        return max(
             videos,
             key=lambda s: (
                 s.subtype == "mp4",
@@ -351,6 +419,17 @@ class StreamQuery(Sequence):
                 (s.video_codec or "").startswith("avc1"),
             ),
         )
+
+    def _merged(self, videos: "StreamQuery") -> MergedStream | None:
+        """Pair the best of the given video-only streams with an audio stream.
+
+        The video is the :meth:`_best_video`. The audio is the highest
+        bitrate audio stream in the same container, or in any container if
+        there is none.
+        """
+        video = self._best_video(videos)
+        if video is None:
+            return None
         audio = self.get_audio_only(video.subtype) or (
             self.filter(only_audio=True).order_by("abr").last()
         )
@@ -361,6 +440,10 @@ class StreamQuery(Sequence):
     def get_audio_only(self, subtype: str = "mp4") -> Stream | None:
         """Get highest bitrate audio stream for given codec (defaults to mp4)
 
+        Of the streams with that bitrate, the original audio track without
+        dynamic range compression is preferred over dubbed tracks and DRC
+        streams.
+
         :param str subtype:
             Audio subtype, defaults to mp4
         :rtype: :class:`Stream <Stream>` or None
@@ -368,11 +451,68 @@ class StreamQuery(Sequence):
             The :class:`Stream <Stream>` matching the given itag or None if
             not found.
         """
-        return (
-            self.filter(only_audio=True, subtype=subtype)
-            .order_by("abr")
-            .last()
+        audio = self.filter(only_audio=True, subtype=subtype).order_by("abr")
+        best = audio.last()
+        if best is None:
+            return None
+        # Reversed, so of equal rank the last one is chosen, as it always was.
+        return max(
+            reversed([s for s in audio if s.abr == best.abr]), key=_rank
         )
+
+    def _audio_tracks_by_default(self) -> tuple[list[Stream], list[Stream]]:
+        """The audio-track streams that are of the default track, and not."""
+        tracked = [s for s in self.fmt_streams if s.includes_multiple_audio_tracks]
+        # The original track is the default, if any says so, since YouTube
+        # marks as default the track in the viewer's language.
+        if any(s.is_default_audio_track for s in tracked):
+            default = [s for s in tracked if s.is_default_audio_track]
+            extra = [s for s in tracked if not s.is_default_audio_track]
+        else:
+            default = [s for s in tracked if s._audio_is_default]
+            extra = [s for s in tracked if not s._audio_is_default]
+        return default, extra
+
+    def get_default_audio_track(self) -> "StreamQuery":
+        """Leave out the audio streams of dubbed tracks, keeping the default.
+
+        The default track is the original one. Streams that have no audio
+        track information (all video streams, and every stream of a video
+        with a single audio track) are kept.
+
+        :rtype: :class:`StreamQuery <StreamQuery>`
+        """
+        _, extra = self._audio_tracks_by_default()
+        dropped = {id(s) for s in extra}
+        return StreamQuery([s for s in self.fmt_streams if id(s) not in dropped])
+
+    def get_extra_audio_track(self) -> "StreamQuery | None":
+        """Get the audio streams of the dubbed tracks, not the default one.
+
+        :rtype: :class:`StreamQuery <StreamQuery>` or None
+        :returns:
+            The streams, or None if the video has a single audio track.
+        """
+        _, extra = self._audio_tracks_by_default()
+        return StreamQuery(extra) if extra else None
+
+    def get_extra_audio_track_by_name(
+        self, audio_track_name: str
+    ) -> "StreamQuery | None":
+        """Get the audio streams of the dubbed track with the given name.
+
+        :param str audio_track_name:
+            The track's name, such as ``"Spanish"`` or ``"Spanish (Latin
+            America)"``, in any case.
+        :rtype: :class:`StreamQuery <StreamQuery>` or None
+        :returns:
+            The streams, or None if there is no such track.
+        """
+        extra = self.get_extra_audio_track()
+        if extra is None:
+            return None
+        named = extra.filter(audio_track_name=audio_track_name)
+        return named if named else None
 
     def otf(self, is_otf: bool = False) -> "StreamQuery":
         """Filter stream by OTF, useful if some streams have 404 URLs
