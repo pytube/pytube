@@ -6,7 +6,7 @@ from urllib.error import HTTPError, URLError
 import pytest
 
 from pytube import request
-from pytube.exceptions import MaxRetriesExceeded
+from pytube.exceptions import MaxRetriesExceeded, RegexMatchError
 
 
 @mock.patch("pytube.request.urlopen")
@@ -92,6 +92,24 @@ def test_stream_retries_server_errors(mock_urlopen):
                                 _response(b'unused')]
     chunks = list(request.stream('http://x/?a=b', max_retries=2))
     assert b''.join(chunks) == b'abcdef'
+
+
+@mock.patch('pytube.request.stream')
+def test_seq_stream_follows_the_segments_the_header_counts(stream):
+    stream.side_effect = [
+        iter([b'head', b'er\r\nSegment-Count: 2\r\n']), iter([b'a']), iter([b'b']),
+    ]
+    assert b''.join(request.seq_stream('http://x/?a=b')) == (
+        b'header\r\nSegment-Count: 2\r\nab')
+    assert [call.args[0].rsplit('sq=', 1)[1] for call in stream.call_args_list] == [
+        '0', '1', '2']
+
+
+@mock.patch('pytube.request.stream')
+def test_seq_stream_yields_nothing_when_the_header_has_no_segment_count(stream):
+    stream.return_value = iter([b'some other header'])
+    with pytest.raises(RegexMatchError):
+        next(request.seq_stream('http://x/?a=b'))
 
 
 @mock.patch('pytube.request.urlopen')
