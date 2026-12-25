@@ -468,3 +468,60 @@ def test_innertube_oauth_cache_dir_override_and_env(tmp_path, monkeypatch):
         with pytest.raises(PermissionError, match='symlinked'):
             it_sym.cache_tokens()
         assert victim.read_text() == 'keep'
+
+
+# next and browse
+
+
+def _call(execute):
+    """(endpoint path, query, request body) of the last innertube call."""
+    from urllib import parse
+    url = parse.urlparse(execute.call_args[0][0])
+    return url.path, dict(parse.parse_qsl(url.query)), execute.call_args[1]['data']
+
+
+@mock.patch('pytube.innertube.request._execute_request')
+def test_next_sends_the_video_in_the_body(execute):
+    execute.return_value = _response({})
+    InnerTube('WEB').next('2lAe1cqCOXo')
+    path, query, data = _call(execute)
+    assert path == '/youtubei/v1/next'
+    assert data['videoId'] == '2lAe1cqCOXo'
+    assert 'videoId' not in query
+    assert 'continuation' not in data and 'playlistId' not in data
+    assert data['context']['client']['clientName'] == 'WEB'
+
+
+@mock.patch('pytube.innertube.request._execute_request')
+def test_next_takes_a_playlist_or_a_continuation(execute):
+    execute.return_value = _response({})
+    InnerTube('WEB').next(video_id='2lAe1cqCOXo', playlist_id='PLabc')
+    _, _, data = _call(execute)
+    assert (data['videoId'], data['playlistId']) == ('2lAe1cqCOXo', 'PLabc')
+
+    InnerTube('WEB').next(continuation='token')
+    _, _, data = _call(execute)
+    assert data['continuation'] == 'token'
+    assert 'videoId' not in data
+
+
+@mock.patch('pytube.innertube.request._execute_request')
+def test_browse_continuation_sends_visitor_data(execute):
+    execute.return_value = _response({'ok': True})
+    it = InnerTube('WEB')
+    assert it.browse(continuation='token', visitor_data='vd') == {'ok': True}
+    path, _, data = _call(execute)
+    assert path == '/youtubei/v1/browse'
+    assert data['continuation'] == 'token'
+    assert data['context']['client']['visitorData'] == 'vd'
+    assert 'browseId' not in data
+
+
+@mock.patch('pytube.innertube.request._execute_request')
+def test_browse_a_page(execute):
+    execute.return_value = _response({})
+    InnerTube('WEB').browse(browse_id='UCabc', params='EgZ2aWRlb3M%3D')
+    _, _, data = _call(execute)
+    assert (data['browseId'], data['params']) == ('UCabc', 'EgZ2aWRlb3M%3D')
+    assert 'continuation' not in data
+    assert 'visitorData' not in data['context']['client']

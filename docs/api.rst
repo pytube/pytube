@@ -80,6 +80,9 @@ Search Object
    :members:
    :inherited-members:
 
+.. autoclass:: pytube.contrib.search.Filter
+   :members:
+
 Extract
 -------
 
