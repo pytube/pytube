@@ -532,6 +532,7 @@ class YouTube:
 
         self._vid_info = innertube_response
         self._vid_info_client = 'ANDROID_EMBED'
+        self._player_innertubes['ANDROID_EMBED'] = innertube
 
     @property
     def caption_tracks(self) -> list[pytube.Caption]:

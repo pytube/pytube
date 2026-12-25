@@ -6,6 +6,7 @@ errors), built from small synthetic files: no recorded traffic.
 """
 import io
 import os
+from unittest import mock
 from urllib.error import HTTPError, URLError
 
 import pytest
@@ -991,3 +992,13 @@ def test_reload_takes_the_companion_audio_of_the_new_response(video, audio):
     source.formats = (video.format(), newer)
     download._reload(b"token")
     assert download.other == newer
+
+
+def test_download_line_says_unknown_for_a_merge_with_an_unsized_part(capsys):
+    response = player_response()
+    del response["streamingData"]["adaptiveFormats"][-1]["contentLength"]
+    streams = make_youtube(response).streams
+    merged = MergedStream(streams.get_by_itag(137), streams.get_by_itag(140))
+    with mock.patch.object(MergedStream, "exists_at_path", return_value=True):
+        cli._download(merged)
+    assert "unknown size" in capsys.readouterr().out

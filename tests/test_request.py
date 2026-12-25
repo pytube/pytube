@@ -297,3 +297,23 @@ def test_stream_of_unknown_size_ends_where_more_is_refused(mock_urlopen):
         HTTPError('http://x', 416, 'Range Not Satisfiable', None, None),
     ]
     assert list(request.stream('http://x/?a=b', range_size=4)) == [b'abcd']
+
+
+@mock.patch('pytube.request.urlopen')
+def test_stream_reads_on_when_the_probe_has_no_length(mock_urlopen):
+    no_length = _response(b'')
+    no_length.info.return_value = {'Content-Length': None}
+    mock_urlopen.side_effect = [_response(b'ab', b''), no_length,
+                                _response(b'cd', b''), _response(b'', length='4')]
+    assert list(request.stream('http://x/?a=b', range_size=4)) == [b'ab', b'cd']
+
+
+@mock.patch('pytube.request.urlopen')
+def test_a_refused_size_probe_is_not_the_end(mock_urlopen):
+    mock_urlopen.side_effect = [
+        _response(b'ab', b''), _response(b'', length='?'),
+        _response(b'cd', b''),
+        HTTPError('http://x', 416, 'Range Not Satisfiable', None, None),
+    ]
+    with pytest.raises(HTTPError):
+        list(request.stream('http://x/?a=b', range_size=4))
