@@ -38,6 +38,20 @@ class RegexMatchError(ExtractError):
         self.pattern = pattern
 
 
+class JSSolverUnavailable(ExtractError):
+    """The optional JavaScript solver, or a JavaScript runtime, is missing.
+
+    Deciphering signatures and ``n`` parameters of current players needs
+    ``pip install "pytube[js]"`` and node, deno, bun or quickjs on the PATH.
+    """
+
+    def __init__(self, reason: str):
+        super().__init__(
+            f'{reason}. Install it with pip install "pytube[js]" and make '
+            'sure node, deno, bun or quickjs is on the PATH.'
+        )
+
+
 class InterpretationError(ExtractError):
     """The player JavaScript could not be interpreted."""
 
@@ -336,13 +350,6 @@ class UnknownVideoError(VideoUnavailable):
         return message
 
 
-class SABRError(PytubeError):
-    """Server ABR streaming failed."""
-
-    def __init__(self, message: str):
-        super().__init__(message)
-
-
 class FFmpegNotFound(PytubeError):
     """A merged download needs ffmpeg, and it isn't installed."""
 
@@ -388,3 +395,72 @@ class PlaylistUnavailable(PytubeError):
         self.playlist_id = playlist_id
         self.reason = reason
         super().__init__(f'{playlist_id} is unavailable: {reason}')
+
+
+class SABRError(PytubeError):
+    """A download through YouTube's server ABR (SABR) protocol failed."""
+
+
+class SABRHTTPError(SABRError):
+    """The SABR server answered a request with an HTTP error."""
+
+    def __init__(self, status: int):
+        self.status = status
+        super().__init__(f'SABR server answered HTTP {status}')
+
+
+class SABRServerError(SABRError):
+    """The SABR server reported an error it won't recover from."""
+
+    def __init__(self, error_type: str, action: int = 0):
+        """
+        :param str error_type:
+            YouTube's name for the error, such as ``sabr.malformed_config``.
+        :param int action:
+            What YouTube's player does about it (2 is a fatal error).
+        """
+        self.error_type = error_type
+        self.action = action
+        super().__init__(f'SABR server error: {error_type}')
+
+
+class SABRReloadRequired(SABRError):
+    """The server wants the player response fetched again (a new url and
+    config) before the download can go on."""
+
+    def __init__(self, token: bytes = b''):
+        """
+        :param bytes token:
+            The ``reloadPlaybackParams`` token to send with the new request.
+        """
+        self.token = token
+        super().__init__(
+            'The SABR server asked for the player response to be reloaded'
+        )
+
+
+class SABRAttestationRequired(SABRError):
+    """The server won't go on streaming without a PO token.
+
+    YouTube attests some videos' streams: the server serves a minute or so
+    of media, reports that stream protection is pending, and then stops
+    sending anything unless the client proves itself with a PO token.
+    """
+
+    def __init__(self):
+        super().__init__(
+            'The SABR server stopped streaming because it requires a valid '
+            'PO token for this video (stream protection is not satisfied); '
+            'see the po_token_verifier argument of YouTube()'
+        )
+
+
+class SABRStalled(SABRError):
+    """The server stopped sending new media."""
+
+    def __init__(self, requests: int = 0):
+        self.requests = requests
+        super().__init__(
+            f'The SABR server stopped delivering new media '
+            f'(after {requests} requests)'
+        )

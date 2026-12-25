@@ -106,6 +106,23 @@ def test_description_from_engagement_panel(next_data):
         "What are the neurons")
 
 
+def test_description_skips_malformed_panels_and_runs(next_data):
+    secondary = next_data["contents"]["twoColumnWatchNextResults"]["results"][
+        "results"]["contents"][1]["videoSecondaryInfoRenderer"]
+    del secondary["attributedDescription"]
+    # A run with no text keeps the rest of the description.
+    secondary["description"] = {"runs": [{"text": None}, {"text": "kept"}]}
+    assert video_details.description(next_data) == "kept"
+    del secondary["description"]
+    # Panels that are null at any level are skipped, not raised on.
+    next_data["engagementPanels"][:0] = [
+        {"engagementPanelSectionListRenderer": None},
+        {"engagementPanelSectionListRenderer": {"content": {
+            "structuredDescriptionContentRenderer": None}}},
+    ]
+    assert video_details.description(next_data).startswith("What are the neurons")
+
+
 def test_youtube_likes_vid_details_and_content(youtube, next_data):
     youtube.vid_details = next_data
     assert youtube.likes == "576069"
@@ -119,7 +136,9 @@ def test_vid_details_asks_the_web_client_once(youtube, next_data):
     ) as call:
         assert youtube.vid_details is next_data
         assert youtube.likes == "576069"
-    call.assert_called_once_with("aircAruvnKk")
+    # Bounded, as an optional field can't hold the caller up.
+    call.assert_called_once_with(
+        "aircAruvnKk", timeout=pytube.__main__.DESCRIPTION_FALLBACK_TIMEOUT)
 
 
 def test_replayed_heatmap_shape(youtube, next_data):

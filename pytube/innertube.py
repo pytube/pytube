@@ -9,6 +9,7 @@ import copy
 import json
 import os
 import pathlib
+import socket
 import tempfile
 import time
 from urllib import parse
@@ -302,6 +303,58 @@ _default_clients = {
         },
         'api_key': 'AIzaSyAO_FJ2SlqU8Q4STEHLGCilw_Y9_11qcW8'
     },
+    # The YouTube TV (Cobalt) app. Needs the player's signatureTimestamp.
+    'TV': {
+        'context': {
+            'client': {
+                'clientName': 'TVHTML5',
+                'clientVersion': '7.20260114.12.00',
+            }
+        },
+        'header': {
+            'User-Agent': 'Mozilla/5.0 (ChromiumStylePlatform) Cobalt/Version',
+            'X-Youtube-Client-Name': '7',
+            'X-Youtube-Client-Version': '7.20260114.12.00',
+        },
+        'api_key': 'AIzaSyAO_FJ2SlqU8Q4STEHLGCilw_Y9_11qcW8',
+        'require_js_player': True
+    },
+    'TV_SIMPLY': {
+        'context': {
+            'client': {
+                'clientName': 'TVHTML5_SIMPLY',
+                'clientVersion': '1.0',
+            }
+        },
+        'header': {
+            'User-Agent': 'Mozilla/5.0 (ChromiumStylePlatform) Cobalt/Version',
+            'X-Youtube-Client-Name': '75',
+            'X-Youtube-Client-Version': '1.0',
+        },
+        'api_key': 'AIzaSyAO_FJ2SlqU8Q4STEHLGCilw_Y9_11qcW8',
+        'require_js_player': True
+    },
+    # WEB as Safari on macOS sends it, which gets different formats.
+    'WEB_SAFARI': {
+        'context': {
+            'client': {
+                'clientName': 'WEB',
+                'clientVersion': '2.20260708.00.00',
+                'platform': 'DESKTOP',
+            }
+        },
+        'header': {
+            'User-Agent': (
+                'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) '
+                'AppleWebKit/605.1.15 (KHTML, like Gecko) Version/15.5 '
+                'Safari/605.1.15'
+            ),
+            'X-Youtube-Client-Name': '1',
+            'X-Youtube-Client-Version': '2.20260708.00.00',
+        },
+        'api_key': 'AIzaSyAO_FJ2SlqU8Q4STEHLGCilw_Y9_11qcW8',
+        'require_js_player': True
+    },
 }
 # Client used for video playback by default, and the clients tried in turn
 # when YouTube says the video is not available to the one before.
@@ -309,15 +362,19 @@ _default_clients = {
 # VISION_OS is pytubefix's default. Its stream urls download without a PO
 # token or base.js, but it returns adaptive formats only, so there is no
 # progressive stream. pytubefix's other fallbacks don't work without its
-# Node.js and SABR code: TV needs base.js deciphering, and IOS returns only
-# server ABR formats with no urls. ANDROID_VR returns direct urls, but they
-# answered 403 when downloaded (21 Dec 2026), so no fallback is set by
-# default. Set ``YouTube.fallback_clients`` to try others.
+# Node.js: TV needs base.js deciphering. IOS returns only server ABR (SABR)
+# formats with no urls, which pytube downloads through ``pytube.sabr``, but
+# YouTube serves only the first minute or so of nearly every video that way
+# without a PO token (26 Dec 2026), so it isn't a default fallback. ANDROID_VR
+# returns direct urls, but they answered 403 when downloaded (21 Dec 2026),
+# so no fallback is set by default. Set ``YouTube.fallback_clients`` to try
+# others.
 DEFAULT_CLIENT = 'VISION_OS'
 # Live-tested order as of Dec 2026:
 # 1. VISION_OS: OK, direct adaptive URLs, downloads HTTP 200 without PO token
 # 2. ANDROID_VR: OK, direct URLs (incl. progressive), needs PO token (HTTP 403)
-# 3. IOS: OK, SABR-only (no direct URLs)
+# 3. IOS: OK, SABR-only (no direct URLs); downloads in full for the few videos
+#    YouTube doesn't attest, otherwise stops after about a minute
 # All other 13 built-in clients return UNPLAYABLE/LOGIN_REQUIRED/ERROR/400/403/404.
 RECOMMENDED_FALLBACK_ORDER = ('VISION_OS', 'ANDROID_VR', 'IOS')
 FALLBACK_CLIENTS = ()
@@ -328,6 +385,13 @@ CLIENT_UNAVAILABLE_REASONS = (
     'This video is not available',
     'The page needs to be reloaded.',
 )
+
+
+
+def requires_js_player(client: str) -> bool:
+    """Whether the stream urls of ``client`` need deciphering with base.js."""
+    return _default_clients[client].get('require_js_player', True)
+
 
 _token_timeout = 1800
 _cache_dir = pathlib.Path(__file__).parent.resolve() / '__cache__'
@@ -364,12 +428,11 @@ class InnerTube:
         self.context = copy.deepcopy(_default_clients[client]['context'])
         self.header = dict(_default_clients[client]['header'])
         self.api_key = _default_clients[client]['api_key']
-        self.require_js_player = _default_clients[client].get(
-            'require_js_player', True
-        )
+        self.require_js_player = requires_js_player(client)
         self.access_token = None
         self.refresh_token = None
         self.po_token = None
+        self.signature_timestamp = None
         self.use_oauth = use_oauth
         self.allow_cache = allow_cache
         resolved_cache_dir = (
@@ -404,6 +467,17 @@ class InnerTube:
         """
         if visitor_data:
             self.context['client']['visitorData'] = visitor_data
+
+    def insert_signature_timestamp(self, signature_timestamp):
+        """Send the player's ``signatureTimestamp`` with player requests.
+
+        Clients that need base.js deciphering are turned away without it.
+
+        :param int signature_timestamp:
+            The ``signatureTimestamp`` (``sts``) of the player's base.js.
+        """
+        if signature_timestamp:
+            self.signature_timestamp = signature_timestamp
 
     def insert_po_token(self, po_token):
         """Send a BotGuard ``poToken`` with player requests.
@@ -557,7 +631,9 @@ class InnerTube:
             'racyCheckOk': True
         }
 
-    def _call_api(self, endpoint, query, data):
+    def _call_api(
+        self, endpoint, query, data, timeout=socket._GLOBAL_DEFAULT_TIMEOUT
+    ):
         """Make a request to a given endpoint with the provided query parameters and data."""
         # Remove the API key if oauth is being used.
         if self.use_oauth:
@@ -582,7 +658,8 @@ class InnerTube:
             endpoint_url,
             'POST',
             headers=headers,
-            data=data
+            data=data,
+            timeout=timeout,
         )
         return json.loads(response.read())
 
@@ -642,7 +719,13 @@ class InnerTube:
         ...
         # return self._call_api(endpoint, query, self.base_data)  # noqa:E800
 
-    def next(self, video_id=None, continuation=None, playlist_id=None):
+    def next(
+        self,
+        video_id=None,
+        continuation=None,
+        playlist_id=None,
+        timeout=socket._GLOBAL_DEFAULT_TIMEOUT,
+    ):
         """Make a request to the next endpoint.
 
         :param Optional[str] video_id:
@@ -652,6 +735,8 @@ class InnerTube:
         :param Optional[str] playlist_id:
             Playlist to load the watch panel for, with ``video_id`` as the
             current video.
+        :param Optional[float] timeout:
+            Seconds before the request times out. Defaults to no limit.
         :rtype: dict
         :returns:
             Raw next info results.
@@ -665,13 +750,16 @@ class InnerTube:
         if continuation:
             data['continuation'] = continuation
         data.update(self.base_data)
-        return self._call_api(endpoint, self.base_params, data)
+        return self._call_api(endpoint, self.base_params, data, timeout)
 
-    def player(self, video_id):
+    def player(self, video_id, reload_token=None):
         """Make a request to the player endpoint.
 
         :param str video_id:
             The video id to get player info for.
+        :param str reload_token:
+            (Optional) The ``reloadPlaybackParams`` token of a SABR server's
+            request to reload the player response.
         :rtype: dict
         :returns:
             Raw player info results.
@@ -687,6 +775,17 @@ class InnerTube:
         }
         if self.po_token:
             data['serviceIntegrityDimensions'] = {'poToken': self.po_token}
+        playback_context = {}
+        if self.signature_timestamp:
+            playback_context['contentPlaybackContext'] = {
+                'signatureTimestamp': self.signature_timestamp,
+            }
+        if reload_token:
+            playback_context['reloadPlaybackContext'] = {
+                'reloadPlaybackParams': {'token': reload_token}
+            }
+        if playback_context:
+            data['playbackContext'] = playback_context
         data.update(self.base_data)
         return self._call_api(endpoint, query, data)
 

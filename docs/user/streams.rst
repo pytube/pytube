@@ -173,7 +173,8 @@ recommended order (also recorded as
 1. ``VISION_OS``: returns ``OK`` with direct adaptive URLs (downloads ``HTTP 200``).
 2. ``ANDROID_VR``: returns ``OK`` with direct URLs including progressive streams,
    but downloads return ``HTTP 403`` without a PO token.
-3. ``IOS``: returns ``OK`` with SABR-only metadata (no direct format URLs).
+3. ``IOS``: returns ``OK`` with SABR-only metadata (no direct format URLs);
+   see :ref:`sabr` below.
 
 To opt into fallback clients per ``YouTube`` instance, set
 ``yt.fallback_clients`` (and pass ``po_token_verifier`` if your fallback
@@ -181,6 +182,71 @@ client requires a PO token)::
 
     >>> yt = YouTube(url, po_token_verifier=my_po_token_verifier)
     >>> yt.fallback_clients = ['ANDROID_VR']
+
+.. _js:
+
+Clients that need deciphering (``pytube[js]``)
+----------------------------------------------
+
+``WEB``, ``MWEB``, ``TV``, ``TV_SIMPLY`` and ``WEB_SAFARI`` (and the other
+clients not listed above) get stream urls whose signature and ``n``
+parameter are computed by YouTube's player JavaScript. pytube's core stays
+free of dependencies and does not run it. To decipher them, install the
+extra::
+
+    $ pip install "pytube[js]"
+
+It installs `yt-dlp-ejs <https://github.com/yt-dlp/ejs>`_ (Unlicense, with MIT
+and ISC parts), the solver yt-dlp uses. You also need one JavaScript runtime
+on the ``PATH``: ``node`` (22 or later), ``deno`` (2.3 or later), ``bun`` or
+``quickjs``, looked up in that order. Node and Bun are tested; deno and
+quickjs are the solver's documented runtimes but unchecked here. Without the
+extra, or without a runtime, pytube raises
+:class:`JSSolverUnavailable <pytube.exceptions.JSSolverUnavailable>` (an
+``ExtractError``) that says what to install; nothing else changes.
+
+These clients send the player's ``signatureTimestamp`` (also available as
+``YouTube.signature_timestamp``). ``YouTube.server_abr_streaming_url`` and
+``YouTube.video_playback_ustreamer_config`` return what a SABR download uses.
+Live results (26 Dec 2026, no PO token): ``TV``, ``TV_SIMPLY`` and
+``WEB_SAFARI`` return streams, but googlevideo answers ``HTTP 403`` to every
+one of them, direct or SABR, as it does for ``WEB``. They only download with
+a PO token your ``po_token_verifier`` supplies, so none is a default
+fallback.
+
+If a client's answer has no ``streamingData`` (a bot check, say), the
+clients in ``YouTube.fallback_clients`` are tried in turn.
+
+.. _sabr:
+
+Streams served through SABR
+---------------------------
+
+Some clients (``IOS``, for one) get no direct URLs. YouTube gives them a
+"server ABR" (SABR) endpoint instead, which pytube talks to the way
+YouTube's own player does. Those formats show up in ``yt.streams`` as
+usual, flagged with ``stream.is_sabr`` (their ``url`` is ``None``), and
+``download()``, ``stream_to_buffer()``, progress and complete callbacks,
+``atomic=True`` and merged video+audio streams all work on them::
+
+    >>> yt = YouTube(url, client='IOS')
+    >>> stream = yt.streams.get_audio_only()
+    >>> stream.is_sabr
+    True
+    >>> stream.download()
+
+The downloaded file is identical to what a direct URL gives. There is one
+catch. For nearly every video, YouTube lets a client without a PO token have
+only the first minute or so of each stream over SABR, then reports that stream
+protection isn't satisfied and stops sending media. pytube raises
+:class:`SABRAttestationRequired <pytube.exceptions.SABRAttestationRequired>`
+when that happens; a ``po_token_verifier`` is passed on to SABR requests, but
+it has to return a token YouTube accepts for the video. The web clients'
+SABR urls also need their ``n`` parameter deciphered with base.js; with the
+``pytube[js]`` extra (see :ref:`js`) pytube does that.
+
+The SABR exceptions all derive from
+:class:`SABRError <pytube.exceptions.SABRError>`.
 
 Downloading Streams
 ===================

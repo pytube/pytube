@@ -11,6 +11,10 @@ from typing import Any
 LIKE_BUTTON_ID = "id.video.like.button"
 
 
+def _dict(node: Any) -> dict:
+    return node if isinstance(node, dict) else {}
+
+
 def _text(node: Any) -> str:
     """Return the text of a ``simpleText`` / ``runs`` / ``content`` node."""
     if not isinstance(node, dict):
@@ -21,7 +25,10 @@ def _text(node: Any) -> str:
         return node["content"]
     runs = node.get("runs")
     if isinstance(runs, list):
-        return "".join(r.get("text", "") for r in runs if isinstance(r, dict))
+        return "".join(
+            r["text"] for r in runs
+            if isinstance(r, dict) and isinstance(r.get("text"), str)
+        )
     return ""
 
 
@@ -75,22 +82,13 @@ def description(next_data: dict) -> str | None:
         return text
     panels = next_data.get("engagementPanels") if isinstance(next_data, dict) else None
     for panel in panels if isinstance(panels, list) else []:
-        panel_content = (
-            panel.get("engagementPanelSectionListRenderer", {}).get("content", {})
-            if isinstance(panel, dict)
-            else {}
+        section = _dict(_dict(panel).get("engagementPanelSectionListRenderer"))
+        structured = _dict(
+            _dict(section.get("content")).get("structuredDescriptionContentRenderer")
         )
-        items = (
-            panel_content.get("structuredDescriptionContentRenderer", {}).get("items")
-            if isinstance(panel_content, dict)
-            else None
-        )
+        items = structured.get("items")
         for item in items if isinstance(items, list) else []:
-            body = (
-                item.get("expandableVideoDescriptionBodyRenderer")
-                if isinstance(item, dict)
-                else None
-            )
+            body = _dict(item).get("expandableVideoDescriptionBodyRenderer")
             if isinstance(body, dict):
                 text = _text(body.get("attributedDescriptionBodyText"))
                 if text:

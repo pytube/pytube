@@ -20,22 +20,24 @@ from pytube import (
     extract,
     playability,
     request,
+    sabr,
     video_details,
 )
-from pytube.helpers import install_proxy, regex_search
+from pytube.helpers import install_proxy
 from pytube.innertube import (
     CLIENT_UNAVAILABLE_REASONS,
     DEFAULT_CLIENT,
     FALLBACK_CLIENTS,
     InnerTube,
+    requires_js_player,
 )
 from pytube.metadata import YouTubeMetadata
 from pytube.monostate import Monostate
 
 logger = logging.getLogger(__name__)
 
-# Seconds to wait for the watch page when it is only needed for the
-# description fallback.
+# Seconds to wait for the watch page or the next endpoint when they are only
+# needed for the description fallback or the other optional fields.
 DESCRIPTION_FALLBACK_TIMEOUT = 10
 
 # What a best-effort read of the ``next`` endpoint can fail with.
@@ -52,28 +54,6 @@ _AGE_RESTRICTED_REASONS = (
     'Sign in to confirm your age',
     'This video may be inappropriate for some users.',
 )
-
-
-class _WebClient(InnerTube):
-    """WEB InnerTube client that sends the player's ``signatureTimestamp``.
-
-    YouTube turns WEB player requests without it away.
-    """
-
-    def __init__(self, signature_timestamp: int | None = None, **kwargs):
-        super().__init__(client='WEB', **kwargs)
-        self.signature_timestamp = signature_timestamp
-
-    @property
-    def base_data(self):
-        data = super().base_data
-        if self.signature_timestamp:
-            data['playbackContext'] = {
-                'contentPlaybackContext': {
-                    'signatureTimestamp': self.signature_timestamp,
-                }
-            }
-        return data
 
 
 class YouTube:
@@ -113,6 +93,8 @@ class YouTube:
             VISION_OS, which returns adaptive streams only. If YouTube says
             the video isn't available to it, the clients in
             ``YouTube.fallback_clients`` are tried in turn (none by default).
+            Formats a client gets no url for (IOS, for one) are downloaded
+            through SABR; see :mod:`pytube.sabr`.
         :param callable po_token_verifier:
             (Optional) Zero-arg callable returning ``(visitor_data, po_token)``
             for BotGuard-gated clients. Called once lazily on first player
@@ -281,26 +263,34 @@ class YouTube:
             # If the cached js doesn't work, try fetching a new js file
             # https://github.com/pytube/pytube/issues/1054
             try:
-                extract.apply_signature(stream_manifest, self.vid_info, self.js)
+                extract.apply_signature(
+                    stream_manifest, self.vid_info, self.js, self.js_url
+                )
             except exceptions.ExtractError:
                 # To force an update to the js file, we clear the cache and retry
                 self._js = None
                 self._js_url = None
                 pytube.__js__ = None
                 pytube.__js_url__ = None
-                extract.apply_signature(stream_manifest, self.vid_info, self.js)
+                extract.apply_signature(
+                    stream_manifest, self.vid_info, self.js, self.js_url
+                )
 
         if self._po_token:
             extract.apply_po_token(stream_manifest, self.vid_info, self._po_token)
+
+        # Formats with no url are served through server ABR (SABR), if the
+        # response says how to reach its server.
+        sabr_source = self._sabr_source()
 
         # build instances of :class:`Stream <Stream>`
         # Initialize stream objects
         for stream in stream_manifest:
             if 'url' not in stream:
-                # Formats served only through server ABR have no url to
-                # download from.
-                logger.debug('skipping itag %s with no url', stream.get('itag'))
-                continue
+                if sabr_source is None:
+                    logger.debug('skipping itag %s with no url', stream.get('itag'))
+                    continue
+                stream = {**stream, 'sabr': sabr_source}
             video = Stream(
                 stream=stream,
                 monostate=self.stream_monostate,
@@ -312,6 +302,44 @@ class YouTube:
         self.stream_monostate.duration = self.length
 
         return self._fmt_streams
+
+    def _sabr_source(self) -> sabr.SabrSource | None:
+        """How to download url-less formats, or None if vid_info has no SABR."""
+        client = self._vid_info_client
+        source = sabr.SabrSource.from_player_response(
+            self.vid_info,
+            InnerTube(client=client) if client else None,
+            po_token=self._po_token,
+        )
+        if source is not None and self._requires_js_player:
+            # Web clients' SABR server urls carry an ``n`` too.
+            source.url = extract.apply_n_to_url(source.url, self.js, self.js_url)
+        if source is not None and client:
+            source.reload = lambda token: self._reload_sabr_source(source, token)
+        return source
+
+    def _reload_sabr_source(self, source: sabr.SabrSource, token: str) -> None:
+        """Fetch the player response again, as a SABR server asked.
+
+        :param SabrSource source:
+            The source to update; every stream of the video shares it.
+        :param str token:
+            The server's ``reloadPlaybackParams`` token.
+        """
+        client = self._vid_info_client
+        innertube = InnerTube(
+            client=client,
+            use_oauth=self.use_oauth,
+            allow_cache=self.allow_oauth_cache
+        )
+        innertube.insert_visitor_data(self.visitor_data)
+        innertube.insert_po_token(self._po_token)
+        fresh = sabr.SabrSource.from_player_response(
+            innertube.player(self.video_id, reload_token=token), innertube
+        )
+        if fresh is None:
+            raise exceptions.SABRReloadRequired(token.encode('utf-8'))
+        source.update(fresh)
 
     def check_availability(self):
         """Check whether the video is available.
@@ -352,6 +380,50 @@ class YouTube:
         if self._vid_info_client is None:
             return True
         return InnerTube(client=self._vid_info_client).require_js_player
+
+    def _sts_or_none(self) -> int | None:
+        """:attr:`signature_timestamp`, or None if the player can't be had.
+
+        Sent without it, YouTube may refuse the request, so it is not fatal.
+        """
+        try:
+            return self.signature_timestamp
+        except _FALLBACK_ERRORS as e:
+            logger.debug('No signatureTimestamp: %s', e)
+            return None
+
+    @property
+    def signature_timestamp(self) -> int | None:
+        """The ``signatureTimestamp`` of the player's base.js, which clients
+        that decipher stream urls send in their player requests.
+
+        :rtype: int
+        """
+        return extract.signature_timestamp(self.js)
+
+    @property
+    def server_abr_streaming_url(self) -> str | None:
+        """The ``serverAbrStreamingUrl`` of the player response, where SABR
+        streams are downloaded from; None if it has none.
+
+        :rtype: str
+        """
+        return _as_dict(self.vid_info.get('streamingData')).get(
+            'serverAbrStreamingUrl'
+        )
+
+    @property
+    def video_playback_ustreamer_config(self) -> str | None:
+        """The ``videoPlaybackUstreamerConfig`` of the player response, as
+        sent (base64) to the SABR server; None if it has none.
+
+        :rtype: str
+        """
+        config = self.vid_info
+        for key in ('playerConfig', 'mediaCommonConfig',
+                    'mediaUstreamerRequestConfig'):
+            config = _as_dict(config.get(key))
+        return config.get('videoPlaybackUstreamerConfig')
 
     @property
     def po_token(self) -> str | None:
@@ -415,6 +487,8 @@ class YouTube:
                 self._po_token = po_token
         innertube.insert_visitor_data(self.visitor_data)
         innertube.insert_po_token(self._po_token)
+        if requires_js_player(client):
+            innertube.insert_signature_timestamp(self._sts_or_none())
         return innertube.player(self.video_id)
 
     @property
@@ -443,6 +517,20 @@ class YouTube:
                 )
                 client = fallback
                 innertube_response = self._player_response(client)
+            elif 'streamingData' not in innertube_response:
+                # The response says nothing more than that it has no streams
+                # (a PO token or bot check, say); another client may have.
+                logger.warning(
+                    '%s client returned no streams, trying %s',
+                    client, fallback
+                )
+                try:
+                    other = self._player_response(fallback)
+                except (HTTPError, *_FALLBACK_ERRORS) as e:
+                    logger.debug('%s client failed: %s', fallback, e)
+                    continue
+                if 'streamingData' in other:
+                    client, innertube_response = fallback, other
             else:
                 break
 
@@ -509,19 +597,12 @@ class YouTube:
     def _web_player(self) -> dict:
         """The WEB client's player response, fetched once."""
         if self._web_player_response is None:
-            signature_timestamp = None
-            try:
-                signature_timestamp = int(regex_search(
-                    r'(?:signatureTimestamp|sts)\s*[:=]\s*(\d{5})', self.js,
-                    group=1,
-                ))
-            except _FALLBACK_ERRORS as e:  # sent without it, YouTube may refuse
-                logger.debug('No signatureTimestamp: %s', e)
-            innertube = _WebClient(
-                signature_timestamp,
+            innertube = InnerTube(
+                client='WEB',
                 use_oauth=self.use_oauth,
                 allow_cache=self.allow_oauth_cache,
             )
+            innertube.insert_signature_timestamp(self._sts_or_none())
             innertube.insert_visitor_data(self.visitor_data)
             self._web_player_response = innertube.player(self.video_id)
         return self._web_player_response
@@ -538,7 +619,7 @@ class YouTube:
                 client='WEB',
                 use_oauth=self.use_oauth,
                 allow_cache=self.allow_oauth_cache,
-            ).next(self.video_id)
+            ).next(self.video_id, timeout=DESCRIPTION_FALLBACK_TIMEOUT)
         return self._vid_details
 
     @vid_details.setter

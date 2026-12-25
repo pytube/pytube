@@ -493,6 +493,13 @@ def test_next_sends_the_video_in_the_body(execute):
 
 
 @mock.patch('pytube.innertube.request._execute_request')
+def test_next_passes_its_timeout_on(execute):
+    execute.return_value = _response({})
+    InnerTube('WEB').next('2lAe1cqCOXo', timeout=3)
+    assert execute.call_args[1]['timeout'] == 3
+
+
+@mock.patch('pytube.innertube.request._execute_request')
 def test_next_takes_a_playlist_or_a_continuation(execute):
     execute.return_value = _response({})
     InnerTube('WEB').next(video_id='2lAe1cqCOXo', playlist_id='PLabc')
