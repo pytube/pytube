@@ -501,6 +501,32 @@ def apply_signature(stream_manifest: dict, vid_info: dict, js: str) -> None:
         stream_manifest[i]["url"] = url
 
 
+def apply_po_token(stream_manifest: list, vid_info: dict, po_token: str) -> None:
+    """Add the PO token to the stream urls as the ``pot`` parameter.
+
+    googlevideo.com refuses the streams of the clients that need a PO token
+    without it. A ``pot`` the url already has is replaced; the rest of the
+    url is left as it is.
+
+    :param list stream_manifest:
+        Details of the media streams available.
+    :param dict vid_info:
+        The player response the streams came from.
+    :param str po_token:
+        The PO token, as given by the PO token verifier.
+
+    """
+    pot = urlencode({'pot': po_token})
+    for stream in stream_manifest:
+        url = stream.get('url')
+        if not url:
+            # Formats served only through server ABR have no url.
+            continue
+        path, _, query = url.partition('?')
+        params = [p for p in query.split('&') if p and not p.startswith('pot=')]
+        stream['url'] = f'{path}?{"&".join([*params, pot])}'
+
+
 def apply_descrambler(stream_data: dict) -> None:
     """Apply various in-place transforms to YouTube's media stream data.
 
@@ -553,7 +579,10 @@ def initial_data(watch_html: str) -> str:
     """
     patterns = [
         r"window\[['\"]ytInitialData['\"]]\s*=\s*",
-        r"ytInitialData\s*=\s*"
+        r"ytInitialData\s*=\s*",
+        # Some pages only carry it as JSON in an element, which a script
+        # copies into window.ytInitialData in the browser.
+        r"<script[^>]*\bid=\"yt-initial-data\"[^>]*>\s*",
     ]
     for pattern in patterns:
         try:
@@ -799,6 +828,42 @@ def chapters(initial_data: dict, length_seconds: int = 0) -> list[Chapter]:
     ]
 
 
+def _timestamp_markers(initial_data: dict) -> list[dict]:
+    """Return the titled ``MARKER_TYPE_TIMESTAMPS`` markers of the page.
+
+    They sit in ``frameworkUpdates`` entity mutations. Markers without a
+    title are left out: YouTube also files quiz markers under this type, and a
+    key moment needs a name.
+    """
+    mutations = (
+        initial_data.get("frameworkUpdates", {})
+        .get("entityBatchUpdate", {})
+        .get("mutations", [])
+    )
+    if not isinstance(mutations, list):
+        return []
+    for mutation in mutations:
+        if not isinstance(mutation, dict):
+            continue
+        markers_list = (
+            mutation.get("payload", {})
+            .get("macroMarkersListEntity", {})
+            .get("markersList", {})
+        )
+        if (
+            not isinstance(markers_list, dict)
+            or markers_list.get("markerType") != "MARKER_TYPE_TIMESTAMPS"
+        ):
+            continue
+        markers = [
+            m for m in markers_list.get("markers") or []
+            if isinstance(m, dict) and _extract_simple_text(m.get("title"))
+        ]
+        if markers:
+            return markers
+    return []
+
+
 def key_moments(initial_data: dict, length_seconds: int = 0) -> list[KeyMoment]:
     """Extract video key moments from ``ytInitialData``.
 
@@ -847,6 +912,9 @@ def key_moments(initial_data: dict, length_seconds: int = 0) -> list[KeyMoment]:
                 if isinstance(contents, list) and contents:
                     raw_items = contents
                     break
+
+    if not raw_items:
+        raw_items = _timestamp_markers(initial_data)
 
     parsed: list[tuple[str, int, int | None, list[ChapterThumbnail]]] = []
     for item in raw_items:

@@ -10,11 +10,19 @@ import http.client
 import logging
 from collections.abc import Callable
 from typing import Any
+from urllib.error import HTTPError
 
 import pytube
 import pytube.exceptions as exceptions
-from pytube import Stream, StreamQuery, extract, request
-from pytube.helpers import install_proxy
+from pytube import (
+    Stream,
+    StreamQuery,
+    extract,
+    playability,
+    request,
+    video_details,
+)
+from pytube.helpers import install_proxy, regex_search
 from pytube.innertube import (
     CLIENT_UNAVAILABLE_REASONS,
     DEFAULT_CLIENT,
@@ -26,9 +34,14 @@ from pytube.monostate import Monostate
 
 logger = logging.getLogger(__name__)
 
-# Seconds to wait for the watch page when it is only needed for the
-# description fallback.
+# Seconds to wait for the watch page or the next endpoint when they are only
+# needed for the description fallback or the other optional fields.
 DESCRIPTION_FALLBACK_TIMEOUT = 10
+
+# What a best-effort read of the ``next`` endpoint can fail with.
+_FALLBACK_ERRORS = (
+    OSError, http.client.HTTPException, ValueError, exceptions.PytubeError
+)
 
 _PRIVATE_REASONS = (
     'This is a private video. Please sign in to verify that you may see it.',
@@ -39,6 +52,28 @@ _AGE_RESTRICTED_REASONS = (
     'Sign in to confirm your age',
     'This video may be inappropriate for some users.',
 )
+
+
+class _WebClient(InnerTube):
+    """WEB InnerTube client that sends the player's ``signatureTimestamp``.
+
+    YouTube turns WEB player requests without it away.
+    """
+
+    def __init__(self, signature_timestamp: int | None = None, **kwargs):
+        super().__init__(client='WEB', **kwargs)
+        self.signature_timestamp = signature_timestamp
+
+    @property
+    def base_data(self):
+        data = super().base_data
+        if self.signature_timestamp:
+            data['playbackContext'] = {
+                'contentPlaybackContext': {
+                    'signatureTimestamp': self.signature_timestamp,
+                }
+            }
+        return data
 
 
 class YouTube:
@@ -83,6 +118,17 @@ class YouTube:
             for BotGuard-gated clients. Called once lazily on first player
             request so core pytube stays dependency-free.
         """
+        for name, callback in (
+            ('on_progress_callback', on_progress_callback),
+            ('on_complete_callback', on_complete_callback),
+        ):
+            if callback is not None and not callable(callback):
+                raise TypeError(
+                    f'{name} must be a function or None, not '
+                    f'{type(callback).__name__} ({callback!r}). '
+                    "Pass the client by keyword: YouTube(url, client='WEB')."
+                )
+
         self._js: str | None = None  # js fetched by js_url
         self._js_url: str | None = None  # the url to the js, parsed from watch html
 
@@ -105,6 +151,9 @@ class YouTube:
         self._metadata: YouTubeMetadata | None = None
         self._chapters: list | None = None
         self._key_moments: list | None = None
+        self._vid_details: dict | None = None  # content fetched from innertube/next
+        self._web_player_response: dict | None = None
+        self._web_caption_tracks: list[pytube.Caption] | None = None
 
         # video_id part of /watch?v=<video_id>
         self.video_id = extract.video_id(url)
@@ -200,17 +249,16 @@ class YouTube:
         if 'streamingData' in self.vid_info:
             return self.vid_info['streamingData']
 
-        # Every client was turned away: that isn't an age gate, so don't try
-        # the age-gate client too.
-        status = self.vid_info.get('playabilityStatus', {})
-        if (
-            status.get('status') == 'UNPLAYABLE'
-            and status.get('reason') in CLIENT_UNAVAILABLE_REASONS
-        ):
-            raise exceptions.VideoUnavailable(video_id=self.video_id)
-        else:
-            self.bypass_age_gate()
-            return self.vid_info['streamingData']
+        # Say why YouTube won't play the video, rather than asking the
+        # age-gate client about a video that isn't age gated.
+        self.check_availability()
+
+        self.bypass_age_gate()
+        if 'streamingData' not in self.vid_info:
+            raise exceptions.InnerTubeResponseError(
+                self.video_id, self._vid_info_client
+            )
+        return self.vid_info['streamingData']
 
     @property
     def fmt_streams(self):
@@ -242,6 +290,9 @@ class YouTube:
                 pytube.__js_url__ = None
                 extract.apply_signature(stream_manifest, self.vid_info, self.js)
 
+        if self._po_token:
+            extract.apply_po_token(stream_manifest, self.vid_info, self._po_token)
+
         # build instances of :class:`Stream <Stream>`
         # Initialize stream objects
         for stream in stream_manifest:
@@ -253,6 +304,7 @@ class YouTube:
             video = Stream(
                 stream=stream,
                 monostate=self.stream_monostate,
+                po_token=self._po_token,
             )
             self._fmt_streams.append(video)
 
@@ -266,32 +318,30 @@ class YouTube:
 
         Raises different exceptions based on why the video is unavailable,
         otherwise does nothing. Reads the playability status of the
-        player response, so the watch page isn't needed.
+        player response, so the watch page isn't needed. All of them are
+        :class:`VideoUnavailable <pytube.exceptions.VideoUnavailable>`:
+        for instance ``VideoPrivate``, ``MembersOnly``, ``AgeRestrictedError``,
+        ``VideoRegionBlocked``, ``VideoBlockedByCopyright``, ``BotDetection``
+        (YouTube wants to confirm you are not a bot) and ``LoginRequired``.
         """
         status, messages = extract.playability_status(self.vid_info)
+        player_status = self.vid_info.get('playabilityStatus', {})
+        if status is None:
+            # No reason or messages, but there can still be a status.
+            status = player_status.get('status')
+        if (
+            status not in playability.FAILING_STATUSES
+            and 'streamingData' in self.vid_info
+        ):
+            # Playable, or a status pytube doesn't know that has streams.
+            status = 'OK'
 
-        for reason in messages:
-            if status == 'UNPLAYABLE':
-                if reason and reason.startswith(
-                    'Join this channel to get access to members-only content'
-                ):
-                    raise exceptions.MembersOnly(video_id=self.video_id)
-                elif reason == 'This live stream recording is not available.':
-                    raise exceptions.RecordingUnavailable(video_id=self.video_id)
-                else:
-                    raise exceptions.VideoUnavailable(video_id=self.video_id)
-            elif status == 'LOGIN_REQUIRED':
-                if reason in _PRIVATE_REASONS:
-                    raise exceptions.VideoPrivate(video_id=self.video_id)
-                elif reason in _AGE_RESTRICTED_REASONS and not self.use_oauth:
-                    raise exceptions.AgeRestrictedError(video_id=self.video_id)
-            elif status == 'ERROR':
-                if reason in ('Video unavailable', 'This video is unavailable'):
-                    raise exceptions.VideoUnavailable(video_id=self.video_id)
-                elif reason in _PRIVATE_REASONS:
-                    raise exceptions.VideoPrivate(video_id=self.video_id)
-            elif status == 'LIVE_STREAM':
-                raise exceptions.LiveStreamError(video_id=self.video_id)
+        error = playability.playability_error(
+            self.video_id, status, playability.reason_text(player_status, messages)
+        )
+        # With OAuth the age check is passed, so it isn't an error.
+        if error and not (type(error) is exceptions.AgeRestrictedError and self.use_oauth):
+            raise error
 
     @property
     def _requires_js_player(self) -> bool:
@@ -302,6 +352,21 @@ class YouTube:
         if self._vid_info_client is None:
             return True
         return InnerTube(client=self._vid_info_client).require_js_player
+
+    @property
+    def po_token(self) -> str | None:
+        """The PO token the streams' urls carry as ``pot``.
+
+        Set by ``po_token_verifier`` when the first player request is made, or
+        assign it before using :attr:`streams`.
+
+        :rtype: str
+        """
+        return self._po_token
+
+    @po_token.setter
+    def po_token(self, value: str | None):
+        self._po_token = value
 
     @property
     def visitor_data(self) -> str | None:
@@ -392,7 +457,14 @@ class YouTube:
             use_oauth=self.use_oauth,
             allow_cache=self.allow_oauth_cache
         )
-        innertube_response = innertube.player(self.video_id)
+        try:
+            innertube_response = innertube.player(self.video_id)
+        except HTTPError as e:
+            # The age-gate client is often turned away outright, which says
+            # nothing about the video.
+            raise exceptions.InnerTubeResponseError(
+                self.video_id, 'ANDROID_EMBED'
+            ) from e
 
         playability_status = innertube_response['playabilityStatus'].get('status', None)
 
@@ -410,12 +482,109 @@ class YouTube:
 
         :rtype: List[Caption]
         """
+        tracks = self._caption_tracks_of(self.vid_info)
+        if tracks:
+            return tracks
+        # The stream client may serve no captions for a video that has some;
+        # the WEB client is then asked, once.
+        if self._web_caption_tracks is None:
+            try:
+                self._web_caption_tracks = self._caption_tracks_of(
+                    self._web_player()
+                )
+            except _FALLBACK_ERRORS as e:
+                logger.debug('No captions from the WEB client: %s', e)
+                return []
+        return self._web_caption_tracks
+
+    @staticmethod
+    def _caption_tracks_of(player_response: dict) -> list[pytube.Caption]:
         raw_tracks = (
-            self.vid_info.get("captions", {})
+            player_response.get("captions", {})
             .get("playerCaptionsTracklistRenderer", {})
             .get("captionTracks", [])
         )
         return [pytube.Caption(track) for track in raw_tracks]
+
+    def _web_player(self) -> dict:
+        """The WEB client's player response, fetched once."""
+        if self._web_player_response is None:
+            signature_timestamp = None
+            try:
+                signature_timestamp = int(regex_search(
+                    r'(?:signatureTimestamp|sts)\s*[:=]\s*(\d{5})', self.js,
+                    group=1,
+                ))
+            except _FALLBACK_ERRORS as e:  # sent without it, YouTube may refuse
+                logger.debug('No signatureTimestamp: %s', e)
+            innertube = _WebClient(
+                signature_timestamp,
+                use_oauth=self.use_oauth,
+                allow_cache=self.allow_oauth_cache,
+            )
+            innertube.insert_visitor_data(self.visitor_data)
+            self._web_player_response = innertube.player(self.video_id)
+        return self._web_player_response
+
+    @property
+    def vid_details(self) -> dict:
+        """The response of the InnerTube ``next`` endpoint, the data behind
+        the watch page. Can be set to a response fetched elsewhere.
+
+        :rtype: Dict[Any, Any]
+        """
+        if self._vid_details is None:
+            self._vid_details = InnerTube(
+                client='WEB',
+                use_oauth=self.use_oauth,
+                allow_cache=self.allow_oauth_cache,
+            ).next(self.video_id, timeout=DESCRIPTION_FALLBACK_TIMEOUT)
+        return self._vid_details
+
+    @vid_details.setter
+    def vid_details(self, value: dict):
+        self._vid_details = value
+
+    def vid_details_content(self) -> list:
+        """The renderers in the watch page's primary column (video info,
+        description, comments entry point, ...), from :attr:`vid_details`.
+
+        :rtype: List[Dict[Any, Any]]
+        """
+        return video_details.contents(self.vid_details)
+
+    def _from_next(self, reader):
+        """Apply ``reader`` to the ``next`` response; None if it can't be had."""
+        try:
+            return reader(self.vid_details)
+        except _FALLBACK_ERRORS as e:
+            logger.debug('No usable next response: %s', e)
+            return None
+
+    @property
+    def likes(self) -> str:
+        """Get the number of likes, as digits.
+
+        Empty when the video hides its likes.
+
+        :rtype: str
+        """
+        return video_details.likes(self.vid_details)
+
+    @property
+    def original_title(self) -> str:
+        """Get the title as the uploader wrote it, not translated for the
+        client's language.
+
+        :rtype: str
+        """
+        renderer = _as_dict(
+            _as_dict(self._web_player().get('microformat')).get(
+                'playerMicroformatRenderer'
+            )
+        )
+        text = _as_dict(renderer.get('title')).get('simpleText')
+        return text if isinstance(text, str) else self.title
 
     @property
     def captions(self) -> pytube.CaptionQuery:
@@ -480,8 +649,12 @@ class YouTube:
             self._title = self.vid_info['videoDetails']['title']
         except KeyError:
             # Check_availability will raise the correct exception in most cases
-            #  if it doesn't, ask for a report.
+            #  if it doesn't, try the title of the watch page, and then
+            #  ask for a report.
             self.check_availability()
+            self._title = self._from_next(video_details.title)
+            if self._title:
+                return self._title
             raise exceptions.PytubeError(
                 f'Exception while accessing title of {self.watch_url}. '
                 'Please file a bug report at https://github.com/pytube/pytube'
@@ -503,6 +676,11 @@ class YouTube:
         description = self.vid_info.get("videoDetails", {}).get("shortDescription")
         if description is not None:
             return description
+        return self._watch_page_description() or self._from_next(
+            video_details.description
+        )
+
+    def _watch_page_description(self) -> str | None:
         # Some player clients leave shortDescription out; the watch page's
         # own player response still carries it.
         # This is only a fallback, so a watch page that can't be fetched,
@@ -554,7 +732,15 @@ class YouTube:
 
         :rtype: int
         """
-        return int(self.vid_info.get("videoDetails", {}).get("viewCount"))
+        raw = self.vid_info.get("videoDetails", {}).get("viewCount")
+        count = int(raw) if raw else 0
+        if not count:
+            # Missing, or reported as 0 by clients that don't know it: the
+            # watch page states it.
+            from_next = self._from_next(video_details.view_count)
+            if from_next is not None:
+                return from_next
+        return count
 
     @property
     def author(self) -> str:
@@ -614,12 +800,8 @@ class YouTube:
         try:
             return self.initial_data
         except exceptions.RegexMatchError:
-            innertube = InnerTube(
-                client='WEB',
-                use_oauth=self.use_oauth,
-                allow_cache=self.allow_oauth_cache,
-            )
-            return innertube.next(self.video_id)
+            # Cached with the other readers of the next endpoint.
+            return self.vid_details
 
     @property
     def chapters(self) -> list:
@@ -652,6 +834,24 @@ class YouTube:
         :rtype: List[pytube.chapters.HeatmapMarker]
         """
         return extract.heatmap(self._markers_source())
+
+    @property
+    def replayed_heatmap(self) -> list[dict[str, float]]:
+        """Get 'Most Replayed' heatmap markers as plain dicts with the keys
+        ``start_seconds``, ``duration`` and ``norm_intensity``.
+
+        Same data as :attr:`heatmap`.
+
+        :rtype: List[Dict[str, float]]
+        """
+        return [
+            {
+                'start_seconds': marker.start_seconds,
+                'duration': marker.duration_seconds,
+                'norm_intensity': marker.value,
+            }
+            for marker in self.heatmap
+        ]
 
     @property
     def thumbnails(self) -> list:

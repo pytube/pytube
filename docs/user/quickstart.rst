@@ -84,6 +84,15 @@ InnerTube player requests, keeping the core library dependency-free::
     ...     return (visitor_data, po_token)
     >>> yt = YouTube(url, client='ANDROID_VR', po_token_verifier=po_token_verifier)
 
+The token is added to the stream urls as the ``pot`` parameter, which the
+clients that need a PO token require to download. It is also ``yt.po_token``,
+and you can set that yourself, before reading ``yt.streams``, if you get the
+token some other way. Each ``Stream`` has it as ``stream.po_token``.
+
+``client`` is the seventh parameter of ``YouTube``, so pass it by keyword:
+``YouTube(url, client='WEB')``. A client name where a callback goes raises a
+``TypeError`` that says so.
+
 Chapters and Key Moments
 ------------------------
 
@@ -112,6 +121,39 @@ and scrubbing preview storyboard sprite sheets::
     [StoryboardLevel(level=0, width=48, height=27, count=100, cols=10, rows=10, interval_ms=2000, sheet_urls=['https://...']), ...]
 
 Each property returns ``[]`` when the video does not include that metadata.
+
+``yt.replayed_heatmap`` returns the same heatmap as plain dicts, each with
+``start_seconds``, ``duration`` and ``norm_intensity`` keys.
+
+Likes and Other Watch Page Details
+----------------------------------
+
+Some details only come from the watch page's data, which pytube reads from
+YouTube's ``next`` endpoint::
+
+    >>> yt.likes
+    '576069'
+    >>> yt.original_title
+    'But what is a neural network? | Deep learning chapter 1'
+
+``likes`` is the exact count as digits, or ``''`` when the video hides it.
+``original_title`` is the title as the uploader wrote it, where ``title`` can
+be translated for the client's language. The raw ``next`` response is
+``yt.vid_details`` and the renderers of the watch page's main column are
+``yt.vid_details_content()``.
+
+When the player response lacks a title, view count or description, pytube
+reads them from the same response.
+
+Bug Reports
+-----------
+
+``pytube.info()`` returns the platform, Python version and pytube version as a
+dict, to paste into a bug report::
+
+    >>> import pytube
+    >>> pytube.info()
+    {'OS': 'linux', 'Python': '3.12.1 (main, ...)', 'Pytube': '17.0.0'}
 
 Once you have a YouTube object set up, you're ready to start looking at
 different media streams for the video, which is discussed in the next section.

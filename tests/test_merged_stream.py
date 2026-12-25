@@ -6,6 +6,14 @@ from unittest import mock
 import pytest
 
 from pytube import MergedStream, StreamQuery, cli, exceptions
+from tests.stream_factory import (
+    TRACK_ES,
+    TRACK_ORIGINAL,
+    XTAGS_DRC,
+    XTAGS_DUBBED_ES,
+    XTAGS_ORIGINAL,
+    make_stream,
+)
 
 
 @pytest.fixture
@@ -353,6 +361,22 @@ FFPROBE = mock.patch(
 )
 
 
+def test_merge_tag_tells_the_audio_track_and_drc_apart(merged):
+    video = merged.video_stream
+    dubbed = MergedStream(
+        video, make_stream(140, xtags=XTAGS_DUBBED_ES, audioTrack=TRACK_ES)
+    )
+    drc = MergedStream(video, make_stream(140, xtags=XTAGS_DRC, isDrc=True))
+    original = MergedStream(
+        video,
+        make_stream(140, xtags=XTAGS_ORIGINAL, audioTrack=TRACK_ORIGINAL),
+    )
+    assert len({merged._merge_tag, dubbed._merge_tag, drc._merge_tag}) == 3
+    # The original keeps the tag that files already carry.
+    assert original._merge_tag == merged._merge_tag
+    assert dubbed._legacy_merge_tag != merged._legacy_merge_tag
+
+
 def test_merge_tag_depends_on_video_and_both_streams(merged, cipher_signature):
     other_audio = MergedStream(merged.video_stream, _stream(cipher_signature, 139))
     other_video = MergedStream(_stream(cipher_signature, 136), merged.audio_stream)
@@ -551,3 +575,42 @@ def test_cli_default_download_uses_merged_stream(_download, merged):
     youtube.streams.get_highest_resolution.return_value = merged
     cli.download_highest_resolution_progressive(youtube, 'highest', target='/t')
     _download.assert_called_once_with(merged, target='/t')
+
+
+# interrupt_checker
+
+
+@mock.patch('pytube.merged_stream.subprocess.run')
+@FFMPEG
+@mock.patch('pytube.streams.Stream.download', return_value=None)
+def test_interrupted_merge_returns_none_and_leaves_nothing(
+    download, which, run, merged, tmp_path
+):
+    on_complete = mock.Mock()
+    merged.video_stream._monostate.on_complete = on_complete
+    checker = mock.Mock(return_value=True)
+
+    result = merged.download(output_path=str(tmp_path), interrupt_checker=checker)
+
+    assert result is None
+    # The checker is passed on to the part downloads
+    assert download.call_args.kwargs['interrupt_checker'] is checker
+    # and the audio isn't started once the video was interrupted
+    assert download.call_count == 1
+    run.assert_not_called()
+    on_complete.assert_not_called()
+    assert os.listdir(tmp_path) == []
+
+
+@mock.patch('pytube.merged_stream.subprocess.run')
+@FFMPEG
+@mock.patch('pytube.streams.Stream.download')
+def test_merge_without_interrupt_checker_calls_parts_as_before(
+    download, which, run, merged, tmp_path
+):
+    download.side_effect = lambda **kwargs: _fake_part_download(None, **kwargs)
+    run.side_effect = _fake_ffmpeg()
+
+    merged.download(output_path=str(tmp_path), filename='out.mp4')
+
+    assert all('interrupt_checker' not in c.kwargs for c in download.call_args_list)
