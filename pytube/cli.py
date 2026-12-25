@@ -296,6 +296,8 @@ def on_progress(
     stream: Stream, chunk: bytes, bytes_remaining: int
 ) -> None:  # pylint: disable=W0613
     filesize = stream.filesize
+    if not filesize:  # a SABR stream YouTube gave no size for: no bar to draw
+        return
     bytes_received = filesize - bytes_remaining
     display_progress_bar(bytes_received, filesize)
 
