@@ -13,7 +13,7 @@ from typing import Any
 
 import pytube
 import pytube.exceptions as exceptions
-from pytube import Stream, StreamQuery, extract, request
+from pytube import Stream, StreamQuery, extract, request, sabr
 from pytube.helpers import install_proxy
 from pytube.innertube import (
     CLIENT_UNAVAILABLE_REASONS,
@@ -242,14 +242,18 @@ class YouTube:
                 pytube.__js_url__ = None
                 extract.apply_signature(stream_manifest, self.vid_info, self.js)
 
+        # Formats with no url are served through server ABR (SABR), if the
+        # response says how to reach its server.
+        sabr_source = self._sabr_source()
+
         # build instances of :class:`Stream <Stream>`
         # Initialize stream objects
         for stream in stream_manifest:
             if 'url' not in stream:
-                # Formats served only through server ABR have no url to
-                # download from.
-                logger.debug('skipping itag %s with no url', stream.get('itag'))
-                continue
+                if sabr_source is None:
+                    logger.debug('skipping itag %s with no url', stream.get('itag'))
+                    continue
+                stream['sabr'] = sabr_source
             video = Stream(
                 stream=stream,
                 monostate=self.stream_monostate,
@@ -260,6 +264,41 @@ class YouTube:
         self.stream_monostate.duration = self.length
 
         return self._fmt_streams
+
+    def _sabr_source(self) -> sabr.SabrSource | None:
+        """How to download url-less formats, or None if vid_info has no SABR."""
+        client = self._vid_info_client
+        source = sabr.SabrSource.from_player_response(
+            self.vid_info,
+            InnerTube(client=client) if client else None,
+            po_token=self._po_token,
+        )
+        if source is not None and client:
+            source.reload = lambda token: self._reload_sabr_source(source, token)
+        return source
+
+    def _reload_sabr_source(self, source: sabr.SabrSource, token: str) -> None:
+        """Fetch the player response again, as a SABR server asked.
+
+        :param SabrSource source:
+            The source to update; every stream of the video shares it.
+        :param str token:
+            The server's ``reloadPlaybackParams`` token.
+        """
+        client = self._vid_info_client
+        innertube = InnerTube(
+            client=client,
+            use_oauth=self.use_oauth,
+            allow_cache=self.allow_oauth_cache
+        )
+        innertube.insert_visitor_data(self.visitor_data)
+        innertube.insert_po_token(self._po_token)
+        fresh = sabr.SabrSource.from_player_response(
+            innertube.player(self.video_id, reload_token=token), innertube
+        )
+        if fresh is None:
+            raise exceptions.SABRReloadRequired(token.encode('utf-8'))
+        source.update(fresh)
 
     def check_availability(self):
         """Check whether the video is available.

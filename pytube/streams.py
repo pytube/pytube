@@ -10,13 +10,14 @@ import logging
 import os
 import stat
 import tempfile
+from collections.abc import Iterator
 from datetime import UTC, datetime
 from math import ceil
 from typing import BinaryIO
 from urllib.error import HTTPError
 from urllib.parse import parse_qs
 
-from pytube import extract, request
+from pytube import extract, request, sabr
 from pytube.helpers import safe_filename, target_directory
 from pytube.itags import get_format_profile
 from pytube.monostate import Monostate
@@ -47,7 +48,13 @@ class Stream:
         # (Borg pattern).
         self._monostate = monostate
 
-        self.url = stream["url"]  # signed download url
+        # Signed download url. A format served only through SABR has none:
+        # it is downloaded by talking to the video's SABR server instead.
+        self.url = stream.get("url")
+        self.is_sabr: bool = "sabr" in stream
+        if self.is_sabr:
+            self._sabr: sabr.SabrSource = stream["sabr"]
+            self._sabr_format = sabr.FormatId.from_format(stream)
         self.itag = int(
             stream["itag"]
         )  # stream format id (youtube nomenclature)
@@ -154,7 +161,7 @@ class Stream:
         :returns:
             Filesize (in bytes) of the stream.
         """
-        if self._filesize == 0:
+        if self._filesize == 0 and not self.is_sabr:
             try:
                 self._filesize = request.filesize(self.url)
             except HTTPError as e:
@@ -171,7 +178,7 @@ class Stream:
         :returns:
             Rounded filesize (in kilobytes) of the stream.
         """
-        if self._filesize_kb == 0:
+        if self._filesize_kb == 0 and not self.is_sabr:
             try:
                 self._filesize_kb = _size_in_units(request.filesize(self.url), 1)
             except HTTPError as e:
@@ -190,7 +197,7 @@ class Stream:
         :returns:
             Rounded filesize (in megabytes) of the stream.
         """
-        if self._filesize_mb == 0:
+        if self._filesize_mb == 0 and not self.is_sabr:
             try:
                 self._filesize_mb = _size_in_units(request.filesize(self.url), 2)
             except HTTPError as e:
@@ -209,7 +216,7 @@ class Stream:
         :returns:
             Rounded filesize (in gigabytes) of the stream.
         """
-        if self._filesize_gb == 0:
+        if self._filesize_gb == 0 and not self.is_sabr:
             try:
                 self._filesize_gb = _size_in_units(request.filesize(self.url), 3)
             except HTTPError as e:
@@ -249,7 +256,8 @@ class Stream:
 
     @property
     def expiration(self) -> datetime:
-        expire = parse_qs(self.url.split("?")[1])["expire"][0]
+        url = self._sabr.url if self.is_sabr else self.url
+        expire = parse_qs(url.split("?")[1])["expire"][0]
         # Naive UTC datetime, as before; utcfromtimestamp() is deprecated.
         return datetime.fromtimestamp(int(expire), UTC).replace(
             tzinfo=None
@@ -265,6 +273,15 @@ class Stream:
         """
         filename = safe_filename(self.title)
         return f"{filename}.{self.subtype}"
+
+    def _chunks(self, **kwargs) -> Iterator[bytes]:
+        """The bytes of the stream's file, in order.
+
+        Takes request.stream's ``timeout`` and ``max_retries``.
+        """
+        if self.is_sabr:
+            return sabr.download(self._sabr, self._sabr_format, **kwargs)
+        return request.stream(self.url, **kwargs)
 
     def download(
         self,
@@ -329,8 +346,7 @@ class Stream:
         def _write_stream(fh: BinaryIO) -> None:
             nonlocal bytes_remaining
             try:
-                for chunk in request.stream(
-                    self.url,
+                for chunk in self._chunks(
                     timeout=timeout,
                     max_retries=max_retries
                 ):
@@ -432,7 +448,7 @@ class Stream:
             "downloading (%s total bytes) file to buffer", self.filesize,
         )
 
-        for chunk in request.stream(self.url):
+        for chunk in self._chunks():
             # reduce the (bytes) remainder by the length of the chunk.
             bytes_remaining -= len(chunk)
             # send to the on_progress callback.

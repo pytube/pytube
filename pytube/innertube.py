@@ -629,11 +629,14 @@ class InnerTube:
         query.update(self.base_params)
         return self._call_api(endpoint, query, self.base_data)
 
-    def player(self, video_id):
+    def player(self, video_id, reload_token=None):
         """Make a request to the player endpoint.
 
         :param str video_id:
             The video id to get player info for.
+        :param str reload_token:
+            (Optional) The ``reloadPlaybackParams`` token of a SABR server's
+            request to reload the player response.
         :rtype: dict
         :returns:
             Raw player info results.
@@ -649,6 +652,12 @@ class InnerTube:
         }
         if self.po_token:
             data['serviceIntegrityDimensions'] = {'poToken': self.po_token}
+        if reload_token:
+            data['playbackContext'] = {
+                'reloadPlaybackContext': {
+                    'reloadPlaybackParams': {'token': reload_token}
+                }
+            }
         data.update(self.base_data)
         return self._call_api(endpoint, query, data)
 
