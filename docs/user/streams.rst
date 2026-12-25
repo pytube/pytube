@@ -201,7 +201,8 @@ and ISC parts), the solver yt-dlp uses. You also need one JavaScript runtime
 on the ``PATH``: ``node`` (22 or later), ``deno`` (2.3 or later), ``bun`` or
 ``quickjs``, looked up in that order. Node and Bun are tested; deno and
 quickjs are the solver's documented runtimes but unchecked here. Without the
-extra, or without a runtime, pytube raises
+extra, or without a runtime, pytube falls back to its own Python deciphering,
+which only older players work with. When that fails too, it raises
 :class:`JSSolverUnavailable <pytube.exceptions.JSSolverUnavailable>` (an
 ``ExtractError``) that says what to install; nothing else changes.
 

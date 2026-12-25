@@ -952,3 +952,28 @@ def test_unknown_sabr_size_is_not_taken_for_an_empty_file(tmp_path):
     empty = tmp_path / "empty.mp4"
     empty.write_bytes(b"")
     assert not stream.exists_at_path(str(empty))
+
+
+def test_reload_prepares_the_url_of_a_client_that_needs_the_js_player(monkeypatch):
+    monkeypatch.setattr(YouTube, "js", "player")
+    monkeypatch.setattr(YouTube, "js_url", "player.js")
+    monkeypatch.setattr(YouTube, "signature_timestamp", 20000)
+    monkeypatch.setattr(
+        "pytube.extract.apply_n_to_url", lambda url, js, js_url: url + "&n=done"
+    )
+    sent = []
+
+    def call_api(self, endpoint, query, data, timeout=None):
+        sent.append(data)
+        return player_response()
+
+    monkeypatch.setattr(InnerTube, "_call_api", call_api)
+    yt = make_youtube(player_response(), client="WEB")
+    yt._visitor_data = "visitor"
+    source = yt._sabr_source()
+    source.url = "stale"
+    source.reload("the-token")
+    assert source.url.endswith("&n=done")
+    assert sent[0]["playbackContext"]["contentPlaybackContext"][
+        "signatureTimestamp"] == 20000
+    assert sent[0]["playbackContext"]["reloadPlaybackContext"]
