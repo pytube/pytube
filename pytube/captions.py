@@ -184,6 +184,15 @@ class Caption:
             for start, duration, text in self._extract_cues(xml_captions)
         ])
 
+    def save_captions(self, filename: str) -> None:
+        """Write the captions as "SubRip Subtitle" (``.srt``) to ``filename``.
+
+        :param str filename:
+            Path of the file to write, used as given.
+        """
+        with open(filename, "w", encoding="utf-8") as file_handle:
+            file_handle.write(self.generate_srt_captions())
+
     def download(
         self,
         title: str,

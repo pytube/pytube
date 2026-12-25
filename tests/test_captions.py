@@ -276,3 +276,23 @@ def test_caption_vtt_txt_and_json_formats():
         "WEBVTT\n\n00:00:01.000 --> 00:00:03.000\nUse &lt;name&gt; &amp; a --&gt; b c"
     )
     assert cap.xml_caption_to_txt(escaped_xml) == "Use <name> & a --> b c"
+
+
+SAMPLE_XML = (
+    '<?xml version="1.0" encoding="utf-8" ?><transcript>'
+    '<text start="1.36" dur="1.68">[♪♪♪]</text>'
+    '<text start="3" dur="2">We\'re no strangers</text></transcript>'
+)
+
+
+def test_save_captions_writes_srt_to_the_given_filename(tmp_path):
+    caption = Caption(
+        {"url": "url1", "name": {"simpleText": "English"}, "vssId": ".en"}
+    )
+    path = tmp_path / "exact name.txt"
+    with patch.object(Caption, "xml_captions", SAMPLE_XML):
+        assert caption.save_captions(str(path)) is None
+    assert path.read_text(encoding="utf-8") == (
+        "1\n00:00:01,360 --> 00:00:03,040\n[♪♪♪]\n\n"
+        "2\n00:00:03,000 --> 00:00:05,000\nWe're no strangers"
+    )

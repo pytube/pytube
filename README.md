@@ -38,7 +38,7 @@ Furthermore, *pytube* includes a command-line utility, allowing you to download 
 - Easily register ``on_download_progress`` & ``on_download_complete`` callbacks
 - Command-line interface included
 - Caption track support with `.srt`, WebVTT (`.vtt`), plain-text, and JSON export helpers
-- Video metadata including chapters, key moments, heatmaps, all thumbnail sizes, and storyboard sprite sheets
+- Video metadata including likes, chapters, key moments, heatmaps, all thumbnail sizes, and storyboard sprite sheets
 - Configurable OAuth token cache directory (`PYTUBE_OAUTH_CACHE_DIR` env var for `YouTube`, or `cache_dir` argument on `InnerTube`) and pluggable `po_token_verifier` hook
 - Multi-language documentation (`EN` | `ES` | `PT-BR` | `中文`)
 - No third-party dependencies

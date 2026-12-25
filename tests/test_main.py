@@ -121,6 +121,7 @@ def test_description_falls_back_to_watch_page(
 ):
     youtube = YouTube("https://www.youtube.com/watch?v=9bZkp7q19f0")
     youtube._vid_info = vid_info
+    youtube.vid_details = {}  # nothing to fall back to after the watch page
     with mock.patch("pytube.request.get") as request_get:
         request_get.return_value = watch_html
         assert youtube.description == expected
@@ -143,6 +144,7 @@ def test_description_falls_back_to_watch_page(
 def test_description_fallback_errors_mean_no_description(visitor_data, error):
     youtube = YouTube("https://www.youtube.com/watch?v=9bZkp7q19f0")
     youtube._vid_info = {"videoDetails": {"title": "t"}}
+    youtube.vid_details = {}
     with mock.patch("pytube.request.get", side_effect=error):
         assert youtube.description is None
 
@@ -151,6 +153,7 @@ def test_description_fallback_errors_mean_no_description(visitor_data, error):
 def test_description_fallback_ignores_unexpected_shapes(visitor_data):
     youtube = YouTube("https://www.youtube.com/watch?v=9bZkp7q19f0")
     youtube._vid_info = {"videoDetails": {"title": "t"}}
+    youtube.vid_details = {}
     with mock.patch("pytube.request.get") as request_get:
         request_get.return_value = _watch_html({
             "videoDetails": {"shortDescription": None},

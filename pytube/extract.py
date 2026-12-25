@@ -799,6 +799,42 @@ def chapters(initial_data: dict, length_seconds: int = 0) -> list[Chapter]:
     ]
 
 
+def _timestamp_markers(initial_data: dict) -> list[dict]:
+    """Return the titled ``MARKER_TYPE_TIMESTAMPS`` markers of the page.
+
+    They sit in ``frameworkUpdates`` entity mutations. Markers without a
+    title are left out: YouTube also files quiz markers under this type, and a
+    key moment needs a name.
+    """
+    mutations = (
+        initial_data.get("frameworkUpdates", {})
+        .get("entityBatchUpdate", {})
+        .get("mutations", [])
+    )
+    if not isinstance(mutations, list):
+        return []
+    for mutation in mutations:
+        if not isinstance(mutation, dict):
+            continue
+        markers_list = (
+            mutation.get("payload", {})
+            .get("macroMarkersListEntity", {})
+            .get("markersList", {})
+        )
+        if (
+            not isinstance(markers_list, dict)
+            or markers_list.get("markerType") != "MARKER_TYPE_TIMESTAMPS"
+        ):
+            continue
+        markers = [
+            m for m in markers_list.get("markers") or []
+            if isinstance(m, dict) and _extract_simple_text(m.get("title"))
+        ]
+        if markers:
+            return markers
+    return []
+
+
 def key_moments(initial_data: dict, length_seconds: int = 0) -> list[KeyMoment]:
     """Extract video key moments from ``ytInitialData``.
 
@@ -847,6 +883,9 @@ def key_moments(initial_data: dict, length_seconds: int = 0) -> list[KeyMoment]:
                 if isinstance(contents, list) and contents:
                     raw_items = contents
                     break
+
+    if not raw_items:
+        raw_items = _timestamp_markers(initial_data)
 
     parsed: list[tuple[str, int, int | None, list[ChapterThumbnail]]] = []
     for item in raw_items:

@@ -113,5 +113,37 @@ and scrubbing preview storyboard sprite sheets::
 
 Each property returns ``[]`` when the video does not include that metadata.
 
+``yt.replayed_heatmap`` returns the same heatmap as plain dicts, each with
+``start_seconds``, ``duration`` and ``norm_intensity`` keys.
+
+Likes and Other Watch Page Details
+----------------------------------
+
+Some details only come from the watch page's data, which pytube reads from
+YouTube's ``next`` endpoint::
+
+    >>> yt.likes
+    '576069'
+    >>> yt.original_title
+    'But what is a neural network? | Deep learning chapter 1'
+
+``likes`` is the exact count as digits, or ``''`` when the video hides it.
+``original_title`` is the title as the uploader wrote it, where ``title`` can
+be translated for the client's language. The raw ``next`` response is
+``yt.vid_details`` and the renderers of the watch page's main column are
+``yt.vid_details_content()``.
+
+When the player response lacks a title, view count or description, pytube
+reads them from the same response.
+
+Bug Reports
+-----------
+
+``pytube.info()`` returns the platform, Python version and pytube version as a
+dict, to paste into a bug report::
+
+    >>> pytube.info()
+    {'OS': 'linux', 'Python': '3.12.1 (main, ...)', 'Pytube': '17.0.0'}
+
 Once you have a YouTube object set up, you're ready to start looking at
 different media streams for the video, which is discussed in the next section.

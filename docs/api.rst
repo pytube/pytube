@@ -99,6 +99,11 @@ Exceptions
     :members:
 
 
+Info
+----
+
+.. autofunction:: pytube.info.info
+
 Helpers
 -------
 
