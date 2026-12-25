@@ -614,3 +614,36 @@ def test_merge_without_interrupt_checker_calls_parts_as_before(
     merged.download(output_path=str(tmp_path), filename='out.mp4')
 
     assert all('interrupt_checker' not in c.kwargs for c in download.call_args_list)
+
+
+@pytest.mark.parametrize('cancel_after', ['audio', 'merge'])
+@mock.patch('pytube.merged_stream.shutil.which', return_value='/usr/bin/ffmpeg')
+@mock.patch('pytube.merged_stream.subprocess.run')
+def test_interrupt_once_the_parts_are_down_installs_nothing(
+    run, which, cancel_after, merged, tmp_path
+):
+    ffmpeg = _fake_ffmpeg()
+    on_complete = mock.Mock()
+    merged.video_stream._monostate.on_complete = on_complete
+    cancelled = []
+
+    def part(self, output_path=None, filename=None, **kwargs):
+        if cancel_after == 'audio' and filename.startswith('audio'):
+            cancelled.append(True)
+        return _fake_part_download(self, output_path, filename)
+
+    def merge(command, **kwargs):
+        if cancel_after == 'merge':
+            cancelled.append(True)
+        return ffmpeg(command, **kwargs)
+
+    run.side_effect = merge
+    with mock.patch('pytube.merged_stream.Stream.download', part):
+        result = merged.download(
+            output_path=str(tmp_path), filename='out.mp4',
+            interrupt_checker=lambda: bool(cancelled),
+        )
+    assert result is None
+    assert run.call_count == (1 if cancel_after == 'merge' else 0)
+    assert os.listdir(tmp_path) == []
+    on_complete.assert_not_called()

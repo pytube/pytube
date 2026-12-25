@@ -13,6 +13,8 @@ from pytube.helpers import regex_search
 
 logger = logging.getLogger(__name__)
 default_range_size = 9437184  # 9MB
+# Ranges in a row that may come back empty, however few retries are allowed.
+_EMPTY_ANSWERS_ALLOWED = 2
 
 
 def _execute_request(
@@ -156,9 +158,11 @@ def stream(
     size_known = False
     downloaded = 0
     tries = 0
+    empty = 0  # answers in a row with no bytes
     while downloaded < file_size:
         stop_pos = min(downloaded + range_size, file_size) - 1
         failure = None
+        start = downloaded
 
         try:
             response = _execute_request(
@@ -211,6 +215,13 @@ def stream(
 
         if failure is None:
             tries = 0
+            if downloaded > start:
+                empty = 0
+                continue
+            # Nothing came, though bytes are owed: don't ask forever.
+            empty += 1
+            if empty > max(max_retries, _EMPTY_ANSWERS_ALLOWED):
+                raise MaxRetriesExceeded()
             continue
         tries += 1
         # If the max retries is exceeded, raise an exception
