@@ -2,7 +2,7 @@
 import json
 import logging
 import re
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Iterable, Iterator
 
 from pytube import Playlist, YouTube, extract, request
 from pytube.contrib.playlist import _continuation_token, _short_id
@@ -399,16 +399,11 @@ class Channel(Playlist):
                 return renderer
         raise KeyError('no selected tab')
 
-    def _tab_entries(self, tab_url: str, follow: bool = True) -> list[tuple[str, str]]:
-        """Return ``(kind, id)`` of everything on a tab, all pages of it.
+    def _tab_pages(self, tab_url: str, follow: bool) -> Iterator[list[tuple[str, str]]]:
+        """Yield ``(kind, id)`` of what is on each page of a tab, as it is read.
 
-        A channel without the tab comes back as an empty list.
-
-        :param str tab_url: Url of the tab, such as ``shorts_url``.
-        :param bool follow: Whether to load the pages after the first.
+        A channel without the tab has no pages.
         """
-        if tab_url in self._tabs:
-            return self._tabs[tab_url]
         html = request.get(tab_url)
         data = extract.initial_data(html)
         try:
@@ -416,25 +411,49 @@ class Channel(Playlist):
             shown = tab['endpoint']['commandMetadata']['webCommandMetadata']['url']
         except (KeyError, TypeError):
             shown = ''
-        found: list[tuple[str, str]] = []
         # YouTube shows another tab when the channel doesn't have this one.
-        if shown.rstrip('/').rpartition('/')[2] == tab_url.rstrip('/').rpartition('/')[2]:
-            _scan(tab['content'], found)
-            token = _last_continuation(tab['content'])
-            innertube = InnerTube('WEB')
-            visitor_data = self._visitor_data_of(extract.get_ytcfg(html), data)
-            while follow and token:
-                response = innertube.browse(
-                    continuation=token, visitor_data=visitor_data)
-                items = [
-                    action['appendContinuationItemsAction']['continuationItems']
-                    for action in response.get('onResponseReceivedActions', [])
-                    if 'appendContinuationItemsAction' in action
-                ]
-                _scan(items, found)
-                token = _last_continuation(items)
-        self._tabs[tab_url] = uniqueify(found)
-        return self._tabs[tab_url]
+        if shown.rstrip('/').rpartition('/')[2] != tab_url.rstrip('/').rpartition('/')[2]:
+            return
+        found: list[tuple[str, str]] = []
+        _scan(tab['content'], found)
+        yield found
+        token = _last_continuation(tab['content'])
+        innertube = InnerTube('WEB')
+        visitor_data = self._visitor_data_of(extract.get_ytcfg(html), data)
+        while follow and token:
+            response = innertube.browse(
+                continuation=token, visitor_data=visitor_data)
+            items = [
+                action['appendContinuationItemsAction']['continuationItems']
+                for action in response.get('onResponseReceivedActions', [])
+                if 'appendContinuationItemsAction' in action
+            ]
+            found = []
+            _scan(items, found)
+            yield found
+            token = _last_continuation(items)
+
+    def _tab_entries(self, tab_url: str, follow: bool = True) -> Iterator[tuple[str, str]]:
+        """Yield ``(kind, id)`` of everything on a tab, once each, page by page.
+
+        The pages are remembered once they are all read, so reading only the
+        first entries asks for the first page only.
+
+        :param str tab_url: Url of the tab, such as ``shorts_url``.
+        :param bool follow: Whether to load the pages after the first.
+        """
+        if tab_url in self._tabs:
+            yield from self._tabs[tab_url]
+            return
+        entries: list[tuple[str, str]] = []
+        seen: set[tuple[str, str]] = set()
+        for page in self._tab_pages(tab_url, follow):
+            for entry in page:
+                if entry not in seen:
+                    seen.add(entry)
+                    entries.append(entry)
+                    yield entry
+        self._tabs[tab_url] = entries
 
     def _tab_objects(self, tab_url: str, kinds: tuple[str, ...], follow: bool = True):
         """Make the objects for the entries of the given kinds on a tab."""

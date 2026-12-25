@@ -320,6 +320,16 @@ def test_default_audio_track_falls_back_to_audio_is_default():
     assert list(query.get_extra_audio_track()) == [second]
 
 
+def test_a_dub_that_says_so_is_extra_even_when_the_viewer_default():
+    # With the original filtered out, audioIsDefault alone would say default.
+    dub = make_stream(
+        140, xtags=XTAGS_DUBBED_ES, audioTrack={**TRACK_ES, 'audioIsDefault': True}
+    )
+    query = StreamQuery([dub])
+    assert list(query.get_extra_audio_track()) == [dub]
+    assert list(query.get_default_audio_track()) == []
+
+
 def test_progressive_false_gives_the_video_only_stream(dubbed):
     for method, args in (
         (dubbed.get_highest_resolution, ()),

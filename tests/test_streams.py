@@ -1,3 +1,4 @@
+import io
 import os
 import random
 from datetime import datetime
@@ -577,6 +578,32 @@ def test_download_interrupted_leaves_no_file(fresh_stream, tmp_path):
     complete.assert_not_called()
 
 
+@pytest.mark.skipif(
+    os.name == 'nt', reason="Windows can't replace a file that is open"
+)
+def test_download_interrupted_keeps_a_file_another_download_put_in_place(
+    fresh_stream, tmp_path
+):
+    target = tmp_path / 'a.mp4'
+    checks = iter([False, False, True])
+
+    def checker():
+        result = next(checks)
+        if result:  # another download replaces the file before this one stops
+            (tmp_path / 'other').write_bytes(b'finished elsewhere')
+            os.replace(tmp_path / 'other', target)
+        return result
+
+    with mock.patch(
+        'pytube.streams.request.stream', return_value=iter([b'abc', b'def'])
+    ):
+        saved = fresh_stream.download(
+            output_path=str(tmp_path), filename='a.mp4', interrupt_checker=checker,
+        )
+    assert saved is None
+    assert target.read_bytes() == b'finished elsewhere'
+
+
 def test_download_interrupted_atomic_leaves_no_file(fresh_stream, tmp_path):
     (tmp_path / 'a.mp4').write_bytes(b'old')
     checks = iter([False, False, True])
@@ -683,18 +710,45 @@ def test_iter_chunks_rejects_bad_chunk_size(fresh_stream, size):
         next(fresh_stream.iter_chunks(chunk_size=size))
 
 
-def test_iter_chunks_falls_back_to_seq_stream_on_404(fresh_stream):
+def _not_found(*args, **kwargs):
     # request.stream is a generator, so the 404 is raised by next(), not by
     # calling it.
-    def not_found(*args, **kwargs):
-        raise HTTPError('', 404, 'Not Found', None, None)
-        yield
+    raise HTTPError('', 404, 'Not Found', None, None)
+    yield
 
-    with mock.patch('pytube.streams.request.stream', side_effect=not_found), \
+
+def test_iter_chunks_falls_back_to_seq_stream_on_404(fresh_stream):
+    with mock.patch('pytube.streams.request.stream', side_effect=_not_found), \
+            mock.patch(
+                'pytube.streams.request.seq_stream', return_value=iter([b'abc', b'def'])
+            ) as seq:
+        assert b''.join(fresh_stream.iter_chunks(chunk_size=3)) == b'abcdef'
+    # The fallback keeps to the chunk size asked for.
+    assert seq.call_args.kwargs['range_size'] == 3
+
+
+def test_stream_to_buffer_writes_a_chunk_before_reporting_it(fresh_stream):
+    buffer = io.BytesIO()
+    seen = []
+    fresh_stream._monostate.on_progress = (
+        lambda stream, chunk, remaining: seen.append((buffer.getvalue(), remaining))
+    )
+    with mock.patch(
+        'pytube.streams.request.stream', return_value=iter([b'abc', b'def'])
+    ):
+        fresh_stream.stream_to_buffer(buffer)
+    assert seen == [(b'abc', 3), (b'abcdef', 0)]
+
+
+def test_stream_to_buffer_falls_back_to_seq_stream_on_404(fresh_stream):
+    buffer = io.BytesIO(b'kept:')
+    buffer.seek(0, io.SEEK_END)
+    with mock.patch('pytube.streams.request.stream', side_effect=_not_found), \
             mock.patch(
                 'pytube.streams.request.seq_stream', return_value=iter([b'abc', b'def'])
             ):
-        assert b''.join(fresh_stream.iter_chunks()) == b'abcdef'
+        fresh_stream.stream_to_buffer(buffer)
+    assert buffer.getvalue() == b'kept:abcdef'
 
 
 def test_iter_chunks_raises_404_after_chunks_went_out(fresh_stream):
@@ -729,3 +783,23 @@ def test_on_progress_for_chunks_calls_callback(fresh_stream):
     progress.assert_called_once_with(fresh_stream, b'x', 5)
     fresh_stream._monostate.on_progress = None
     fresh_stream.on_progress_for_chunks(b'x', 5)  # no callback: no error
+
+
+@pytest.mark.skipif(os.name != "posix", reason="POSIX file modes")
+def test_atomic_download_file_modes(cipher_signature, tmp_path):
+    stream = cipher_signature.streams[0]
+    stream._filesize = 3
+    old = os.umask(0o022)
+    try:
+        with mock.patch("pytube.streams.request.stream", return_value=iter([b"abc"])):
+            new = stream.download(str(tmp_path), "new.mp4", atomic=True)
+        assert os.stat(new).st_mode & 0o777 == 0o644
+
+        kept = tmp_path / "kept.mp4"
+        kept.write_bytes(b"x")
+        kept.chmod(0o600)
+        with mock.patch("pytube.streams.request.stream", return_value=iter([b"abc"])):
+            stream.download(str(tmp_path), "kept.mp4", atomic=True, skip_existing=False)
+        assert kept.stat().st_mode & 0o777 == 0o600
+    finally:
+        os.umask(old)

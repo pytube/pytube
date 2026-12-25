@@ -151,6 +151,7 @@ Bug Reports
 ``pytube.info()`` returns the platform, Python version and pytube version as a
 dict, to paste into a bug report::
 
+    >>> import pytube
     >>> pytube.info()
     {'OS': 'linux', 'Python': '3.12.1 (main, ...)', 'Pytube': '17.0.0'}
 

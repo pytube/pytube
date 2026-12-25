@@ -181,6 +181,7 @@ class Stream:
         # which isn't the original one: the original says so in its xtags
         # (acont=original), or else in its name.
         self._audio_is_default: bool = audio_track.get('audioIsDefault', True)
+        self._audio_content: str | None = tags.get('acont')
         if 'acont' in tags:
             self.is_default_audio_track: bool = tags['acont'] == 'original'
         elif display_name:
@@ -490,18 +491,26 @@ class Stream:
         if not atomic:
             with open(file_path, "wb") as fh:
                 completed = _write_stream(fh)
+                opened = os.fstat(fh.fileno())
             if not completed:
-                os.remove(file_path)
+                # Only this call's file: another download may have replaced it.
+                try:
+                    if os.path.samestat(opened, os.stat(file_path)):
+                        os.remove(file_path)
+                except FileNotFoundError:
+                    pass
                 return None
             self.on_complete(file_path)
             return file_path
 
-        existing_mode: int | None = None
-        if os.path.exists(file_path):
-            try:
-                existing_mode = stat.S_IMODE(os.stat(file_path).st_mode)
-            except OSError:
-                existing_mode = None
+        # mkstemp makes 0600 files; a new file gets the umask-derived mode
+        # instead, and an existing one keeps its own.
+        try:
+            existing_mode: int | None = stat.S_IMODE(os.stat(file_path).st_mode)
+        except OSError:
+            umask = os.umask(0)
+            os.umask(umask)
+            existing_mode = 0o666 & ~umask
 
         dest_dir = os.path.dirname(file_path) or "."
         fd, write_path = tempfile.mkstemp(
@@ -565,17 +574,30 @@ class Stream:
 
         :rtype: io.BytesIO buffer
         """
-        bytes_remaining = self.filesize
         logger.info(
             "downloading (%s total bytes) file to buffer", self.filesize,
         )
-
-        for chunk in self._chunks():
-            # reduce the (bytes) remainder by the length of the chunk.
+        bytes_remaining = self.filesize
+        for chunk in self._read_chunks():
             bytes_remaining -= len(chunk)
-            # send to the on_progress callback.
+            # writes the chunk, then calls the on_progress callback.
             self.on_progress(chunk, buffer, bytes_remaining)
         self.on_complete(None)
+
+    def _read_chunks(self, chunk_size: int | None = None) -> Iterator[bytes]:
+        """The media stream's bytes, over range requests or, for a segmented
+        stream, in sequence."""
+        sent = False
+        try:
+            for chunk in self._chunks(range_size=chunk_size):
+                sent = True
+                yield chunk
+        except HTTPError as e:
+            # Segmented streams answer 404 to a plain range request. They
+            # can only be read from the start, so not once chunks went out.
+            if e.code != 404 or sent or self.is_sabr:
+                raise
+            yield from request.seq_stream(self.url, range_size=chunk_size)
 
     def iter_chunks(self, chunk_size: int | None = None) -> Iterator[bytes]:
         """Iterate over the media stream's bytes without writing a file.
@@ -591,23 +613,10 @@ class Stream:
         if chunk_size is not None and chunk_size <= 0:
             raise ValueError('chunk_size must be a positive number of bytes')
         bytes_remaining = self.filesize
-        sent = False
-        try:
-            for chunk in self._chunks(range_size=chunk_size):
-                sent = True
-                bytes_remaining -= len(chunk)
-                self.on_progress_for_chunks(chunk, bytes_remaining)
-                yield chunk
-        except HTTPError as e:
-            # Segmented streams answer 404 to a plain range request. They
-            # can only be read from the start, so not once chunks went out.
-            if e.code != 404 or sent or self.is_sabr:
-                raise
-            bytes_remaining = self.filesize
-            for chunk in request.seq_stream(self.url):
-                bytes_remaining -= len(chunk)
-                self.on_progress_for_chunks(chunk, bytes_remaining)
-                yield chunk
+        for chunk in self._read_chunks(chunk_size):
+            bytes_remaining -= len(chunk)
+            self.on_progress_for_chunks(chunk, bytes_remaining)
+            yield chunk
         self.on_complete(None)
 
     def on_progress_for_chunks(self, chunk: bytes, bytes_remaining: int):

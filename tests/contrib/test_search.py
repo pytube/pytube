@@ -268,6 +268,51 @@ def test_search_results_use_the_given_client(innertube_search):
         assert item.po_token_verifier is verifier
 
 
+@mock.patch("pytube.innertube.InnerTube.search")
+def test_playlists_and_channels_use_the_given_client(innertube_search):
+    innertube_search.return_value = _results([
+        _lockup("PLabc", "LOCKUP_CONTENT_TYPE_PLAYLIST"),
+        {"channelRenderer": {"channelId": "UCabc"}},
+    ])
+    verifier = mock.Mock()
+    search = Search("query", client="ANDROID_VR", po_token_verifier=verifier)
+    for item in search.playlists + search.channels:
+        assert item.client == "ANDROID_VR"
+        assert item.po_token_verifier is verifier
+
+
+@mock.patch("pytube.innertube.InnerTube.search")
+def test_a_first_page_without_videos_is_loaded_once(innertube_search):
+    innertube_search.return_value = _results([
+        _short_shelf("sssssssssss"), {"channelRenderer": {"channelId": "UCabc"}}])
+    search = Search("query")
+    assert search.results == []
+    assert len(search.channel) == 1
+    assert len(search.shorts) == 1
+    assert len(search.all) == 2
+    assert innertube_search.call_count == 1
+
+
+@mock.patch("pytube.innertube.InnerTube.search")
+def test_a_page_that_fails_to_parse_adds_nothing_when_asked_again(innertube_search):
+    broken = {"onResponseReceivedCommands": [{"appendContinuationItemsAction": {
+        "continuationItems": [{"itemSectionRenderer": {"contents": [
+            _short_shelf("ttttttttttt"), {"videoRenderer": {}}]}}]}}]}
+    fixed = {"onResponseReceivedCommands": [{"appendContinuationItemsAction": {
+        "continuationItems": [{"itemSectionRenderer": {"contents": [
+            _short_shelf("ttttttttttt")]}}]}}]}
+    innertube_search.side_effect = [
+        _results([_short_shelf("sssssssssss")], continuation="n"), broken, fixed]
+    search = Search("query")
+    assert len(search.shorts) == 1
+    with pytest.raises(KeyError):
+        search.get_next_results()
+    assert len(search.shorts) == 1 and len(search.all) == 1
+    search.get_next_results()
+    assert [v.video_id for v in search.shorts] == ["sssssssssss", "ttttttttttt"]
+    assert len(search.all) == 2
+
+
 @mock.patch("pytube.contrib.search.install_proxy")
 def test_search_installs_proxies(install_proxy):
     Search("query", proxies={"http": "things"})

@@ -49,5 +49,10 @@ The specific ones are there for when you want to react differently:
   ``status`` and ``reason``.
 - ``InnerTubeResponseError``: the client answered without streams
 
-The ones that took only a ``video_id`` still do; the new ones also take the
-``reason`` YouTube gave, which they keep as ``reason``.
+The ones that took only a ``video_id`` still do. ``VideoRegionBlocked``,
+``VideoRemovedByUploader``, ``VideoRemovedByYouTubeForViolatingTOS``,
+``VideoBlockedByCopyright``, ``AccountTerminated``, ``LiveStreamEnded``,
+``LiveStreamOffline`` and ``LoginRequired`` also take the ``reason`` YouTube
+gave, which they keep as ``reason``. ``UnknownVideoError`` takes ``status``,
+``reason`` and ``developer_message``, and ``InnerTubeResponseError`` takes the
+``client``. ``BotDetection`` and the age check errors take only a ``video_id``.
