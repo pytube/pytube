@@ -891,6 +891,7 @@ def test_redirect_must_be_https(video, monkeypatch):
     (HTTPError(URL, 404, "gone", {}, None), exceptions.SABRHTTPError),
     (URLError("offline"), exceptions.SABRError),
     (ValueError("not json"), exceptions.SABRError),
+    (AttributeError("null has no get"), exceptions.SABRError),
 ])
 def test_failed_reload_raises_sabr_error(video, monkeypatch, failure, expected):
     def reload(token):

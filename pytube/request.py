@@ -213,10 +213,11 @@ def stream(
             # body), so none of these bytes belong to the stream.
             failure = e
 
+        if downloaded > start:
+            empty = 0
         if failure is None:
             tries = 0
             if downloaded > start:
-                empty = 0
                 continue
             # Nothing came, though bytes are owed: don't ask forever.
             empty += 1
@@ -227,6 +228,9 @@ def stream(
         # If the max retries is exceeded, raise an exception
         if tries > max_retries:
             raise MaxRetriesExceeded() from failure
+    if not size_known:
+        # Only the provisional size was read, and there may well be more.
+        raise MaxRetriesExceeded("the size of the stream stayed unknown")
     return  # pylint: disable=R1711
 
 

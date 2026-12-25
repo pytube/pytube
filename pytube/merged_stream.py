@@ -374,10 +374,10 @@ class MergedStream:
                 raise exceptions.FFmpegError(
                     result.returncode, result.stderr.strip()
                 )
-            # Checked again: the downloads can take a while.
-            _check_replaceable(file_path)
             if interrupt_checker and interrupt_checker():  # ffmpeg took a while
                 return False
+            # Checked again: the downloads can take a while.
+            _check_replaceable(file_path)
             if os.path.exists(file_path):
                 shutil.copymode(file_path, merged)
             os.replace(merged, file_path)
