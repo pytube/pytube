@@ -6,7 +6,11 @@ from urllib.error import HTTPError, URLError
 import pytest
 
 from pytube import request
-from pytube.exceptions import MaxRetriesExceeded, RegexMatchError
+from pytube.exceptions import (
+    MaxRetriesExceeded,
+    RegexMatchError,
+    UnconfirmedDownload,
+)
 
 
 @mock.patch("pytube.request.urlopen")
@@ -240,27 +244,22 @@ def test_stream_gives_up_when_nothing_more_arrives(mock_urlopen):
     assert _ranges(mock_urlopen) == ['0-9437183', '3-5', '3-5', '3-5']
 
 
-@mock.patch('pytube.request.urlopen')
-def test_stream_warns_when_it_ends_with_its_size_unknown(mock_urlopen, caplog):
-    # A full range is not the end: more is asked for until nothing comes.
-    mock_urlopen.side_effect = [
-        _response(b'abcd', b''), _response(b'', length='?'),
-        _response(b'ef', b''), _response(b'', length='?'),
-    ] + [_response(b'') if i % 2 == 0 else _response(b'', length='?')
-         for i in range(6)]
-    chunks = list(request.stream('http://x/?a=b', range_size=4))
-    assert chunks == [b'abcd', b'ef']
-    assert 'may be cut short' in caplog.text
+def _unprobed(*reads):
+    """Answers to ranges, each followed by a size probe that says nothing."""
+    answers = []
+    for read in reads:
+        answers += [_response(*read), _response(b'', length='?')]
+    return answers
 
 
 @mock.patch('pytube.request.urlopen')
-def test_stream_of_unknown_size_ends_when_nothing_more_comes(mock_urlopen):
-    mock_urlopen.side_effect = [_response(b'ab', b''), _response(b'', length='?')] + [
-        response
-        for _ in range(3)
-        for response in (_response(b''), _response(b'', length='?'))
-    ]
-    assert list(request.stream('http://x/?a=b', range_size=4)) == [b'ab']
+def test_stream_of_unknown_size_errors_when_nothing_more_comes(mock_urlopen):
+    mock_urlopen.side_effect = _unprobed(
+        (b'abcd', b''), (b'ef', b''), (b'',), (b'',), (b'',))
+    generator = request.stream('http://x/?a=b', range_size=4)
+    assert [next(generator), next(generator)] == [b'abcd', b'ef']
+    with pytest.raises(UnconfirmedDownload, match='size is unknown'):
+        next(generator)
 
 
 @mock.patch('pytube.request.urlopen')
@@ -274,29 +273,40 @@ def test_stream_partial_bytes_restart_the_empty_count(mock_urlopen):
     assert chunks == [b'ab', b'cd']
 
 
-@pytest.mark.parametrize('end', [
+@pytest.mark.parametrize('failure', [
     HTTPError('http://x', 416, 'Range Not Satisfiable', None, None),
-    None,  # empty answers
+    HTTPError('http://x', 403, 'Forbidden', None, None),
+    URLError('reset'),
+    ConnectionResetError(),
 ])
+@pytest.mark.parametrize('url', ['http://x/?a=b', 'http://x/?clen=6'])
 @mock.patch('pytube.request.urlopen')
-def test_stream_of_unknown_size_still_knows_bytes_are_missing(mock_urlopen, end):
-    first = [_response(b'ab', b''), _response(b'', length='?')]
-    empties = [_response(b'') if i % 2 == 0 else _response(b'', length='?')
-               for i in range(6)]
-    mock_urlopen.side_effect = first + ([end] if end else empties)
-    generator = request.stream('http://x/?clen=6', range_size=4)
+def test_stream_of_unknown_size_that_fails_is_unconfirmed(
+    mock_urlopen, url, failure
+):
+    mock_urlopen.side_effect = _unprobed((b'ab', b'')) + [failure]
+    generator = request.stream(url, range_size=4)
     assert next(generator) == b'ab'
-    with pytest.raises((MaxRetriesExceeded, HTTPError)):
+    with pytest.raises(UnconfirmedDownload):
         next(generator)
 
 
 @mock.patch('pytube.request.urlopen')
-def test_stream_of_unknown_size_ends_where_more_is_refused(mock_urlopen):
-    mock_urlopen.side_effect = [
-        _response(b'abcd', b''), _response(b'', length='?'),
-        HTTPError('http://x', 416, 'Range Not Satisfiable', None, None),
-    ]
-    assert list(request.stream('http://x/?a=b', range_size=4)) == [b'abcd']
+def test_stream_ends_at_the_clen_of_the_url_when_no_probe_says(mock_urlopen):
+    mock_urlopen.side_effect = _unprobed((b'abcd', b''), (b'ef', b''))
+    chunks = list(request.stream('http://x/?clen=6', range_size=4))
+    assert chunks == [b'abcd', b'ef']
+    assert _ranges(mock_urlopen) == ['0-3', '4-7']
+
+
+@mock.patch('pytube.request.urlopen')
+def test_stream_of_unknown_size_keeps_a_404_for_the_segment_fallback(mock_urlopen):
+    mock_urlopen.side_effect = _unprobed((b'ab', b'')) + [
+        HTTPError('http://x', 404, 'Not Found', None, None)]
+    generator = request.stream('http://x/?a=b', range_size=4)
+    assert next(generator) == b'ab'
+    with pytest.raises(HTTPError):
+        next(generator)
 
 
 @mock.patch('pytube.request.urlopen')
@@ -315,5 +325,5 @@ def test_a_refused_size_probe_is_not_the_end(mock_urlopen):
         _response(b'cd', b''),
         HTTPError('http://x', 416, 'Range Not Satisfiable', None, None),
     ]
-    with pytest.raises(HTTPError):
+    with pytest.raises(UnconfirmedDownload):
         list(request.stream('http://x/?a=b', range_size=4))

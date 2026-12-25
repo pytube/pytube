@@ -15,6 +15,11 @@ class MaxRetriesExceeded(PytubeError):
     """Maximum number of retries exceeded."""
 
 
+class UnconfirmedDownload(MaxRetriesExceeded):
+    """A stream of unknown size stopped, and nothing shows that all of it
+    arrived, so what did arrive must not be taken for the whole."""
+
+
 class HTMLParseError(PytubeError):
     """HTML could not be parsed"""
 

@@ -19,7 +19,7 @@ from typing import BinaryIO
 from urllib.error import HTTPError
 from urllib.parse import parse_qs
 
-from pytube import extract, request, sabr
+from pytube import exceptions, extract, request, sabr
 from pytube.helpers import safe_filename, target_directory
 from pytube.itags import get_format_profile
 from pytube.monostate import Monostate
@@ -443,7 +443,8 @@ class Stream:
         :param atomic:
             (optional) Download to a temporary ``.part`` file and move into place
             only after completion, removing the partial file on error. Defaults
-            to False.
+            to False. A stream whose size is unknown is always downloaded this
+            way.
         :type atomic: bool
         :param interrupt_checker:
             (optional) A function called before each chunk is written. If it
@@ -513,17 +514,30 @@ class Stream:
                     self.on_progress(chunk, fh, bytes_remaining)
             return True
 
+        # With no size to check the result against, only a whole file may
+        # reach the destination, and a file already there stays until then.
+        atomic = atomic or (self.is_sabr and not self.filesize)
+
         if not atomic:
-            with open(file_path, "wb") as fh:
-                completed = _write_stream(fh)
-                opened = os.fstat(fh.fileno())
-            if not completed:
+            def _remove_own_file() -> None:
                 # Only this call's file: another download may have replaced it.
                 try:
                     if os.path.samestat(opened, os.stat(file_path)):
                         os.remove(file_path)
                 except FileNotFoundError:
                     pass
+
+            with open(file_path, "wb") as fh:
+                opened = os.fstat(fh.fileno())
+                try:
+                    completed = _write_stream(fh)
+                except exceptions.UnconfirmedDownload:
+                    fh.close()  # Windows removes no open file
+                    _remove_own_file()
+                    raise
+                opened = os.fstat(fh.fileno())
+            if not completed:
+                _remove_own_file()
                 return None
             self.on_complete(file_path)
             return file_path
