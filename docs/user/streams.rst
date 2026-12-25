@@ -173,7 +173,8 @@ recommended order (also recorded as
 1. ``VISION_OS``: returns ``OK`` with direct adaptive URLs (downloads ``HTTP 200``).
 2. ``ANDROID_VR``: returns ``OK`` with direct URLs including progressive streams,
    but downloads return ``HTTP 403`` without a PO token.
-3. ``IOS``: returns ``OK`` with SABR-only metadata (no direct format URLs).
+3. ``IOS``: returns ``OK`` with SABR-only metadata (no direct format URLs);
+   see :ref:`sabr` below.
 
 To opt into fallback clients per ``YouTube`` instance, set
 ``yt.fallback_clients`` (and pass ``po_token_verifier`` if your fallback
@@ -181,6 +182,37 @@ client requires a PO token)::
 
     >>> yt = YouTube(url, po_token_verifier=my_po_token_verifier)
     >>> yt.fallback_clients = ['ANDROID_VR']
+
+.. _sabr:
+
+Streams served through SABR
+---------------------------
+
+Some clients (``IOS``, for one) get no direct URLs. YouTube gives them a
+"server ABR" (SABR) endpoint instead, which pytube talks to the way
+YouTube's own player does. Those formats show up in ``yt.streams`` as
+usual, flagged with ``stream.is_sabr`` (their ``url`` is ``None``), and
+``download()``, ``stream_to_buffer()``, progress and complete callbacks,
+``atomic=True`` and merged video+audio streams all work on them::
+
+    >>> yt = YouTube(url, client='IOS')
+    >>> stream = yt.streams.get_audio_only()
+    >>> stream.is_sabr
+    True
+    >>> stream.download()
+
+The downloaded file is identical to what a direct URL gives. There is one
+catch. For nearly every video, YouTube lets a client without a PO token have
+only the first minute or so of each stream over SABR, then reports that stream
+protection isn't satisfied and stops sending media. pytube raises
+:class:`SABRAttestationRequired <pytube.exceptions.SABRAttestationRequired>`
+when that happens; a ``po_token_verifier`` is passed on to SABR requests, but
+it has to return a token YouTube accepts for the video. ``WEB`` can't be used
+instead: its SABR urls need the ``n`` parameter deciphered with base.js, which
+takes a JavaScript runtime pytube doesn't have.
+
+The SABR exceptions all derive from
+:class:`SABRError <pytube.exceptions.SABRError>`.
 
 Downloading Streams
 ===================

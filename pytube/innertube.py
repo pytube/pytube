@@ -309,15 +309,19 @@ _default_clients = {
 # VISION_OS is pytubefix's default. Its stream urls download without a PO
 # token or base.js, but it returns adaptive formats only, so there is no
 # progressive stream. pytubefix's other fallbacks don't work without its
-# Node.js and SABR code: TV needs base.js deciphering, and IOS returns only
-# server ABR formats with no urls. ANDROID_VR returns direct urls, but they
-# answered 403 when downloaded (21 Dec 2026), so no fallback is set by
-# default. Set ``YouTube.fallback_clients`` to try others.
+# Node.js: TV needs base.js deciphering. IOS returns only server ABR (SABR)
+# formats with no urls, which pytube downloads through ``pytube.sabr``, but
+# YouTube serves only the first minute or so of nearly every video that way
+# without a PO token (26 Dec 2026), so it isn't a default fallback. ANDROID_VR
+# returns direct urls, but they answered 403 when downloaded (21 Dec 2026),
+# so no fallback is set by default. Set ``YouTube.fallback_clients`` to try
+# others.
 DEFAULT_CLIENT = 'VISION_OS'
 # Live-tested order as of Dec 2026:
 # 1. VISION_OS: OK, direct adaptive URLs, downloads HTTP 200 without PO token
 # 2. ANDROID_VR: OK, direct URLs (incl. progressive), needs PO token (HTTP 403)
-# 3. IOS: OK, SABR-only (no direct URLs)
+# 3. IOS: OK, SABR-only (no direct URLs); downloads in full for the few videos
+#    YouTube doesn't attest, otherwise stops after about a minute
 # All other 13 built-in clients return UNPLAYABLE/LOGIN_REQUIRED/ERROR/400/403/404.
 RECOMMENDED_FALLBACK_ORDER = ('VISION_OS', 'ANDROID_VR', 'IOS')
 FALLBACK_CLIENTS = ()
@@ -667,11 +671,14 @@ class InnerTube:
         data.update(self.base_data)
         return self._call_api(endpoint, self.base_params, data)
 
-    def player(self, video_id):
+    def player(self, video_id, reload_token=None):
         """Make a request to the player endpoint.
 
         :param str video_id:
             The video id to get player info for.
+        :param str reload_token:
+            (Optional) The ``reloadPlaybackParams`` token of a SABR server's
+            request to reload the player response.
         :rtype: dict
         :returns:
             Raw player info results.
@@ -687,6 +694,12 @@ class InnerTube:
         }
         if self.po_token:
             data['serviceIntegrityDimensions'] = {'poToken': self.po_token}
+        if reload_token:
+            data['playbackContext'] = {
+                'reloadPlaybackContext': {
+                    'reloadPlaybackParams': {'token': reload_token}
+                }
+            }
         data.update(self.base_data)
         return self._call_api(endpoint, query, data)
 

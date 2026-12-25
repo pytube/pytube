@@ -18,7 +18,7 @@ from typing import BinaryIO
 from urllib.error import HTTPError
 from urllib.parse import parse_qs
 
-from pytube import extract, request
+from pytube import extract, request, sabr
 from pytube.helpers import safe_filename, target_directory
 from pytube.itags import get_format_profile
 from pytube.monostate import Monostate
@@ -96,7 +96,13 @@ class Stream:
         # (Borg pattern).
         self._monostate = monostate
 
-        self.url = stream["url"]  # signed download url
+        # Signed download url. A format served only through SABR has none:
+        # it is downloaded by talking to the video's SABR server instead.
+        self.url = stream.get("url")
+        self.is_sabr: bool = "sabr" in stream
+        if self.is_sabr:
+            self._sabr: sabr.SabrSource = stream["sabr"]
+            self._sabr_format = sabr.FormatId.from_format(stream)
         self.itag = int(
             stream["itag"]
         )  # stream format id (youtube nomenclature)
@@ -247,7 +253,7 @@ class Stream:
         :returns:
             Filesize (in bytes) of the stream.
         """
-        if self._filesize == 0:
+        if self._filesize == 0 and not self.is_sabr:
             try:
                 self._filesize = request.filesize(self.url)
             except HTTPError as e:
@@ -264,7 +270,7 @@ class Stream:
         :returns:
             Rounded filesize (in kilobytes) of the stream.
         """
-        if self._filesize_kb == 0:
+        if self._filesize_kb == 0 and not self.is_sabr:
             try:
                 self._filesize_kb = _size_in_units(request.filesize(self.url), 1)
             except HTTPError as e:
@@ -283,7 +289,7 @@ class Stream:
         :returns:
             Rounded filesize (in megabytes) of the stream.
         """
-        if self._filesize_mb == 0:
+        if self._filesize_mb == 0 and not self.is_sabr:
             try:
                 self._filesize_mb = _size_in_units(request.filesize(self.url), 2)
             except HTTPError as e:
@@ -302,7 +308,7 @@ class Stream:
         :returns:
             Rounded filesize (in gigabytes) of the stream.
         """
-        if self._filesize_gb == 0:
+        if self._filesize_gb == 0 and not self.is_sabr:
             try:
                 self._filesize_gb = _size_in_units(request.filesize(self.url), 3)
             except HTTPError as e:
@@ -342,7 +348,8 @@ class Stream:
 
     @property
     def expiration(self) -> datetime:
-        expire = parse_qs(self.url.split("?")[1])["expire"][0]
+        url = self._sabr.url if self.is_sabr else self.url
+        expire = parse_qs(url.split("?")[1])["expire"][0]
         # Naive UTC datetime, as before; utcfromtimestamp() is deprecated.
         return datetime.fromtimestamp(int(expire), UTC).replace(
             tzinfo=None
@@ -358,6 +365,17 @@ class Stream:
         """
         filename = safe_filename(self.title)
         return f"{filename}.{self.subtype}"
+
+    def _chunks(self, **kwargs) -> Iterator[bytes]:
+        """The bytes of the stream's file, in order.
+
+        Takes request.stream's ``timeout``, ``max_retries`` and
+        ``range_size``; SABR picks its own request sizes.
+        """
+        if self.is_sabr:
+            kwargs.pop('range_size', None)
+            return sabr.download(self._sabr, self._sabr_format, **kwargs)
+        return request.stream(self.url, **kwargs)
 
     def download(
         self,
@@ -437,8 +455,7 @@ class Stream:
             """Write the chunks; False if interrupt_checker stopped it."""
             nonlocal bytes_remaining
             try:
-                for chunk in request.stream(
-                    self.url,
+                for chunk in self._chunks(
                     timeout=timeout,
                     max_retries=max_retries,
                     **range_kwargs,
@@ -553,7 +570,7 @@ class Stream:
             "downloading (%s total bytes) file to buffer", self.filesize,
         )
 
-        for chunk in request.stream(self.url):
+        for chunk in self._chunks():
             # reduce the (bytes) remainder by the length of the chunk.
             bytes_remaining -= len(chunk)
             # send to the on_progress callback.
@@ -576,7 +593,7 @@ class Stream:
         bytes_remaining = self.filesize
         sent = False
         try:
-            for chunk in request.stream(self.url, range_size=chunk_size):
+            for chunk in self._chunks(range_size=chunk_size):
                 sent = True
                 bytes_remaining -= len(chunk)
                 self.on_progress_for_chunks(chunk, bytes_remaining)
@@ -584,7 +601,7 @@ class Stream:
         except HTTPError as e:
             # Segmented streams answer 404 to a plain range request. They
             # can only be read from the start, so not once chunks went out.
-            if e.code != 404 or sent:
+            if e.code != 404 or sent or self.is_sabr:
                 raise
             bytes_remaining = self.filesize
             for chunk in request.seq_stream(self.url):

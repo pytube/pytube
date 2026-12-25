@@ -167,3 +167,13 @@ def test_search_filters_and_typed_results():
     assert len(search.videos) > 0
     assert len(search.shorts) > 0
     assert len(search.all) >= len(search.videos) + len(search.shorts)
+
+
+def test_sabr_download_through_the_ios_client(tmp_path):
+    # YouTube serves this one video's SABR streams in full without a PO
+    # token; for nearly every other video they stop after about a minute.
+    yt = YouTube(SAMPLE_VIDEO_URL, client="IOS")
+    audio = yt.streams.get_audio_only()
+    assert audio.is_sabr
+    output_path = audio.download(output_path=str(tmp_path), atomic=True)
+    assert os.path.getsize(output_path) == audio.filesize
