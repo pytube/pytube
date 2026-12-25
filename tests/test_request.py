@@ -106,6 +106,14 @@ def test_seq_stream_follows_the_segments_the_header_counts(stream):
 
 
 @mock.patch('pytube.request.stream')
+def test_seq_stream_chunks_stay_within_range_size(stream):
+    stream.side_effect = [iter([b'Segment-Count: 1\r\n']), iter([b'ab'])]
+    chunks = list(request.seq_stream('http://x/?a=b', range_size=4))
+    assert b''.join(chunks) == b'Segment-Count: 1\r\nab'
+    assert max(len(chunk) for chunk in chunks) <= 4
+
+
+@mock.patch('pytube.request.stream')
 def test_seq_stream_yields_nothing_when_the_header_has_no_segment_count(stream):
     stream.return_value = iter([b'some other header'])
     with pytest.raises(RegexMatchError):
