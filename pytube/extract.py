@@ -579,7 +579,10 @@ def initial_data(watch_html: str) -> str:
     """
     patterns = [
         r"window\[['\"]ytInitialData['\"]]\s*=\s*",
-        r"ytInitialData\s*=\s*"
+        r"ytInitialData\s*=\s*",
+        # Some pages only carry it as JSON in an element, which a script
+        # copies into window.ytInitialData in the browser.
+        r"<script[^>]*\bid=\"yt-initial-data\"[^>]*>\s*",
     ]
     for pattern in patterns:
         try:

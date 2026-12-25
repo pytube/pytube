@@ -5,7 +5,12 @@ from unittest import mock
 import pytest
 
 from pytube import Playlist
-from pytube.exceptions import PlaylistUnavailable
+from pytube.exceptions import (
+    BotDetection,
+    PlaylistUnavailable,
+    VideoPrivate,
+    VideoUnavailable,
+)
 
 
 @mock.patch("pytube.request.get")
@@ -588,3 +593,40 @@ def test_unreadable_continuation_is_logged(caplog):
     assert videos == ["/watch?v=aaaaaaaaaaa"]
     assert continuation is None
     assert "continuation token could not be read" in caplog.text
+
+
+@mock.patch("pytube.innertube.InnerTube.player")
+@mock.patch("pytube.request.get")
+def test_a_video_turned_away_does_not_stop_the_iteration(request_get, player):
+    # Each video asks the po_token_verifier once, when it is first used, and
+    # fails with its own error without ending the loop.
+    request_get.return_value = _lockup_page_html(
+        [_lockup(v) for v in ("aaaaaaaaaaa", "bbbbbbbbbbb", "ccccccccccc")])
+    status = {
+        "aaaaaaaaaaa": {"status": "OK"},
+        "bbbbbbbbbbb": {
+            "status": "LOGIN_REQUIRED",
+            "reason": "Sign in to confirm you\u2019re not a bot"},
+        "ccccccccccc": {
+            "status": "LOGIN_REQUIRED",
+            "reason": "Please sign in",
+            "messages": ["This is a private video. Please sign in to verify "
+                         "that you may see it."]},
+    }
+    player.side_effect = lambda video_id: {
+        "playabilityStatus": status[video_id], "streamingData": {}}
+    verifier = mock.Mock(return_value=("visitor", "token"))
+    playlist = Playlist(
+        "https://www.youtube.com/playlist?list=PLabc",
+        po_token_verifier=verifier)
+
+    errors = []
+    for reached, video in enumerate(playlist.videos):
+        assert verifier.call_count == reached
+        try:
+            video.check_availability()
+        except VideoUnavailable as e:
+            errors.append(type(e))
+        assert video.po_token == "token"
+    assert errors == [BotDetection, VideoPrivate]
+    assert verifier.call_count == 3
