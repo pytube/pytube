@@ -222,15 +222,18 @@ def stream(
             # Nothing came, though bytes are owed: don't ask forever.
             empty += 1
             if empty > max(max_retries, _EMPTY_ANSWERS_ALLOWED):
-                raise MaxRetriesExceeded()
+                if size_known or not downloaded:
+                    raise MaxRetriesExceeded()
+                break  # size unknown: what arrived is taken for the whole
             continue
         tries += 1
         # If the max retries is exceeded, raise an exception
         if tries > max_retries:
             raise MaxRetriesExceeded() from failure
     if not size_known:
-        # Only the provisional size was read, and there may well be more.
-        raise MaxRetriesExceeded("the size of the stream stayed unknown")
+        logger.warning(
+            "Could not learn the size of the stream; it may be cut short."
+        )
     return  # pylint: disable=R1711
 
 

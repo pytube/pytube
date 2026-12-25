@@ -245,18 +245,20 @@ class Search:
             return self._results
 
         videos, continuation = self._parse_page()
-        self._results = videos or []  # None: the page had no result section
+        self._results = videos
         self._current_continuation = continuation
         self._loaded = True
         return self._results
 
     @property
     def videos(self) -> list[YouTube]:
-        """Return the videos of the search results, like ``results``.
+        """Return the videos of the search results, like ``results``, but
+        an empty list where ``results`` is None.
 
         :rtype: List[YouTube]
         """
-        return self.results
+        results = self.results
+        return [] if results is None else results
 
     @property
     def shorts(self) -> list[YouTube]:
@@ -365,7 +367,10 @@ class Search:
         """
         if self._current_continuation:
             videos, continuation = self._parse_page(self._current_continuation)
-            self._results.extend(videos or [])
+            if self._results is None:  # no result section until now
+                self._results = videos
+            else:
+                self._results.extend(videos or [])
             self._current_continuation = continuation
         else:
             raise IndexError
