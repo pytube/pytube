@@ -1,23 +1,53 @@
 """Module to download a complete playlist from a youtube channel."""
 import json
 import logging
-from collections.abc import Iterable, Sequence
+from collections.abc import Callable, Iterable, Sequence
 from datetime import date, datetime
 
 from pytube import YouTube, exceptions, extract, request
 from pytube.helpers import DeferredGeneratorList, cache, install_proxy, uniqueify
+from pytube.innertube import DEFAULT_CLIENT, InnerTube
 
 logger = logging.getLogger(__name__)
+
+# Videos per page of a playlist, and the most /next requests made to read the
+# rest of one that browsing cut short.
+_PAGE_SIZE = 100
+_MAX_PANEL_REQUESTS = 30
 
 
 class Playlist(Sequence):
     """Load a YouTube playlist with URL"""
 
-    def __init__(self, url: str, proxies: dict[str, str] | None = None):
+    # Whether the watch panel can list what browsing cut short; it can't for
+    # a channel's video list, which has no playlist id.
+    _has_watch_panel = True
+
+    def __init__(
+        self,
+        url: str,
+        proxies: dict[str, str] | None = None,
+        client: str = DEFAULT_CLIENT,
+        po_token_verifier: Callable[[], tuple[str, str]] | None = None,
+    ):
+        """Construct a :class:`Playlist <Playlist>`.
+
+        :param str url:
+            A valid YouTube playlist URL.
+        :param proxies:
+            (Optional) A dictionary of proxies to use for web requests.
+        :param str client:
+            (Optional) InnerTube client the :class:`YouTube` objects of
+            ``videos`` use to fetch their streams.
+        :param callable po_token_verifier:
+            (Optional) Passed on to the :class:`YouTube` objects of ``videos``.
+        """
         if proxies:
             install_proxy(proxies)
 
         self._input_url = url
+        self.client = client
+        self.po_token_verifier = po_token_verifier
 
         # These need to be initialized as None for the properties.
         self._html = None
@@ -136,20 +166,47 @@ class Playlist(Sequence):
         """
         return self.ytcfg['INNERTUBE_API_KEY']
 
+    @property
+    def visitor_data(self) -> str | None:
+        """The ``visitorData`` of the page, which YouTube wants back with
+        each continuation request.
+
+        :rtype: Optional[str]
+        """
+        return self._visitor_data_of(self.ytcfg, self.initial_data)
+
+    @staticmethod
+    def _visitor_data_of(ytcfg: dict, initial_data: dict) -> str | None:
+        client = ytcfg.get('INNERTUBE_CONTEXT', {}).get('client', {})
+        return (
+            ytcfg.get('VISITOR_DATA')
+            or client.get('visitorData')
+            or initial_data.get('responseContext', {}).get('visitorData')
+        )
+
     def _paginate(
         self, until_watch_id: str | None = None
     ) -> Iterable[list[str]]:
         """Parse the video links from the page source, yields the /watch?v=
         part from video link
 
-        :param until_watch_id Optional[str]: YouTube Video watch id until
+        :param until_watch_id Optional[str]: YouTube video watch id until
             which the playlist should be read.
 
         :rtype: Iterable[List[str]]
         :returns: Iterable of lists of YouTube watch ids
         """
+        stop = f"/watch?v={until_watch_id}"
+        for page in self._pages():
+            if until_watch_id and stop in page:
+                yield page[:page.index(stop)]
+                return
+            yield page
+
+    def _pages(self) -> Iterable[list[str]]:
+        """Yield the /watch?v= paths of each page of the playlist."""
         videos_urls, continuation = self._extract_videos(
-            json.dumps(extract.initial_data(self.html))
+            extract.initial_data(self.html)
         )
         if not videos_urls and continuation is None:
             # An error page has no videos; say why instead of yielding none.
@@ -157,92 +214,83 @@ class Playlist(Sequence):
             if error is not None:
                 raise exceptions.PlaylistUnavailable(
                     self._unavailable_id(), error or 'YouTube reported an error')
-        if until_watch_id:
-            try:
-                trim_index = videos_urls.index(f"/watch?v={until_watch_id}")
-                yield videos_urls[:trim_index]
-                return
-            except ValueError:
-                pass
         yield videos_urls
+        seen = set(videos_urls)
+        last_path = videos_urls[-1] if videos_urls else None
 
-        # Extraction from a playlist only returns 100 videos at a time
-        # if self._extract_videos returns a continuation there are more
-        # than 100 songs inside a playlist, so we need to add further requests
-        # to gather all of them
-        if continuation:
-            load_more_url, headers, data = self._build_continuation_url(continuation)
-        else:
-            load_more_url, headers, data = None, None, None
-
-        while load_more_url and headers and data:  # there is an url found
-            logger.debug("load more url: %s", load_more_url)
-            # requesting the next page of videos with the url generated from the
-            # previous page, needs to be a post
-            req = request.post(load_more_url, extra_headers=headers, data=data)
-            # extract up to 100 songs from the page loaded
-            # returns another continuation if more videos are available
-            videos_urls, continuation = self._extract_videos(req)
-            if until_watch_id:
-                try:
-                    trim_index = videos_urls.index(f"/watch?v={until_watch_id}")
-                    yield videos_urls[:trim_index]
-                    return
-                except ValueError:
-                    pass
+        # A page holds up to 100 videos; if it ends with a continuation there
+        # are more.
+        innertube = InnerTube('WEB')
+        while continuation:
+            logger.debug("loading more videos: %s", continuation)
+            videos_urls, continuation = self._extract_videos(
+                innertube.browse(
+                    continuation=continuation, visitor_data=self.visitor_data
+                )
+            )
+            seen.update(videos_urls)
+            last_path = videos_urls[-1] if videos_urls else last_path
             yield videos_urls
 
-            if continuation:
-                load_more_url, headers, data = self._build_continuation_url(
-                    continuation
-                )
-            else:
-                load_more_url, headers, data = None, None, None
+        # Browsing is known to stop early on long playlists, with a full last
+        # page and no continuation, or a response with nothing in it. Ask the
+        # watch panel for the rest; it ends at once when nothing is left.
+        if (
+            self._has_watch_panel
+            and last_path
+            and (len(videos_urls) >= _PAGE_SIZE or not videos_urls)
+        ):
+            yield from self._watch_panel_pages(last_path, seen)
 
-    def _build_continuation_url(self, continuation: str) -> tuple[str, dict, dict]:
-        """Helper method to build the url and headers required to request
-        the next page of videos
+    def _watch_panel_pages(
+        self, last_path: str, seen: set[str]
+    ) -> Iterable[list[str]]:
+        """Yield the videos after ``last_path`` from the playlist's watch panel.
 
-        :param str continuation: Continuation extracted from the json response
-            of the last page
-        :rtype: Tuple[str, dict, dict]
-        :returns: Tuple of an url and required headers for the next http
-            request
+        The panel is what the player shows next to a video playing from the
+        playlist. It lists a few hundred videos around the playing one, so
+        walking it from the last known video reaches the rest of a playlist
+        that browsing cut short.
+
+        :param str last_path: ``/watch?v=`` path of the last video found.
+        :param set seen: Paths found so far; new ones are added to it.
         """
-        return (
-            (
-                # was changed to this format (and post requests)
-                # between 2021.03.02 and 2021.03.03
-                "https://www.youtube.com/youtubei/v1/browse?key="
-                f"{self.yt_api_key}"
-            ),
-            {
-                "X-YouTube-Client-Name": "1",
-                "X-YouTube-Client-Version": "2.20200720.00.02",
-            },
-            # extra data required for post request
-            {
-                "continuation": continuation,
-                "context": {
-                    "client": {
-                        "clientName": "WEB",
-                        "clientVersion": "2.20200720.00.02"
-                    }
-                }
-            }
+        innertube = InnerTube('WEB')
+        innertube.insert_visitor_data(self.visitor_data)
+        for _ in range(_MAX_PANEL_REQUESTS):
+            panel = innertube.next(
+                video_id=last_path.split('=', 1)[1],
+                playlist_id=self.playlist_id,
+            )
+            paths = uniqueify([
+                f"/watch?v={video_id}"
+                for video_id in _panel_video_ids(panel)
+            ])
+            new = [path for path in paths if path not in seen]
+            if not new:
+                return
+            seen.update(new)
+            yield new
+            last_path = new[-1]
+        logger.warning(
+            'Stopped reading the watch panel of %s after %d requests; the '
+            'playlist may have more videos.',
+            self.playlist_id, _MAX_PANEL_REQUESTS,
         )
 
     @staticmethod
-    def _extract_videos(raw_json: str) -> tuple[list[str], str | None]:
+    def _extract_videos(raw_json: str | dict) -> tuple[list[str], str | None]:
         """Extracts videos from a raw json page
 
-        :param str raw_json: Input json extracted from the page or the last
-            server response
+        :param raw_json: Input json (text or parsed) extracted from the page
+            or the last server response
         :rtype: Tuple[List[str], Optional[str]]
         :returns: Tuple containing a list of up to 100 video watch ids and
             a continuation token, if more videos are available
         """
-        initial_data = json.loads(raw_json)
+        initial_data = (
+            json.loads(raw_json) if isinstance(raw_json, str) else raw_json
+        )
         videos = _playlist_page_items(initial_data)
         if videos is None:
             try:
@@ -322,7 +370,10 @@ class Playlist(Sequence):
 
     def videos_generator(self):
         for url in self.video_urls:
-            yield YouTube(url)
+            yield YouTube(
+                url, client=self.client,
+                po_token_verifier=self.po_token_verifier,
+            )
 
     @property
     def videos(self) -> Iterable[YouTube]:
@@ -452,6 +503,27 @@ class Playlist(Sequence):
         """
         return f'https://www.youtube.com/channel/{self.owner_id}'
 
+    @property
+    def thumbnail_url(self) -> str | None:
+        """Get the thumbnail of the playlist, which is its first video's.
+
+        :return: Thumbnail url, or None if the page has none
+        :rtype: Optional[str]
+        """
+        try:
+            thumbnails = self.initial_data['microformat'][
+                'microformatDataRenderer']['thumbnail']['thumbnails']
+            return thumbnails[-1]['url']
+        except (KeyError, IndexError, TypeError):
+            pass
+        try:
+            thumbnails = self.sidebar_info[0]['playlistSidebarPrimaryInfoRenderer'][
+                'thumbnailRenderer']['playlistVideoThumbnailRenderer'][
+                'thumbnail']['thumbnails']
+            return thumbnails[-1]['url']
+        except (KeyError, IndexError, TypeError):
+            return None
+
     @staticmethod
     def _video_url(watch_path: str):
         return f"https://www.youtube.com{watch_path}"
@@ -477,19 +549,56 @@ def _playlist_page_items(initial_data: dict) -> list[dict] | None:
         for item in items:
             if "playlistVideoListRenderer" in item:
                 return item["playlistVideoListRenderer"].get("contents", [])
+            if "richGridRenderer" in item:
+                # Playlists of Shorts list them in a grid.
+                return item["richGridRenderer"].get("contents", [])
         if any(_video_id(item) for item in items):
             return items
     return None
 
 
 def _video_id(item: dict) -> str | None:
-    """Return the video id of a playlist item, in either page layout."""
+    """Return the video id of a playlist item, in any page layout."""
+    if "richItemRenderer" in item:
+        item = item["richItemRenderer"].get("content") or {}
     if "playlistVideoRenderer" in item:
         return item["playlistVideoRenderer"].get("videoId")
+    if "reelItemRenderer" in item:
+        return item["reelItemRenderer"].get("videoId")
+    short = item.get("shortsLockupViewModel")
+    if short:
+        return _short_id(short)
     lockup = item.get("lockupViewModel")
     if lockup and lockup.get("contentType") == "LOCKUP_CONTENT_TYPE_VIDEO":
         return lockup.get("contentId")
     return None
+
+
+def _short_id(short: dict) -> str | None:
+    """Return the video id of a ``shortsLockupViewModel``."""
+    try:
+        return short["onTap"]["innertubeCommand"]["reelWatchEndpoint"]["videoId"]
+    except (KeyError, TypeError):
+        entity_id = short.get("entityId") or ""
+        return entity_id.removeprefix("shorts-shelf-item-") or None
+
+
+def _panel_video_ids(next_response: dict) -> list[str]:
+    """Return the video ids of the playlist panel of a ``next`` response."""
+    try:
+        panel = next_response["contents"]["twoColumnWatchNextResults"][
+            "playlist"]["playlist"]["contents"]
+    except (KeyError, TypeError):
+        return []
+    ids = []
+    for entry in panel:
+        renderer = entry.get("playlistPanelVideoRenderer")
+        if renderer is None:
+            renderer = entry.get("playlistPanelVideoWrapperRenderer", {}).get(
+                "primaryRenderer", {}).get("playlistPanelVideoRenderer")
+        if renderer and renderer.get("videoId"):
+            ids.append(renderer["videoId"])
+    return ids
 
 
 def _is_continuation_marker(item: dict) -> bool:

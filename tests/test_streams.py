@@ -1,3 +1,4 @@
+import io
 import os
 import random
 from datetime import datetime
@@ -8,6 +9,14 @@ from urllib.error import HTTPError
 import pytest
 
 from pytube import Stream, request
+from tests.stream_factory import (
+    TRACK_ES,
+    TRACK_ORIGINAL,
+    XTAGS_DRC,
+    XTAGS_DUBBED_ES,
+    XTAGS_ORIGINAL,
+    make_stream,
+)
 
 
 @mock.patch("pytube.streams.request")
@@ -479,3 +488,298 @@ def test_merged_stream_download_accepts_atomic():
     sig = inspect.signature(MergedStream.download)
     assert "atomic" in sig.parameters
     assert sig.parameters["atomic"].default is False
+
+
+# Attributes of dubbed, DRC and video streams
+# (shapes recorded from YouTube; see tests/stream_factory.py)
+
+
+def test_audio_track_attributes():
+    original = make_stream(
+        251, xtags=XTAGS_ORIGINAL, audioTrack=TRACK_ORIGINAL,
+        approxDurationMs='1541261', lastModified='1737164522331731',
+    )
+    dub = make_stream(251, xtags=XTAGS_DUBBED_ES, audioTrack=TRACK_ES)
+    assert original.includes_multiple_audio_tracks
+    assert original.is_default_audio_track
+    assert original.audio_track_name == 'English'
+    assert original.audio_track_name_regionalized == 'English (US) original'
+    assert original.audio_track_language_id == 'en'
+    assert original.audio_track_language_id_regionalized == 'en-US'
+    assert original.xtags == XTAGS_ORIGINAL
+    assert original.durationMs == 1541261
+    assert original.last_Modified == 1737164522331731
+    assert not original.is_drc
+
+    assert dub.includes_multiple_audio_tracks
+    assert not dub.is_default_audio_track
+    assert dub.audio_track_name == dub.audio_track_name_regionalized == 'Spanish'
+    assert dub.audio_track_language_id == dub.audio_track_language_id_regionalized == 'es'
+
+
+def test_audio_track_attributes_without_audio_track():
+    stream = make_stream(140)
+    assert not stream.includes_multiple_audio_tracks
+    assert stream.is_default_audio_track
+    assert stream.audio_track_name is None
+    assert stream.audio_track_language_id_regionalized is None
+    assert stream.durationMs is None
+    assert stream.last_Modified is None
+    assert stream.width is None
+    assert stream.po_token is None
+
+
+def test_original_track_found_by_xtags_when_name_is_not_english():
+    # Localised name without the word "original": the xtags still say so.
+    track = {'displayName': 'Englisch (USA)', 'id': 'en-US.4', 'audioIsDefault': False}
+    stream = make_stream(251, xtags=XTAGS_ORIGINAL, audioTrack=track)
+    assert stream.is_default_audio_track
+
+
+@pytest.mark.parametrize('extra', [{'isDrc': True}, {'xtags': XTAGS_DRC}])
+def test_is_drc(extra):
+    assert make_stream(140, **extra).is_drc
+
+
+@pytest.mark.parametrize('xtags', ['', None, '!!!', 'Cg', 'CggKA2RyYxIBMA'])
+def test_is_not_drc(xtags):
+    # Malformed xtags, and drc=0, are not DRC.
+    assert not make_stream(140, xtags=xtags).is_drc
+
+
+def test_video_width_and_height():
+    stream = make_stream(134, width=640, height=360)
+    assert (stream.width, stream.height) == (640, 360)
+
+
+# interrupt_checker
+
+
+@pytest.fixture
+def fresh_stream():
+    stream = make_stream(140)
+    stream._filesize = 6
+    return stream
+
+
+def test_download_interrupted_leaves_no_file(fresh_stream, tmp_path):
+    complete = mock.Mock()
+    fresh_stream._monostate.on_complete = complete
+    checks = iter([False, False, True])  # not at the start, not at chunk 1
+    with mock.patch(
+        'pytube.streams.request.stream', return_value=iter([b'abc', b'def'])
+    ):
+        saved = fresh_stream.download(
+            output_path=str(tmp_path), filename='a.mp4',
+            interrupt_checker=lambda: next(checks),
+        )
+    assert saved is None
+    assert list(tmp_path.iterdir()) == []
+    complete.assert_not_called()
+
+
+@pytest.mark.skipif(
+    os.name == 'nt', reason="Windows can't replace a file that is open"
+)
+def test_download_interrupted_keeps_a_file_another_download_put_in_place(
+    fresh_stream, tmp_path
+):
+    target = tmp_path / 'a.mp4'
+    checks = iter([False, False, True])
+
+    def checker():
+        result = next(checks)
+        if result:  # another download replaces the file before this one stops
+            (tmp_path / 'other').write_bytes(b'finished elsewhere')
+            os.replace(tmp_path / 'other', target)
+        return result
+
+    with mock.patch(
+        'pytube.streams.request.stream', return_value=iter([b'abc', b'def'])
+    ):
+        saved = fresh_stream.download(
+            output_path=str(tmp_path), filename='a.mp4', interrupt_checker=checker,
+        )
+    assert saved is None
+    assert target.read_bytes() == b'finished elsewhere'
+
+
+def test_download_interrupted_atomic_leaves_no_file(fresh_stream, tmp_path):
+    (tmp_path / 'a.mp4').write_bytes(b'old')
+    checks = iter([False, False, True])
+    with mock.patch(
+        'pytube.streams.request.stream', return_value=iter([b'abc', b'def'])
+    ):
+        saved = fresh_stream.download(
+            output_path=str(tmp_path), filename='a.mp4', skip_existing=False,
+            atomic=True, interrupt_checker=lambda: next(checks),
+        )
+    assert saved is None
+    # The old file is untouched, and no .part is left.
+    assert [p.name for p in tmp_path.iterdir()] == ['a.mp4']
+    assert (tmp_path / 'a.mp4').read_bytes() == b'old'
+
+
+def test_download_interrupted_before_start_keeps_existing_file(fresh_stream, tmp_path):
+    (tmp_path / 'a.mp4').write_bytes(b'old')
+    with mock.patch('pytube.streams.request.stream') as stream:
+        saved = fresh_stream.download(
+            output_path=str(tmp_path), filename='a.mp4', skip_existing=False,
+            interrupt_checker=lambda: True,
+        )
+    assert saved is None
+    stream.assert_not_called()
+    assert (tmp_path / 'a.mp4').read_bytes() == b'old'
+
+
+def test_download_interrupt_checker_false_downloads(fresh_stream, tmp_path):
+    complete = mock.Mock()
+    fresh_stream._monostate.on_complete = complete
+    with mock.patch(
+        'pytube.streams.request.stream', return_value=iter([b'abc', b'def'])
+    ) as stream:
+        saved = fresh_stream.download(
+            output_path=str(tmp_path), filename='a.mp4',
+            interrupt_checker=lambda: False,
+        )
+    assert (tmp_path / 'a.mp4').read_bytes() == b'abcdef'
+    assert saved == str(tmp_path / 'a.mp4')
+    complete.assert_called_once()
+    # A smaller range, so the checker is asked more often than every 9 MiB.
+    assert stream.call_args.kwargs['range_size'] == 1024 * 1024
+
+
+def test_download_interrupted_during_seq_stream_fallback(fresh_stream, tmp_path):
+    def not_found(*args, **kwargs):
+        raise HTTPError('', 404, 'Not Found', None, None)
+        yield  # makes this a generator, as request.stream is
+
+    checks = iter([False, True])
+    with mock.patch('pytube.streams.request.stream', side_effect=not_found), \
+            mock.patch('pytube.streams.request.seq_stream', return_value=iter([b'abc'])):
+        saved = fresh_stream.download(
+            output_path=str(tmp_path), filename='a.mp4',
+            interrupt_checker=lambda: next(checks),
+        )
+    assert saved is None
+    assert list(tmp_path.iterdir()) == []
+
+
+# iter_chunks
+
+
+def test_iter_chunks_yields_bytes_and_reports_progress(fresh_stream):
+    progress = mock.Mock()
+    complete = mock.Mock()
+    fresh_stream._monostate.on_progress = progress
+    fresh_stream._monostate.on_complete = complete
+    with mock.patch(
+        'pytube.streams.request.stream', return_value=iter([b'abc', b'def'])
+    ) as stream:
+        chunks = list(fresh_stream.iter_chunks(chunk_size=3))
+    assert chunks == [b'abc', b'def']
+    assert stream.call_args.kwargs['range_size'] == 3
+    assert progress.call_args_list == [
+        mock.call(fresh_stream, b'abc', 3), mock.call(fresh_stream, b'def', 0),
+    ]
+    complete.assert_called_once_with(fresh_stream, None)
+
+
+def test_iter_chunks_does_not_change_the_default_range_size(fresh_stream):
+    before = request.default_range_size
+    with mock.patch('pytube.streams.request.stream', return_value=iter([b'abc'])):
+        list(fresh_stream.iter_chunks(chunk_size=3))
+    assert request.default_range_size == before
+
+
+def test_iter_chunks_is_lazy_and_does_not_complete_if_abandoned(fresh_stream):
+    complete = mock.Mock()
+    fresh_stream._monostate.on_complete = complete
+    with mock.patch(
+        'pytube.streams.request.stream', return_value=iter([b'abc', b'def'])
+    ):
+        chunks = fresh_stream.iter_chunks()
+        assert next(chunks) == b'abc'
+        chunks.close()
+    complete.assert_not_called()
+
+
+@pytest.mark.parametrize('size', [0, -1])
+def test_iter_chunks_rejects_bad_chunk_size(fresh_stream, size):
+    with pytest.raises(ValueError, match='chunk_size'):
+        next(fresh_stream.iter_chunks(chunk_size=size))
+
+
+def _not_found(*args, **kwargs):
+    # request.stream is a generator, so the 404 is raised by next(), not by
+    # calling it.
+    raise HTTPError('', 404, 'Not Found', None, None)
+    yield
+
+
+def test_iter_chunks_falls_back_to_seq_stream_on_404(fresh_stream):
+    with mock.patch('pytube.streams.request.stream', side_effect=_not_found), \
+            mock.patch(
+                'pytube.streams.request.seq_stream', return_value=iter([b'abc', b'def'])
+            ) as seq:
+        assert b''.join(fresh_stream.iter_chunks(chunk_size=3)) == b'abcdef'
+    # The fallback keeps to the chunk size asked for.
+    assert seq.call_args.kwargs['range_size'] == 3
+
+
+def test_stream_to_buffer_writes_a_chunk_before_reporting_it(fresh_stream):
+    buffer = io.BytesIO()
+    seen = []
+    fresh_stream._monostate.on_progress = (
+        lambda stream, chunk, remaining: seen.append((buffer.getvalue(), remaining))
+    )
+    with mock.patch(
+        'pytube.streams.request.stream', return_value=iter([b'abc', b'def'])
+    ):
+        fresh_stream.stream_to_buffer(buffer)
+    assert seen == [(b'abc', 3), (b'abcdef', 0)]
+
+
+def test_stream_to_buffer_falls_back_to_seq_stream_on_404(fresh_stream):
+    buffer = io.BytesIO(b'kept:')
+    buffer.seek(0, io.SEEK_END)
+    with mock.patch('pytube.streams.request.stream', side_effect=_not_found), \
+            mock.patch(
+                'pytube.streams.request.seq_stream', return_value=iter([b'abc', b'def'])
+            ):
+        fresh_stream.stream_to_buffer(buffer)
+    assert buffer.getvalue() == b'kept:abcdef'
+
+
+def test_iter_chunks_raises_404_after_chunks_went_out(fresh_stream):
+    # Sequence streams start over, which would repeat the chunks given.
+    def partial_then_404(*args, **kwargs):
+        yield b'abc'
+        raise HTTPError('', 404, 'Not Found', None, None)
+
+    with mock.patch('pytube.streams.request.stream', side_effect=partial_then_404), \
+            mock.patch('pytube.streams.request.seq_stream') as seq:
+        chunks = fresh_stream.iter_chunks()
+        assert next(chunks) == b'abc'
+        with pytest.raises(HTTPError):
+            next(chunks)
+    seq.assert_not_called()
+
+
+def test_iter_chunks_raises_other_http_errors(fresh_stream):
+    def forbidden(*args, **kwargs):
+        raise HTTPError('', 403, 'Forbidden', None, None)
+        yield
+
+    with mock.patch('pytube.streams.request.stream', side_effect=forbidden):
+        with pytest.raises(HTTPError):
+            list(fresh_stream.iter_chunks())
+
+
+def test_on_progress_for_chunks_calls_callback(fresh_stream):
+    progress = mock.Mock()
+    fresh_stream._monostate.on_progress = progress
+    fresh_stream.on_progress_for_chunks(b'x', 5)
+    progress.assert_called_once_with(fresh_stream, b'x', 5)
+    fresh_stream._monostate.on_progress = None
+    fresh_stream.on_progress_for_chunks(b'x', 5)  # no callback: no error

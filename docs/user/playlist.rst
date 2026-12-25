@@ -43,4 +43,18 @@ Or, if we're only interested in the URLs for the videos, we can look at those as
     'https://www.youtube.com/watch?v=Lbs7vmx3YwU',
     'https://www.youtube.com/watch?v=YtX-Rmoea0M']
 
+Long playlists are read page after page through the playlist's continuations,
+and when YouTube stops offering them before the end, pytube reads the rest from
+the playlist's watch panel. That fallback makes at most 30 requests, so a
+playlist of many thousands of videos can still come back incomplete; pytube
+logs a warning (logger ``pytube.contrib.playlist``) when it stops there.
+Playlists made of Shorts work too.
+
+``p.thumbnail_url`` is the playlist's thumbnail. To make the videos with another
+InnerTube client, or with a PO token verifier, pass ``client`` and
+``po_token_verifier`` when you create the playlist; the ``YouTube`` objects of
+``p.videos`` use them::
+
+    >>> p = Playlist('https://www.youtube.com/playlist?list=PLS1QulWo1RIaJECMeUT4LFwJ-ghgoSH6n', client='ANDROID_VR')
+
 And that's basically all there is to it!

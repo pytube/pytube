@@ -586,14 +586,43 @@ class InnerTube:
         )
         return json.loads(response.read())
 
-    def browse(self):
+    def browse(
+        self,
+        continuation=None,
+        visitor_data=None,
+        browse_id=None,
+        params=None,
+    ):
         """Make a request to the browse endpoint.
 
-        TODO: Figure out how we can use this
+        Either fetch a page with ``browse_id`` (and optionally the tab's
+        ``params``), or the next page of a list with ``continuation``.
+
+        :param Optional[str] continuation:
+            Continuation token from the previous response.
+        :param Optional[str] visitor_data:
+            The ``visitorData`` of the page the continuation came from.
+            YouTube may ignore continuations sent without it.
+        :param Optional[str] browse_id:
+            Id of a channel (``UC...``) or playlist (``VL...``) to browse.
+        :param Optional[str] params:
+            Encoded tab or filter parameters for ``browse_id``.
+        :rtype: dict
+        :returns:
+            Raw browse results.
         """
-        # endpoint = f'{self.base_url}/browse'  # noqa:E800
-        ...
-        # return self._call_api(endpoint, query, self.base_data)  # noqa:E800
+        endpoint = f'{self.base_url}/browse'
+        query = {'key': self.api_key, 'prettyPrint': 'false'}
+        self.insert_visitor_data(visitor_data)
+        data = {}
+        if continuation:
+            data['continuation'] = continuation
+        if browse_id:
+            data['browseId'] = browse_id
+        if params:
+            data['params'] = params
+        data.update(self.base_data)
+        return self._call_api(endpoint, query, data)
 
     def config(self):
         """Make a request to the config endpoint.
@@ -613,21 +642,30 @@ class InnerTube:
         ...
         # return self._call_api(endpoint, query, self.base_data)  # noqa:E800
 
-    def next(self, video_id):
+    def next(self, video_id=None, continuation=None, playlist_id=None):
         """Make a request to the next endpoint.
 
-        :param str video_id:
+        :param Optional[str] video_id:
             The video id to get next info for.
+        :param Optional[str] continuation:
+            Continuation token for the next page of a watch panel.
+        :param Optional[str] playlist_id:
+            Playlist to load the watch panel for, with ``video_id`` as the
+            current video.
         :rtype: dict
         :returns:
             Raw next info results.
         """
         endpoint = f'{self.base_url}/next'
-        query = {
-            'videoId': video_id,
-        }
-        query.update(self.base_params)
-        return self._call_api(endpoint, query, self.base_data)
+        data = {}
+        if video_id:
+            data['videoId'] = video_id
+        if playlist_id:
+            data['playlistId'] = playlist_id
+        if continuation:
+            data['continuation'] = continuation
+        data.update(self.base_data)
+        return self._call_api(endpoint, self.base_params, data)
 
     def player(self, video_id):
         """Make a request to the player endpoint.

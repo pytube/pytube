@@ -10,10 +10,11 @@ import http.client
 import logging
 from collections.abc import Callable
 from typing import Any
+from urllib.error import HTTPError
 
 import pytube
 import pytube.exceptions as exceptions
-from pytube import Stream, StreamQuery, extract, request
+from pytube import Stream, StreamQuery, extract, playability, request
 from pytube.helpers import install_proxy
 from pytube.innertube import (
     CLIENT_UNAVAILABLE_REASONS,
@@ -83,6 +84,17 @@ class YouTube:
             for BotGuard-gated clients. Called once lazily on first player
             request so core pytube stays dependency-free.
         """
+        for name, callback in (
+            ('on_progress_callback', on_progress_callback),
+            ('on_complete_callback', on_complete_callback),
+        ):
+            if callback is not None and not callable(callback):
+                raise TypeError(
+                    f'{name} must be a function or None, not '
+                    f'{type(callback).__name__} ({callback!r}). '
+                    "Pass the client by keyword: YouTube(url, client='WEB')."
+                )
+
         self._js: str | None = None  # js fetched by js_url
         self._js_url: str | None = None  # the url to the js, parsed from watch html
 
@@ -200,17 +212,16 @@ class YouTube:
         if 'streamingData' in self.vid_info:
             return self.vid_info['streamingData']
 
-        # Every client was turned away: that isn't an age gate, so don't try
-        # the age-gate client too.
-        status = self.vid_info.get('playabilityStatus', {})
-        if (
-            status.get('status') == 'UNPLAYABLE'
-            and status.get('reason') in CLIENT_UNAVAILABLE_REASONS
-        ):
-            raise exceptions.VideoUnavailable(video_id=self.video_id)
-        else:
-            self.bypass_age_gate()
-            return self.vid_info['streamingData']
+        # Say why YouTube won't play the video, rather than asking the
+        # age-gate client about a video that isn't age gated.
+        self.check_availability()
+
+        self.bypass_age_gate()
+        if 'streamingData' not in self.vid_info:
+            raise exceptions.InnerTubeResponseError(
+                self.video_id, self._vid_info_client
+            )
+        return self.vid_info['streamingData']
 
     @property
     def fmt_streams(self):
@@ -242,6 +253,9 @@ class YouTube:
                 pytube.__js_url__ = None
                 extract.apply_signature(stream_manifest, self.vid_info, self.js)
 
+        if self._po_token:
+            extract.apply_po_token(stream_manifest, self.vid_info, self._po_token)
+
         # build instances of :class:`Stream <Stream>`
         # Initialize stream objects
         for stream in stream_manifest:
@@ -253,6 +267,7 @@ class YouTube:
             video = Stream(
                 stream=stream,
                 monostate=self.stream_monostate,
+                po_token=self._po_token,
             )
             self._fmt_streams.append(video)
 
@@ -266,32 +281,30 @@ class YouTube:
 
         Raises different exceptions based on why the video is unavailable,
         otherwise does nothing. Reads the playability status of the
-        player response, so the watch page isn't needed.
+        player response, so the watch page isn't needed. All of them are
+        :class:`VideoUnavailable <pytube.exceptions.VideoUnavailable>`:
+        for instance ``VideoPrivate``, ``MembersOnly``, ``AgeRestrictedError``,
+        ``VideoRegionBlocked``, ``VideoBlockedByCopyright``, ``BotDetection``
+        (YouTube wants to confirm you are not a bot) and ``LoginRequired``.
         """
         status, messages = extract.playability_status(self.vid_info)
+        player_status = self.vid_info.get('playabilityStatus', {})
+        if status is None:
+            # No reason or messages, but there can still be a status.
+            status = player_status.get('status')
+        if (
+            status not in playability.FAILING_STATUSES
+            and 'streamingData' in self.vid_info
+        ):
+            # Playable, or a status pytube doesn't know that has streams.
+            status = 'OK'
 
-        for reason in messages:
-            if status == 'UNPLAYABLE':
-                if reason and reason.startswith(
-                    'Join this channel to get access to members-only content'
-                ):
-                    raise exceptions.MembersOnly(video_id=self.video_id)
-                elif reason == 'This live stream recording is not available.':
-                    raise exceptions.RecordingUnavailable(video_id=self.video_id)
-                else:
-                    raise exceptions.VideoUnavailable(video_id=self.video_id)
-            elif status == 'LOGIN_REQUIRED':
-                if reason in _PRIVATE_REASONS:
-                    raise exceptions.VideoPrivate(video_id=self.video_id)
-                elif reason in _AGE_RESTRICTED_REASONS and not self.use_oauth:
-                    raise exceptions.AgeRestrictedError(video_id=self.video_id)
-            elif status == 'ERROR':
-                if reason in ('Video unavailable', 'This video is unavailable'):
-                    raise exceptions.VideoUnavailable(video_id=self.video_id)
-                elif reason in _PRIVATE_REASONS:
-                    raise exceptions.VideoPrivate(video_id=self.video_id)
-            elif status == 'LIVE_STREAM':
-                raise exceptions.LiveStreamError(video_id=self.video_id)
+        error = playability.playability_error(
+            self.video_id, status, playability.reason_text(player_status, messages)
+        )
+        # With OAuth the age check is passed, so it isn't an error.
+        if error and not (type(error) is exceptions.AgeRestrictedError and self.use_oauth):
+            raise error
 
     @property
     def _requires_js_player(self) -> bool:
@@ -302,6 +315,21 @@ class YouTube:
         if self._vid_info_client is None:
             return True
         return InnerTube(client=self._vid_info_client).require_js_player
+
+    @property
+    def po_token(self) -> str | None:
+        """The PO token the streams' urls carry as ``pot``.
+
+        Set by ``po_token_verifier`` when the first player request is made, or
+        assign it before using :attr:`streams`.
+
+        :rtype: str
+        """
+        return self._po_token
+
+    @po_token.setter
+    def po_token(self, value: str | None):
+        self._po_token = value
 
     @property
     def visitor_data(self) -> str | None:
@@ -392,7 +420,14 @@ class YouTube:
             use_oauth=self.use_oauth,
             allow_cache=self.allow_oauth_cache
         )
-        innertube_response = innertube.player(self.video_id)
+        try:
+            innertube_response = innertube.player(self.video_id)
+        except HTTPError as e:
+            # The age-gate client is often turned away outright, which says
+            # nothing about the video.
+            raise exceptions.InnerTubeResponseError(
+                self.video_id, 'ANDROID_EMBED'
+            ) from e
 
         playability_status = innertube_response['playabilityStatus'].get('status', None)
 

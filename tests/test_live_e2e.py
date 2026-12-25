@@ -3,11 +3,13 @@
 Run explicitly with:
     pytest -m live
 """
+import itertools
 import os
 
 import pytest
 
 from pytube import Channel, Playlist, Search, YouTube
+from pytube.contrib.search import Filter
 
 pytestmark = pytest.mark.live
 
@@ -110,3 +112,58 @@ def test_youtube_thumbnails_and_storyboards():
     levels = yt.storyboards
     assert len(levels) >= 1
     assert levels[0].sheet_urls[0].startswith("http")
+
+
+def test_playlist_pagination_past_100_and_200_videos():
+    # The uploads playlist of a channel with thousands of videos.
+    playlist = Playlist(
+        "https://www.youtube.com/playlist?list=UUXuqSBlHAE6Xw-yeJA0Tunw")
+    urls = list(itertools.islice(playlist.url_generator(), 250))
+    assert len(urls) == 250
+    assert len(set(urls)) == 250
+    assert playlist.thumbnail_url.startswith("http")
+
+
+def test_playlist_of_shorts():
+    playlist = Playlist(
+        "https://www.youtube.com/playlist?list=UUSHXuqSBlHAE6Xw-yeJA0Tunw")
+    assert len(list(itertools.islice(playlist.url_generator(), 120))) == 120
+
+
+def test_channel_tabs_and_details():
+    channel = Channel("https://www.youtube.com/@LinusTechTips")
+    assert channel.title == channel.channel_name
+    assert channel.description
+    assert channel.thumbnail_url.startswith("http")
+    assert channel.views > 0
+    assert channel.length > 0
+    assert channel.last_updated.endswith("ago")
+    assert len(channel.shorts) > 50  # more than one page
+    assert len(channel.live) > 0
+    assert len(channel.playlists) > 0
+    assert channel.releases == []
+    assert len(channel.home) > 0
+
+
+def test_channel_releases():
+    assert len(Channel("https://www.youtube.com/@TaylorSwift").releases) > 0
+
+
+def test_search_filters_and_typed_results():
+    filters = (
+        Filter.create()
+        .type(Filter.Type.VIDEO)
+        .duration(Filter.Duration.UNDER_4_MINUTES)
+        .feature(Filter.Features._4K)
+    )
+    search = Search("nature", filters=filters)
+    assert len(search.results) > 0
+    search.get_next_results()
+    assert len(search.results) > 20
+
+    # A query whose first pages mix videos and Shorts ("minecraft shorts"
+    # now comes back as Shorts only, or nearly).
+    search = Search("funny cats")
+    assert len(search.videos) > 0
+    assert len(search.shorts) > 0
+    assert len(search.all) >= len(search.videos) + len(search.shorts)
