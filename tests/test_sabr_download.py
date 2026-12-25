@@ -982,3 +982,12 @@ def test_reload_does_not_sign_in_again(monkeypatch):
     source.reload("one")
     source.reload("two")
     assert tokens == ["asked"]
+
+
+def test_reload_takes_the_companion_audio_of_the_new_response(video, audio):
+    source = make_source(video, audio, reload=lambda token: None)
+    download = SabrDownload(source, video.id)
+    newer = SabrFormat(FormatId(140, LMT + 1), "audio", 410, 100000)
+    source.formats = (video.format(), newer)
+    download._reload(b"token")
+    assert download.other == newer

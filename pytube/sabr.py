@@ -563,12 +563,7 @@ class SabrDownload:
         self.target = target
         # The audio of a video download is claimed as buffered, so the
         # server doesn't send it (unless it won't have that).
-        self.other = None
-        if target.kind == "video":
-            audio = [f for f in source.formats if f.kind == "audio"]
-            self.other = next((f for f in audio if not f.id.xtags), None) or (
-                audio[0] if audio else None
-            )
+        self.other = self._companion()
 
         # Kept per download: another download of the video may reload the
         # shared source, and this one keeps talking to the url it has.
@@ -592,6 +587,15 @@ class SabrDownload:
         self._empty = 0
         self._reloads = 0
         self.requests = 0
+
+    def _companion(self) -> SabrFormat | None:
+        """The audio format that goes with a video download, or None."""
+        if self.target.kind != "video":
+            return None
+        audio = [f for f in self.source.formats if f.kind == "audio"]
+        return next((f for f in audio if not f.id.xtags), None) or (
+            audio[0] if audio else None
+        )
 
     # -- request ----------------------------------------------------------
 
@@ -851,6 +855,7 @@ class SabrDownload:
                 "player response"
             )
         self.target = target
+        self.other = self._companion()  # the old one may be gone
         self.url = self.source.url
         self.config = self.source.ustreamer_config
         self.cookie = None
