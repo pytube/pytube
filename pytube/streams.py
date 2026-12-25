@@ -11,6 +11,7 @@ import logging
 import os
 import stat
 import tempfile
+import uuid
 from collections.abc import Callable, Iterator
 from datetime import UTC, datetime
 from math import ceil
@@ -27,6 +28,28 @@ logger = logging.getLogger(__name__)
 
 # Bytes asked for at a time by a download that can be interrupted.
 _INTERRUPTIBLE_RANGE_SIZE = 1024 * 1024
+
+
+def _split(chunks: Iterator[bytes], size: int) -> Iterator[bytes]:
+    """The bytes of ``chunks``, in pieces of at most ``size``."""
+    for chunk in chunks:
+        for start in range(0, len(chunk), size):
+            yield chunk[start:start + size]
+
+
+def _new_file_mode(directory: str) -> int:
+    """The mode a new file in ``directory`` gets from the umask.
+
+    Reading the umask means changing it, for every thread of the process, so
+    an empty file is made and looked at instead.
+    """
+    path = os.path.join(directory, f".pytube-{uuid.uuid4().hex}.part")
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o666)
+    try:
+        return stat.S_IMODE(os.fstat(fd).st_mode)
+    finally:
+        os.close(fd)
+        os.remove(path)
 
 
 def _size_in_units(size_bytes, power: int) -> float:
@@ -374,8 +397,10 @@ class Stream:
         ``range_size``; SABR picks its own request sizes.
         """
         if self.is_sabr:
-            kwargs.pop('range_size', None)
-            return sabr.download(self._sabr, self._sabr_format, **kwargs)
+            size = kwargs.pop('range_size', None) or request.default_range_size
+            return _split(
+                sabr.download(self._sabr, self._sabr_format, **kwargs), size
+            )
         return request.stream(self.url, **kwargs)
 
     def download(
@@ -503,27 +528,26 @@ class Stream:
             self.on_complete(file_path)
             return file_path
 
-        # mkstemp makes 0600 files; a new file gets the umask-derived mode
-        # instead, and an existing one keeps its own.
-        try:
-            existing_mode: int | None = stat.S_IMODE(os.stat(file_path).st_mode)
-        except OSError:
-            umask = os.umask(0)
-            os.umask(umask)
-            existing_mode = 0o666 & ~umask
-
         dest_dir = os.path.dirname(file_path) or "."
+        # mkstemp makes 0600 files, which the partial download stays. Once
+        # whole, a new file gets the mode any new file there would, and an
+        # existing one keeps its own.
+        try:
+            final_mode = stat.S_IMODE(os.stat(file_path).st_mode)
+        except OSError:
+            final_mode = _new_file_mode(dest_dir)
+
         fd, write_path = tempfile.mkstemp(
             prefix=".pytube-",
             suffix=".part",
             dir=dest_dir,
         )
         try:
-            if existing_mode is not None and hasattr(os, "fchmod"):
-                os.fchmod(fd, existing_mode)
             with os.fdopen(fd, "wb") as fh:
                 fd = None
                 completed = _write_stream(fh)
+                if completed and hasattr(os, "fchmod"):
+                    os.fchmod(fh.fileno(), final_mode)
             if not completed:
                 os.remove(write_path)
                 return None
@@ -564,6 +588,10 @@ class Stream:
         return os.path.join(target_directory(output_path), filename)
 
     def exists_at_path(self, file_path: str) -> bool:
+        # SABR can't ask for a size YouTube didn't give, and 0 would pass an
+        # empty file off as the whole stream.
+        if self.is_sabr and not self.filesize:
+            return False
         return (
             os.path.isfile(file_path)
             and os.path.getsize(file_path) == self.filesize

@@ -683,7 +683,12 @@ class InnerTube:
         data.update(self.base_data)
         return self._call_api(endpoint, self.base_params, data, timeout)
 
-    def player(self, video_id, reload_token=None):
+    def player(
+        self,
+        video_id,
+        reload_token=None,
+        timeout=socket._GLOBAL_DEFAULT_TIMEOUT,
+    ):
         """Make a request to the player endpoint.
 
         :param str video_id:
@@ -691,6 +696,8 @@ class InnerTube:
         :param str reload_token:
             (Optional) The ``reloadPlaybackParams`` token of a SABR server's
             request to reload the player response.
+        :param Optional[float] timeout:
+            Seconds before the request times out. Defaults to no limit.
         :rtype: dict
         :returns:
             Raw player info results.
@@ -713,7 +720,9 @@ class InnerTube:
                 }
             }
         data.update(self.base_data)
-        return self._call_api(endpoint, query, data)
+        if timeout is socket._GLOBAL_DEFAULT_TIMEOUT:
+            return self._call_api(endpoint, query, data)
+        return self._call_api(endpoint, query, data, timeout)
 
     def search(self, search_query, continuation=None, search_params=None):
         """Make a request to the search endpoint.

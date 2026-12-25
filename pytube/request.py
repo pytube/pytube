@@ -204,6 +204,10 @@ def stream(
             failure = e
         except TimeoutError as e:
             failure = e
+        except http.client.IncompleteRead as e:
+            # Raised while the request was opening (a truncated redirect
+            # body), so none of these bytes belong to the stream.
+            failure = e
 
         if failure is None:
             tries = 0

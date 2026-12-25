@@ -337,3 +337,9 @@ def test_info():
     assert set(details) == {"OS", "Python", "Pytube"}
     assert details["Pytube"] == pytube.__version__
     json.dumps(details)
+
+
+def test_live_viewers_are_not_views(next_data):
+    _primary_info(next_data)["viewCount"]["videoViewCountRenderer"][
+        "viewCount"] = {"simpleText": "1,234 watching now"}
+    assert video_details.view_count(next_data) is None

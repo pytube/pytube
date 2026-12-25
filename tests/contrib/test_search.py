@@ -317,3 +317,18 @@ def test_a_page_that_fails_to_parse_adds_nothing_when_asked_again(innertube_sear
 def test_search_installs_proxies(install_proxy):
     Search("query", proxies={"http": "things"})
     install_proxy.assert_called_once_with({"http": "things"})
+
+
+@mock.patch("pytube.innertube.InnerTube.search")
+def test_results_come_from_every_item_section(innertube_search):
+    innertube_search.return_value = {"contents": {"twoColumnSearchResultsRenderer": {
+        "primaryContents": {"sectionListRenderer": {"contents": [
+            {"itemSectionRenderer": {"contents": [
+                {"channelRenderer": {"channelId": "UCabc"}}, _video("aaaaaaaaaaa")]}},
+            {"itemSectionRenderer": {"contents": [
+                {"channelRenderer": {"channelId": "UCdef"}}, _video("bbbbbbbbbbb")]}},
+        ]}}}}}
+    search = Search("query")
+    assert [c.channel_uri for c in search.channel] == [
+        "/channel/UCabc", "/channel/UCdef"]
+    assert [v.video_id for v in search.results] == ["aaaaaaaaaaa", "bbbbbbbbbbb"]

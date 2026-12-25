@@ -1,6 +1,8 @@
 import json
 from unittest import mock
 
+import pytest
+
 from pytube import Channel, Playlist, YouTube
 
 
@@ -525,3 +527,25 @@ def test_video_list_follows_continuations_without_the_watch_panel(
     assert len(c.video_urls) == 200
     # A channel's video list has no playlist for the watch panel to list.
     next_.assert_not_called()
+
+
+@mock.patch('pytube.innertube.InnerTube.browse')
+@mock.patch('pytube.request.get')
+def test_a_repeated_continuation_token_ends_the_tab(request_get, browse):
+    request_get.return_value = _page_html(_tab('shorts', {"richGridRenderer": {
+        "contents": [_short("aaaaaaaaaaa"), _continuation_item("page-2")]}}))
+    browse.return_value = _continuation_page(
+        _short("bbbbbbbbbbb"), _continuation_item("page-2"))
+    assert [s.video_id for s in list(Channel(CHANNEL).shorts)] == [
+        "aaaaaaaaaaa", "bbbbbbbbbbb"]
+    assert browse.call_count == 1
+
+
+@mock.patch('pytube.innertube.InnerTube.browse', return_value=ABOUT_RESPONSE)
+@mock.patch('pytube.request.get')
+def test_channel_details_are_asked_for_after_a_failed_page_load(request_get, browse):
+    request_get.side_effect = [OSError('offline'), _page_html(_channel_page())]
+    c = Channel('https://www.youtube.com/@channel')
+    with pytest.raises(OSError):
+        _ = c.views
+    assert c.views == 10151915841

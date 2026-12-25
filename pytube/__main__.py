@@ -348,8 +348,12 @@ class YouTube:
         )
         innertube.insert_visitor_data(self.visitor_data)
         innertube.insert_po_token(self._po_token)
+        timeout = (
+            {} if source.timeout is None else {'timeout': source.timeout}
+        )
         fresh = sabr.SabrSource.from_player_response(
-            innertube.player(self.video_id, reload_token=token), innertube
+            innertube.player(self.video_id, reload_token=token, **timeout),
+            innertube,
         )
         if fresh is None:
             raise exceptions.SABRReloadRequired(token.encode('utf-8'))

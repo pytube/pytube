@@ -803,3 +803,27 @@ def test_atomic_download_file_modes(cipher_signature, tmp_path):
         assert kept.stat().st_mode & 0o777 == 0o600
     finally:
         os.umask(old)
+
+
+@pytest.mark.skipif(os.name != "posix", reason="POSIX file modes")
+def test_atomic_download_is_private_until_whole(cipher_signature, tmp_path):
+    stream = cipher_signature.streams[0]
+    stream._filesize = 3
+    modes = []
+
+    def chunks(*args, **kwargs):
+        part, = tmp_path.glob(".pytube-*.part")
+        modes.append(part.stat().st_mode & 0o777)
+        yield b"abc"
+
+    old = os.umask(0o022)
+    try:
+        with mock.patch("pytube.streams.request.stream", side_effect=chunks), \
+                mock.patch("pytube.streams.os.umask") as umask:
+            saved = stream.download(str(tmp_path), "new.mp4", atomic=True)
+    finally:
+        os.umask(old)
+    umask.assert_not_called()
+    assert modes == [0o600]
+    assert os.stat(saved).st_mode & 0o777 == 0o644
+    assert [p.name for p in tmp_path.iterdir()] == ["new.mp4"]

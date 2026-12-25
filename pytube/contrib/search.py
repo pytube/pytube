@@ -404,11 +404,11 @@ class Search:
         except KeyError:
             sections = raw_results['onResponseReceivedCommands'][0][
                 'appendContinuationItemsAction']['continuationItems']
-        item_renderer = None
+        item_renderers = []
         continuation_renderer = None
         for s in sections:
             if 'itemSectionRenderer' in s:
-                item_renderer = s['itemSectionRenderer']
+                item_renderers.append(s['itemSectionRenderer'])
             if 'continuationItemRenderer' in s:
                 continuation_renderer = s['continuationItemRenderer']
 
@@ -420,9 +420,13 @@ class Search:
             next_continuation = None
 
         # If the itemSectionRenderer doesn't exist, assume no results.
-        if item_renderer:
+        if item_renderers:
             videos = []
-            raw_video_list = item_renderer['contents']
+            raw_video_list = [
+                item
+                for renderer in item_renderers
+                for item in renderer.get('contents', [])
+            ]
             for video_details in raw_video_list:
                 self._collect(video_details)
 

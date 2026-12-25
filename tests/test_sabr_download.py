@@ -6,7 +6,7 @@ errors), built from small synthetic files: no recorded traffic.
 """
 import io
 import os
-from urllib.error import HTTPError
+from urllib.error import HTTPError, URLError
 
 import pytest
 
@@ -855,3 +855,100 @@ def test_reload_request_body_has_the_token(monkeypatch):
     sent.clear()
     InnerTube(client="IOS").player("aaaaaaaaaaa")
     assert "playbackContext" not in sent[0]
+
+
+# Malformed input, reloads and unknown sizes
+
+
+def test_encode_message_rejects_negative_numbers():
+    with pytest.raises(ValueError, match="non-negative"):
+        encode_message([(1, -1)])
+
+
+@pytest.mark.parametrize("bad_part", [
+    part(sabr.PART_CONTEXT_POLICY, b"\x0a\x01\x80"),  # packed int cut short
+    part(sabr.PART_SABR_REDIRECT, encode_message([(1, 5)])),  # url as a number
+    part(sabr.PART_NEXT_REQUEST_POLICY, encode_message([(4, "soon")])),
+    part(sabr.PART_RELOAD, encode_message([(1, [(1, 5)])])),
+])
+def test_unexpected_field_raises_sabr_error(video, monkeypatch, bad_part):
+    server = FakeServer([video], script=[lambda s, r: FakeResponse(bad_part)])
+    with pytest.raises(exceptions.SABRError, match="Malformed SABR response"):
+        run(server, make_source(video), video, monkeypatch)
+
+
+def test_redirect_must_be_https(video, monkeypatch):
+    redirect = part(sabr.PART_SABR_REDIRECT, encode_message(
+        [(1, "http://rr2.example.invalid/videoplayback")]
+    ))
+    server = FakeServer([video], script=[lambda s, r: FakeResponse(redirect)])
+    with pytest.raises(exceptions.SABRError, match="https"):
+        run(server, make_source(video), video, monkeypatch)
+    assert len(server.calls) == 1
+
+
+@pytest.mark.parametrize("failure, expected", [
+    (HTTPError(URL, 404, "gone", {}, None), exceptions.SABRHTTPError),
+    (URLError("offline"), exceptions.SABRError),
+    (ValueError("not json"), exceptions.SABRError),
+])
+def test_failed_reload_raises_sabr_error(video, monkeypatch, failure, expected):
+    def reload(token):
+        raise failure
+
+    server = FakeServer([video], script=[
+        lambda s, r: FakeResponse(reload_part("tok")),
+    ])
+    with pytest.raises(expected):
+        run(server, make_source(video, reload=reload), video, monkeypatch)
+
+
+def test_reload_gets_the_download_timeout(video, monkeypatch):
+    seen = []
+    server = FakeServer([video], script=[
+        lambda s, r: FakeResponse(reload_part("tok")),
+    ])
+    source = make_source(video, reload=lambda t: seen.append(source.timeout))
+    run(server, source, video, monkeypatch, timeout=3)
+    assert seen == [3]
+
+
+def test_reload_passes_the_timeout_to_the_player_request(monkeypatch):
+    yt = make_youtube(player_response())
+    yt._visitor_data = "visitor"
+    source = yt.streams.get_by_itag(140)._sabr
+    source.timeout = 3
+    timeouts = []
+
+    def call_api(self, endpoint, query, data, timeout=None):
+        timeouts.append(timeout)
+        return player_response()
+
+    monkeypatch.setattr(InnerTube, "_call_api", call_api)
+    source.reload("the-token")
+    assert timeouts == [3]
+
+
+def test_reload_of_a_shared_source_leaves_other_downloads_their_config(video):
+    source = make_source(video)
+    download = SabrDownload(source, video.id)
+    source.ustreamer_config = b"reloaded-config"
+    assert decode_message(download._build_request())[5] == [CONFIG]
+
+
+def test_sabr_iter_chunks_keeps_to_the_chunk_size(video, monkeypatch):
+    stream = make_youtube(player_response()).streams.get_by_itag(137)
+    monkeypatch.setattr(
+        sabr, "download", lambda *args, **kwargs: iter([video.data[:10]])
+    )
+    assert [len(c) for c in stream.iter_chunks(chunk_size=3)] == [3, 3, 3, 1]
+
+
+def test_unknown_sabr_size_is_not_taken_for_an_empty_file(tmp_path):
+    response = player_response()
+    for fmt in response["streamingData"]["adaptiveFormats"]:
+        del fmt["contentLength"]
+    stream = make_youtube(response).streams.get_by_itag(140)
+    empty = tmp_path / "empty.mp4"
+    empty.write_bytes(b"")
+    assert not stream.exists_at_path(str(empty))
