@@ -38,6 +38,24 @@ class RegexMatchError(ExtractError):
         self.pattern = pattern
 
 
+class InterpretationError(ExtractError):
+    """The player JavaScript could not be interpreted."""
+
+    def __init__(self, js_url: str, reason: str | None = None):
+        """
+        :param str js_url:
+            Url of the player JavaScript.
+        :param str reason:
+            (optional) Why it failed.
+        """
+        message = f'Error interpreting the player JavaScript {js_url}'
+        if reason:
+            message += f': {reason}'
+        super().__init__(message)
+        self.js_url = js_url
+        self.reason = reason
+
+
 class VideoUnavailable(PytubeError):
     """Base video unavailable error."""
     def __init__(self, video_id: str):
@@ -132,17 +150,197 @@ class MembersOnly(VideoUnavailable):
 
 
 class VideoRegionBlocked(VideoUnavailable):
-    def __init__(self, video_id: str):
+    def __init__(self, video_id: str, reason: str | None = None):
         """
         :param str video_id:
             A YouTube video identifier.
+        :param str reason:
+            (optional) The reason YouTube gave.
         """
         self.video_id = video_id
+        self.reason = reason
         super().__init__(self.video_id)
 
     @property
     def error_string(self):
         return f'{self.video_id} is not available in your region'
+
+
+class _VideoUnavailableWithReason(VideoUnavailable):
+    """A :class:`VideoUnavailable` that keeps the reason YouTube gave."""
+
+    #: What the error string says about the video, after its id.
+    description = 'is unavailable'
+
+    def __init__(self, video_id: str, reason: str | None = None):
+        """
+        :param str video_id:
+            A YouTube video identifier.
+        :param str reason:
+            (optional) The reason YouTube gave.
+        """
+        self.video_id = video_id
+        self.reason = reason
+        super().__init__(self.video_id)
+
+    @property
+    def error_string(self):
+        message = f'{self.video_id} {self.description}'
+        if self.reason:
+            message += f': {self.reason}'
+        return message
+
+
+class VideoRemovedByYouTubeForViolatingTOS(_VideoUnavailableWithReason):
+    """YouTube removed the video for violating its Terms of Service."""
+    description = 'was removed by YouTube for violating its Terms of Service'
+
+
+class VideoRemovedByUploader(_VideoUnavailableWithReason):
+    """The uploader removed the video."""
+    description = 'was removed by the uploader'
+
+
+class VideoBlockedByCopyright(_VideoUnavailableWithReason):
+    """A copyright claim blocks the video."""
+    description = 'is blocked on copyright grounds'
+
+
+class AccountTerminated(_VideoUnavailableWithReason):
+    """The account that uploaded the video was terminated."""
+    description = 'is unavailable because the uploader\'s account was terminated'
+
+
+class LiveStreamEnded(_VideoUnavailableWithReason):
+    """The live stream or premiere has ended and has no recording to load."""
+    description = 'was a live event that has ended'
+
+
+class LiveStreamOffline(_VideoUnavailableWithReason):
+    """The live stream or premiere hasn't started yet."""
+    description = 'is a live event that is not streaming now'
+
+
+class LoginRequired(_VideoUnavailableWithReason):
+    """YouTube asks to sign in, for a reason that isn't a more specific error."""
+    description = 'requires signing in'
+
+
+class BotDetection(VideoUnavailable):
+    """YouTube asks to confirm "you're not a bot" instead of serving the video.
+
+    It is decided by the network, the client and the PO token the request
+    came with, not by the video. Another network, a different ``client`` or a
+    PO token from ``po_token_verifier`` may get past it.
+    """
+
+    @property
+    def error_string(self):
+        return (
+            f'{self.video_id} could not be loaded: YouTube is asking to '
+            'confirm you are not a bot. Try another network or client, or '
+            'pass a po_token_verifier to YouTube().'
+        )
+
+
+class PoTokenRequired(VideoUnavailable):
+    """The client needs a PO token that was not supplied."""
+
+    def __init__(self, video_id: str, client_name: str):
+        """
+        :param str video_id:
+            A YouTube video identifier.
+        :param str client_name:
+            The InnerTube client that needs the token.
+        """
+        self.client_name = client_name
+        super().__init__(video_id)
+
+    @property
+    def error_string(self):
+        return (
+            f'{self.video_id} needs a PO token with the {self.client_name} '
+            'client; pass po_token_verifier to YouTube().'
+        )
+
+
+class AgeCheckRequiredError(AgeRestrictedError):
+    """YouTube asks the viewer to confirm their age first."""
+
+    @property
+    def error_string(self):
+        return f'{self.video_id} needs an age check, which pytube cannot pass'
+
+
+class AgeCheckRequiredAccountError(AgeRestrictedError):
+    """The age check can only be passed by a signed in adult account."""
+
+    @property
+    def error_string(self):
+        return (
+            f'{self.video_id} needs an age check that only a signed in '
+            'adult account can pass'
+        )
+
+
+class InnerTubeResponseError(VideoUnavailable):
+    """An InnerTube client answered without the data the video needs."""
+
+    def __init__(self, video_id: str, client: str):
+        """
+        :param str video_id:
+            A YouTube video identifier.
+        :param str client:
+            The InnerTube client that answered.
+        """
+        self.client = client
+        super().__init__(video_id)
+
+    @property
+    def error_string(self):
+        return f'{self.video_id}: the {self.client} client returned no streams'
+
+
+class UnknownVideoError(VideoUnavailable):
+    """YouTube gave a status or reason pytube has no specific error for."""
+
+    def __init__(
+        self,
+        video_id: str,
+        status: str | None = None,
+        reason: str | None = None,
+        developer_message: str | None = None,
+    ):
+        """
+        :param str video_id:
+            A YouTube video identifier.
+        :param str status:
+            The playabilityStatus status.
+        :param str reason:
+            The reason YouTube gave.
+        :param str developer_message:
+            (optional) Any developer message that came with it.
+        """
+        self.status = status
+        self.reason = reason
+        self.developer_message = developer_message
+        super().__init__(video_id)
+
+    @property
+    def error_string(self):
+        message = f'{self.video_id} is unavailable (status {self.status})'
+        if self.reason:
+            message += f': {self.reason}'
+        if self.developer_message:
+            message += f' [{self.developer_message}]'
+        return message
+
+
+class SABRError(PytubeError):
+    """Server ABR streaming failed."""
+
+    def __init__(self, message: str):
+        super().__init__(message)
 
 
 class FFmpegNotFound(PytubeError):

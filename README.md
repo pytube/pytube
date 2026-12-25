@@ -34,6 +34,7 @@ Furthermore, *pytube* includes a command-line utility, allowing you to download 
 
 - Support for both progressive & DASH streams, merging DASH video and audio with ffmpeg when it's installed
 - Atomic stream downloads (`download(atomic=True)`) to avoid leaving partial data at the destination (abrupt termination such as SIGTERM may still leave a temporary file)
+- Dubbed audio tracks and DRC audio (`is_drc`, `audio_track_name`, `get_extra_audio_track()`), cancellable downloads (`interrupt_checker`), `Stream.iter_chunks()` and a `Buffer` for piping, and specific exceptions for bot checks, region blocks, copyright and removed videos
 - Support for downloading complete playlists and searching videos, playlists, and channels
 - Easily register ``on_download_progress`` & ``on_download_complete`` callbacks
 - Command-line interface included

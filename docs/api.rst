@@ -40,6 +40,12 @@ MergedStream Object
 .. autoclass:: pytube.MergedStream
    :members:
 
+Buffer Object
+-------------
+
+.. autoclass:: pytube.Buffer
+   :members:
+
 StreamQuery Object
 ------------------
 
