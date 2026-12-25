@@ -10,7 +10,7 @@ from urllib.error import HTTPError, URLError
 
 import pytest
 
-from pytube import MergedStream, Stream, YouTube, exceptions, sabr
+from pytube import MergedStream, Stream, YouTube, cli, exceptions, sabr
 from pytube.innertube import InnerTube
 from pytube.monostate import Monostate
 from pytube.sabr import (
@@ -978,3 +978,11 @@ def test_reload_prepares_the_url_of_a_client_that_needs_the_js_player(monkeypatc
     assert sent[0]["playbackContext"]["contentPlaybackContext"][
         "signatureTimestamp"] == 20000
     assert sent[0]["playbackContext"]["reloadPlaybackContext"]
+
+
+def test_progress_bar_is_skipped_for_a_stream_of_unknown_size():
+    response = player_response()
+    for fmt in response["streamingData"]["adaptiveFormats"]:
+        del fmt["contentLength"]
+    stream = make_youtube(response).streams.get_by_itag(140)
+    cli.on_progress(stream, b"abc", -3)  # raised ZeroDivisionError
