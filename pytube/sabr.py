@@ -422,6 +422,11 @@ class SabrSource:
         return None
 
 
+def _domain(url: str) -> str:
+    """The last two labels of the url's host, e.g. ``googlevideo.com``."""
+    return ".".join((urlsplit(url).hostname or "").split(".")[-2:])
+
+
 def _b64decode(value: str) -> bytes:
     return urlsafe_b64decode(value + "=" * (-len(value) % 4))
 
@@ -680,6 +685,8 @@ class SabrDownload:
                 # The next request carries the PO token and session cookie.
                 if urlsplit(url).scheme != "https":
                     raise ValueError("redirect to a url that isn't https")
+                if _domain(url) != _domain(self.source.url):
+                    raise ValueError("redirect to another domain")
                 logger.debug("SABR redirect to %s", urlsplit(url).netloc)
                 self.url = url
         elif part_id == PART_SABR_ERROR:

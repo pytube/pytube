@@ -549,3 +549,12 @@ def test_channel_details_are_asked_for_after_a_failed_page_load(request_get, bro
     with pytest.raises(OSError):
         _ = c.views
     assert c.views == 10151915841
+
+
+@mock.patch('pytube.request.get')
+def test_home_lists_a_video_that_is_also_a_short_once(request_get):
+    video = {"videoRenderer": {"videoId": "aaaaaaaaaaa"}}
+    request_get.return_value = _page_html(_tab(
+        'featured', {"richGridRenderer": {
+            "contents": [video, _short("aaaaaaaaaaa")]}}))
+    assert [v.video_id for v in Channel(CHANNEL).home] == ["aaaaaaaaaaa"]

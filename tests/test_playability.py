@@ -283,3 +283,15 @@ def test_age_gate_client_unplayable_is_still_age_restricted(player):
     player.return_value = {'playabilityStatus': {'status': 'UNPLAYABLE'}}
     with pytest.raises(exceptions.AgeRestrictedError):
         _yt({'status': 'OK'}).streaming_data
+
+
+@pytest.mark.parametrize('reason, expected', [
+    ('This video contains content from Bot Music, who has blocked it on '
+     'copyright grounds.', exceptions.VideoBlockedByCopyright),
+    ('This video is no longer available because the YouTube account '
+     'associated with this video has been terminated due to copyright '
+     'infringement.', exceptions.AccountTerminated),
+])
+def test_reasons_that_mention_other_rules(reason, expected):
+    error = playability_error(VIDEO_ID, 'UNPLAYABLE', reason)
+    assert type(error) is expected

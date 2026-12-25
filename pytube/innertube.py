@@ -722,7 +722,7 @@ class InnerTube:
         data.update(self.base_data)
         if timeout is socket._GLOBAL_DEFAULT_TIMEOUT:
             return self._call_api(endpoint, query, data)
-        return self._call_api(endpoint, query, data, timeout)
+        return self._call_api(endpoint, query, data, timeout=timeout)
 
     def search(self, search_query, continuation=None, search_params=None):
         """Make a request to the search endpoint.

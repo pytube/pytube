@@ -175,11 +175,11 @@ def stream(
                     )
                     content_range = resp.info()["Content-Length"]
                     file_size = int(content_range)
+                    # Only now: a probe that failed must be asked again, or
+                    # the first range would pass for the whole file.
+                    size_known = True
                 except (KeyError, IndexError, ValueError) as e:
                     logger.error(e)
-                # Only now: a probe that failed and is retried must ask again,
-                # or the first range would pass for the whole file.
-                size_known = True
             while True:
                 try:
                     chunk = response.read()

@@ -569,7 +569,9 @@ class YouTube:
                 allow_cache=self.allow_oauth_cache,
             )
             innertube.insert_visitor_data(self.visitor_data)
-            self._web_player_response = innertube.player(self.video_id)
+            self._web_player_response = innertube.player(
+                self.video_id, timeout=DESCRIPTION_FALLBACK_TIMEOUT
+            )
         return self._web_player_response
 
     @property

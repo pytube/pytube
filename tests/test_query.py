@@ -367,3 +367,12 @@ def test_highest_resolution_mime_type(dubbed):
     assert webm.video_stream.itag == 247
     assert dubbed.get_highest_resolution(mime_type='video/webm', progressive=False).itag == 247
     assert dubbed.get_highest_resolution(mime_type='video/x-flv') is None
+
+
+def test_merged_audio_of_another_container_is_the_original_track(dubbed):
+    # webm video and only mp4 audio: the dub, listed last, must not win.
+    query = StreamQuery([
+        s for s in dubbed if s.itag == 247 or (s.itag == 140 and not s.is_drc)
+    ])
+    merged = query.get_highest_resolution(mime_type='video/webm')
+    assert merged.audio_stream.audio_track_name == 'English'

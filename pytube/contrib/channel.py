@@ -452,8 +452,11 @@ class Channel(Playlist):
         seen: set[tuple[str, str]] = set()
         for page in self._tab_pages(tab_url, follow):
             for entry in page:
-                if entry not in seen:
-                    seen.add(entry)
+                kind, ident = entry
+                # A Home page can list a Short among the videos as well.
+                key = ('video' if kind == 'short' else kind, ident)
+                if key not in seen:
+                    seen.add(key)
                     entries.append(entry)
                     yield entry
         self._tabs[tab_url] = entries
