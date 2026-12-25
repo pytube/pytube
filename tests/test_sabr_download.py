@@ -111,6 +111,9 @@ class FakeResponse:
         # Short reads, so parts straddle reads.
         return self.body.read(self.chunk)
 
+    def close(self):
+        self.body.close()
+
 
 class FakeServer:
     """Answers SABR requests from tracks, a segment batch at a time."""
@@ -271,6 +274,21 @@ def test_requests_report_progress_to_the_server(video, audio, monkeypatch):
     ]
     # the playback cookie of each response comes back in the next request
     assert cookies == [None, b"cookie-1", b"cookie-2", b"cookie-3", b"cookie-4"]
+
+
+def test_po_token_is_sent_in_the_streamer_context(video, monkeypatch):
+    server = FakeServer([video])
+    run(server, make_source(video, po_token=b"\x01token"), video, monkeypatch)
+    for _, request in server.calls:
+        assert decode_message(request[19][0])[2] == [b"\x01token"]
+
+
+def test_requests_do_not_describe_an_unknown_client(video, monkeypatch):
+    server = FakeServer([video])
+    source = SabrSource(URL, CONFIG, (video.format(),))
+    run(server, source, video, monkeypatch)
+    context = decode_message(server.calls[0][1][19][0])
+    assert 1 not in context and 2 not in context
 
 
 def test_audio_is_asked_for_in_audio_only_mode(video, audio, monkeypatch):

@@ -749,7 +749,10 @@ class SabrDownload:
         while True:
             try:
                 response = _open(self.source, self.url, body, self.timeout)
-                yield from self._read_response(response)
+                try:
+                    yield from self._read_response(response)
+                finally:
+                    response.close()
                 return
             except HTTPError as e:
                 if e.code < 500 and e.code != 429:
