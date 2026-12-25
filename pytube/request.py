@@ -2,7 +2,6 @@
 import http.client
 import json
 import logging
-import re
 import socket
 from functools import lru_cache
 from urllib import parse
@@ -107,20 +106,13 @@ def seq_stream(
     querys['sq'] = 0
     url = base_url + parse.urlencode(querys)
 
-    segment_data = b''
-    for chunk in stream(
+    # The header tells how many segments follow, so it is read whole first:
+    #  nothing is yielded of a stream that can't be followed.
+    segment_data = b''.join(stream(
         url, timeout=timeout, max_retries=max_retries, range_size=range_size
-    ):
-        yield chunk
-        segment_data += chunk
-
-    # We can then parse the header to find the number of segments
-    stream_info = segment_data.split(b'\r\n')
-    segment_count_pattern = re.compile(b'Segment-Count: (\\d+)')
-    for line in stream_info:
-        match = segment_count_pattern.search(line)
-        if match:
-            segment_count = int(match.group(1).decode('utf-8'))
+    ))
+    segment_count = int(regex_search(b'Segment-Count: (\\d+)', segment_data, 1))
+    yield segment_data
 
     # We request these segments sequentially to build the file.
     seq_num = 1
