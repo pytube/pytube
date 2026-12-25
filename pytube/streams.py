@@ -20,7 +20,7 @@ from urllib.error import HTTPError
 from urllib.parse import parse_qs
 
 from pytube import extract, request, sabr
-from pytube.helpers import safe_filename, target_directory
+from pytube.helpers import move_into_place, safe_filename, target_directory
 from pytube.itags import get_format_profile
 from pytube.monostate import Monostate
 
@@ -555,7 +555,7 @@ class Stream:
                 raise OSError(
                     f"incomplete download: {bytes_remaining} bytes remaining"
                 )
-            os.replace(write_path, file_path)
+            move_into_place(write_path, file_path)
         except BaseException:
             if fd is not None:
                 try:
@@ -597,27 +597,32 @@ class Stream:
             and os.path.getsize(file_path) == self.filesize
         )
 
-    def stream_to_buffer(self, buffer: BinaryIO) -> None:
+    def stream_to_buffer(self, buffer: BinaryIO, max_retries: int = 0) -> None:
         """Write the media stream to buffer
 
+        :param int max_retries:
+            (optional) Times to try a failed request again. Defaults to 0.
         :rtype: io.BytesIO buffer
         """
         logger.info(
             "downloading (%s total bytes) file to buffer", self.filesize,
         )
         bytes_remaining = self.filesize
-        for chunk in self._read_chunks():
+        for chunk in self._read_chunks(max_retries=max_retries):
             bytes_remaining -= len(chunk)
             # writes the chunk, then calls the on_progress callback.
             self.on_progress(chunk, buffer, bytes_remaining)
         self.on_complete(None)
 
-    def _read_chunks(self, chunk_size: int | None = None) -> Iterator[bytes]:
+    def _read_chunks(
+        self, chunk_size: int | None = None, max_retries: int = 0
+    ) -> Iterator[bytes]:
         """The media stream's bytes, over range requests or, for a segmented
         stream, in sequence."""
         sent = False
+        retries = {'max_retries': max_retries} if max_retries else {}
         try:
-            for chunk in self._chunks(range_size=chunk_size):
+            for chunk in self._chunks(range_size=chunk_size, **retries):
                 sent = True
                 yield chunk
         except HTTPError as e:
@@ -625,7 +630,9 @@ class Stream:
             # can only be read from the start, so not once chunks went out.
             if e.code != 404 or sent or self.is_sabr:
                 raise
-            yield from request.seq_stream(self.url, range_size=chunk_size)
+            yield from request.seq_stream(
+                self.url, range_size=chunk_size, **retries
+            )
 
     def iter_chunks(self, chunk_size: int | None = None) -> Iterator[bytes]:
         """Iterate over the media stream's bytes without writing a file.

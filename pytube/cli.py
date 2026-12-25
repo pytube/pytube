@@ -12,7 +12,8 @@ import signal
 import subprocess  # nosec
 import sys
 import tempfile
-from contextlib import contextmanager
+import threading
+from contextlib import contextmanager, nullcontext
 from dataclasses import dataclass
 from itertools import islice
 
@@ -27,7 +28,13 @@ from pytube import (
     YouTube,
     __version__,
 )
-from pytube.helpers import safe_filename, setup_logger, target_directory
+from pytube.helpers import (
+    keeping_existing_files,
+    move_into_place,
+    safe_filename,
+    setup_logger,
+    target_directory,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -860,20 +867,54 @@ def _pick_stream(streams, args: argparse.Namespace) -> Stream | MergedStream:
     return stream
 
 
+def _exists_error(path: str) -> _CliError:
+    return _CliError(f"{path} exists; use --force to replace it")
+
+
+def _replacing(force: bool):
+    """Without --force, no file is replaced, even one made since it was checked."""
+    return nullcontext() if force else keeping_existing_files()
+
+
+@contextmanager
+def _closed_pipe_exits():
+    """End on a closed pipe only after temporary files are removed."""
+    previous = None
+    if (
+        hasattr(signal, "SIGPIPE")
+        and threading.current_thread() is threading.main_thread()
+    ):
+        previous = signal.signal(signal.SIGPIPE, signal.SIG_IGN)
+    try:
+        yield
+    except BrokenPipeError:
+        try:  # so that the flush at exit doesn't fail on the pipe again
+            os.dup2(os.open(os.devnull, os.O_WRONLY), sys.stdout.fileno())
+        except (OSError, ValueError):
+            pass
+        raise SystemExit(141) from None
+    finally:
+        if previous is not None:
+            signal.signal(signal.SIGPIPE, previous)
+
+
 def _write_atomically(path: str, text: str, force: bool) -> None:
     """Write text to path without ever leaving half a file there."""
     if os.path.exists(path) and not force:
-        raise _CliError(f"{path} exists; use --force to replace it")
+        raise _exists_error(path)
     directory = os.path.dirname(os.path.abspath(path))
     os.makedirs(directory, exist_ok=True)
     fd, temporary = tempfile.mkstemp(prefix=".pytube-", suffix=".part", dir=directory)
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as fh:
             fh.write(text)
-        os.replace(temporary, path)
-    except BaseException:
+        with _replacing(force):
+            move_into_place(temporary, path)
+    except BaseException as err:
         if os.path.exists(temporary):
             os.remove(temporary)
+        if isinstance(err, FileExistsError):
+            raise _exists_error(path) from None
         raise
 
 
@@ -881,8 +922,9 @@ def _save(stream, args: argparse.Namespace, session: _Session, dest: _Dest) -> N
     """Write the stream where ``dest`` says; never over a file without --force."""
     if dest.kind == "stdout":
         session.say(f"Downloading {stream.default_filename} to stdout")
-        stream.stream_to_buffer(sys.stdout.buffer)
-        sys.stdout.buffer.flush()
+        with _closed_pipe_exits():
+            stream.stream_to_buffer(sys.stdout.buffer, max_retries=args.retries)
+            sys.stdout.buffer.flush()
         session.end_progress()
         return
     if dest.kind == "file":
@@ -894,15 +936,19 @@ def _save(stream, args: argparse.Namespace, session: _Session, dest: _Dest) -> N
         if stream.exists_at_path(path):
             session.say(f"Already downloaded: {path}")
             return
-        raise _CliError(f"{path} exists; use --force to replace it")
+        raise _exists_error(path)
     session.say(f"Downloading {os.path.basename(path)}")
-    stream.download(
-        output_path=directory,
-        filename=filename,
-        skip_existing=False,
-        max_retries=args.retries,
-        atomic=True,
-    )
+    try:
+        with _replacing(args.force):
+            stream.download(
+                output_path=directory,
+                filename=filename,
+                skip_existing=False,
+                max_retries=args.retries,
+                atomic=True,
+            )
+    except FileExistsError:
+        raise _exists_error(path) from None
     session.end_progress()
     session.say(f"Saved {path}")
 
@@ -1023,6 +1069,12 @@ def _cmd_streams(args: argparse.Namespace, session: _Session) -> int:
 def _cmd_captions(args: argparse.Namespace, session: _Session) -> int:
     sources = _sources(args)
     if args.output in (None, "-"):
+        # Two SRT files run together are not SRT.
+        if args.code and not (len(sources) == 1 and _kind_of(sources[0]) == "video"):
+            raise _UsageError(
+                "one video's captions fit on stdout: give one video URL, "
+                "or use -o DIR/"
+            )
         dest = _Dest("stdout")
     else:
         dest = _destination(args.output, sources)
@@ -1084,15 +1136,22 @@ class _TimedSearch(Search):
         return raw
 
 
+# A page may hold only Shorts or channels and still lead to more videos.
+_BARREN_SEARCH_PAGES = 3
+
+
 def _cmd_search(args: argparse.Namespace, session: _Session) -> int:
     search = _TimedSearch(" ".join(args.query))
     found = list(search.results or [])
-    while found and len(found) < args.limit:
+    barren = 0  # pages in a row without a video
+    while len(found) < args.limit and barren < _BARREN_SEARCH_PAGES:
         try:
             search.get_next_results()
         except IndexError:
             break
-        found = list(search.results)
+        more = list(search.results)
+        barren = barren + 1 if len(more) == len(found) else 0
+        found = more
     for video in found[: args.limit]:
         with session.attempt(video.watch_url):
             title = " ".join(video.title.split())

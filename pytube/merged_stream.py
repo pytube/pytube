@@ -19,7 +19,7 @@ from datetime import datetime
 from typing import BinaryIO
 
 from pytube import exceptions
-from pytube.helpers import safe_filename, target_directory
+from pytube.helpers import move_into_place, safe_filename, target_directory
 from pytube.streams import Stream, _size_in_units
 
 logger = logging.getLogger(__name__)
@@ -380,12 +380,12 @@ class MergedStream:
                 return False
             if os.path.exists(file_path):
                 shutil.copymode(file_path, merged)
-            os.replace(merged, file_path)
+            move_into_place(merged, file_path)
             return True
         finally:
             shutil.rmtree(staging, ignore_errors=True)
 
-    def stream_to_buffer(self, buffer: BinaryIO) -> None:
+    def stream_to_buffer(self, buffer: BinaryIO, max_retries: int = 0) -> None:
         """Write the merged media to a buffer.
 
         The parts are merged in a temporary directory first, since ffmpeg
@@ -396,7 +396,7 @@ class MergedStream:
             raise exceptions.FFmpegNotFound(self.video_stream.itag)
         with tempfile.TemporaryDirectory(prefix='pytube-merge-') as directory:
             path = os.path.join(directory, f'merged.{self.subtype}')
-            self._merge(ffmpeg, path)
+            self._merge(ffmpeg, path, max_retries=max_retries)
             with open(path, 'rb') as fh:
                 shutil.copyfileobj(fh, buffer)
         self._on_complete(None)

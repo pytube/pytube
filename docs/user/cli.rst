@@ -88,6 +88,9 @@ stdin, one per line (blank lines and lines starting with ``#`` are skipped).
     $ pytube captions URL -c en         # the English captions as SRT on stdout
     $ pytube captions URL -c en -o subs/    # or in a file, here ``subs/<title> (en).srt``
 
+SRT on stdout is for one video; give several, a playlist or a channel an ``-o``
+directory.
+
 ``download`` takes the best video, with its audio merged in by ffmpeg when
 YouTube serves them apart, unless told otherwise: ``--itag N``, ``-r 720p``,
 ``-a`` for the audio only (``--audio-format mp4|m4a|webm`` picks the container)

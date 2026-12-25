@@ -382,10 +382,15 @@ def test_output_is_a_directory_when_it_looks_like_one_or_there_are_several_video
 
 
 def test_output_dash_writes_the_media_to_stdout(known, monkeypatch, capsysbinary):
-    monkeypatch.setattr(
-        Stream, "stream_to_buffer", lambda self, buffer: buffer.write(b"media")
-    )
+    retries = []
+
+    def stream_to_buffer(self, buffer, max_retries=0):
+        retries.append(max_retries)
+        buffer.write(b"media")
+
+    monkeypatch.setattr(Stream, "stream_to_buffer", stream_to_buffer)
     assert cli.run(["download", URL, "-o", "-"]) == 0
+    assert retries == [3]
     out, err = capsysbinary.readouterr()
     assert out == b"media"
     assert b"to stdout" in err
@@ -565,3 +570,65 @@ def test_verbose_levels(verbose, shown, capsys):
     with cli._logging(args):
         logging.getLogger("pytube").debug("fine detail")
     assert ("fine detail" in capsys.readouterr().err) is shown
+
+
+# --- races, pipes and pages ---------------------------------------------------
+
+
+def test_a_file_made_during_the_download_is_not_replaced(
+    known, monkeypatch, workdir, capsys
+):
+    def chunks(*args, **kwargs):
+        (workdir / "t.mp4").write_bytes(b"someone else's")
+        yield b"x" * 1000
+
+    monkeypatch.setattr("pytube.streams.request.stream", chunks)
+    assert cli.run(["download", URL]) == 1
+    assert (workdir / "t.mp4").read_bytes() == b"someone else's"
+    assert os.listdir(workdir) == ["t.mp4"]
+    assert "use --force" in capsys.readouterr().err
+
+
+def test_a_caption_file_made_meanwhile_is_not_replaced(workdir, monkeypatch):
+    target = workdir / "a.srt"
+    exists = os.path.exists
+    # Made after the first check.
+    target.write_text("mine")
+    monkeypatch.setattr(
+        os.path, "exists", lambda path: str(path) != str(target) and exists(path)
+    )
+    with pytest.raises(cli._CliError, match="use --force"):
+        cli._write_atomically(str(target), "text", force=False)
+    assert target.read_text() == "mine"
+    assert os.listdir(workdir) == ["a.srt"]
+
+
+def test_captions_of_several_videos_do_not_go_to_stdout(captioned, known, capsys):
+    known[OTHER] = Video("bbbbbbbbbbb")
+    assert cli.run(["captions", URL, OTHER, "-c", "en"]) == 2
+    out, err = capsys.readouterr()
+    assert out == ""
+    assert "-o DIR" in err
+
+
+def test_a_closed_pipe_exits_after_cleaning_up(known, monkeypatch):
+    def stream_to_buffer(self, buffer, max_retries=0):
+        raise BrokenPipeError
+
+    monkeypatch.setattr(Stream, "stream_to_buffer", stream_to_buffer)
+    monkeypatch.setattr(os, "dup2", lambda *args: None)
+    with pytest.raises(SystemExit) as done:
+        cli.run(["download", URL, "-o", "-"])
+    assert done.value.code == 141
+
+
+def test_search_goes_on_past_a_page_without_videos(monkeypatch, capsys):
+    responses = {
+        None: page(token="T"),
+        "T": page(("c" * 11, "Third", "1:02"), first=False),
+    }
+    monkeypatch.setattr(
+        Search, "fetch_query", lambda self, continuation=None: responses[continuation]
+    )
+    assert cli.run(["search", "words", "-n", "3"]) == 0
+    assert "ccccccccccc" in capsys.readouterr().out
