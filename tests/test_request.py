@@ -238,3 +238,23 @@ def test_stream_gives_up_when_nothing_more_arrives(mock_urlopen):
     with pytest.raises(MaxRetriesExceeded):
         next(generator)
     assert _ranges(mock_urlopen) == ['0-9437183', '3-5', '3-5', '3-5']
+
+
+@mock.patch('pytube.request.urlopen')
+def test_stream_does_not_end_quietly_with_its_size_unknown(mock_urlopen):
+    mock_urlopen.side_effect = [_response(b'abcd', b''), _response(b'', length='?')]
+    generator = request.stream('http://x/?a=b', range_size=4)
+    assert next(generator) == b'abcd'
+    with pytest.raises(MaxRetriesExceeded):
+        next(generator)
+
+
+@mock.patch('pytube.request.urlopen')
+def test_stream_partial_bytes_restart_the_empty_count(mock_urlopen):
+    mock_urlopen.side_effect = [
+        _response(b''), _response(b'', length='4'), _response(b''),
+        _response(IncompleteRead(b'ab', 2)), _response(b''),
+        _response(b'cd', b''),
+    ]
+    chunks = list(request.stream('http://x/?a=b', max_retries=1))
+    assert chunks == [b'ab', b'cd']
