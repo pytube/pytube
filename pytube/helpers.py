@@ -361,9 +361,16 @@ def move_into_place(source: str, path: str) -> None:
         os.replace(source, path)
         return
     # Claiming the name fails if anyone has made it, even a moment ago.
-    os.close(os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600))
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    claim = os.fstat(fd)
+    os.close(fd)
     try:
         os.replace(source, path)
     except BaseException:
-        os.remove(path)
+        # Only the claim: someone else may have put their file there since.
+        try:
+            if os.path.samestat(claim, os.stat(path)):
+                os.remove(path)
+        except FileNotFoundError:
+            pass
         raise

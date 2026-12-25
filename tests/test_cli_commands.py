@@ -632,3 +632,19 @@ def test_search_goes_on_past_a_page_without_videos(monkeypatch, capsys):
     )
     assert cli.run(["search", "words", "-n", "3"]) == 0
     assert "ccccccccccc" in capsys.readouterr().out
+
+
+def test_a_failed_move_keeps_a_file_someone_else_put_there(workdir, monkeypatch):
+    replace = os.replace
+
+    def other_writer_then_fail(source, target):
+        theirs = workdir / "theirs"
+        theirs.write_text("theirs")
+        replace(theirs, target)
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr(os, "replace", other_writer_then_fail)
+    with pytest.raises(KeyboardInterrupt):
+        cli._write_atomically(str(workdir / "a.srt"), "text", force=False)
+    assert (workdir / "a.srt").read_text() == "theirs"
+    assert os.listdir(workdir) == ["a.srt"]
