@@ -438,21 +438,21 @@ def _ffmpeg_downloader(
         "audio",
         target=target,
     )
-    _download(stream=video_stream, target=target, filename=video_unique_name)
+    # download() takes the name as it is, so it has to carry the extension
+    # that ffmpeg is told to read.
+    video_name = f"{video_unique_name}.{video_stream.subtype}"
+    audio_name = f"{audio_unique_name}.{audio_stream.subtype}"
+    _download(stream=video_stream, target=target, filename=video_name)
     print("Loading audio...")
-    _download(stream=audio_stream, target=target, filename=audio_unique_name)
+    _download(stream=audio_stream, target=target, filename=audio_name)
 
-    video_path = os.path.join(
-        target, f"{video_unique_name}.{video_stream.subtype}"
-    )
-    audio_path = os.path.join(
-        target, f"{audio_unique_name}.{audio_stream.subtype}"
-    )
+    video_path = os.path.join(target, video_name)
+    audio_path = os.path.join(target, audio_name)
     final_path = os.path.join(
         target, f"{safe_filename(video_stream.title)}.{video_stream.subtype}"
     )
 
-    subprocess.run(  # nosec
+    merge = subprocess.run(  # nosec
         [
             "ffmpeg",
             "-i",
@@ -464,6 +464,9 @@ def _ffmpeg_downloader(
             final_path,
         ]
     )
+    if getattr(merge, "returncode", 0):
+        print(f"ffmpeg failed; kept {video_path} and {audio_path}")
+        return
     os.unlink(video_path)
     os.unlink(audio_path)
 
