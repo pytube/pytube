@@ -5,11 +5,14 @@ Run explicitly with:
 """
 import itertools
 import os
+import shutil
+import subprocess
 
 import pytest
 
-from pytube import Channel, Playlist, Search, YouTube
+from pytube import Channel, Playlist, Search, YouTube, request
 from pytube.contrib.search import Filter
+from pytube.exceptions import UnconfirmedDownload
 
 pytestmark = pytest.mark.live
 
@@ -177,3 +180,94 @@ def test_sabr_download_through_the_ios_client(tmp_path):
     assert audio.is_sabr
     output_path = audio.download(output_path=str(tmp_path), atomic=True)
     assert os.path.getsize(output_path) == audio.filesize
+
+
+def _dash_streams():
+    """A small video-only and a small audio-only stream of a real video."""
+    streams = YouTube(SAMPLE_VIDEO_URL).streams
+    video = streams.filter(only_video=True, subtype="mp4").order_by(
+        "resolution").first()
+    return video, streams.get_audio_only("webm")
+
+
+def _hide_size(monkeypatch):
+    """Make real stream urls ones whose size can't be learned."""
+    real = request._execute_request
+
+    def unprobed(url, *args, **kwargs):
+        response = real(url, *args, **kwargs)
+        if url.endswith("&range=0-99999999999"):
+            response.info = lambda: {}
+        return response
+
+    monkeypatch.setattr("pytube.request._execute_request", unprobed)
+    monkeypatch.setattr("pytube.request._declared_length", lambda url: 0)
+
+
+def test_dash_video_and_audio_downloads_are_whole(tmp_path):
+    for stream in _dash_streams():
+        path = stream.download(output_path=str(tmp_path))
+        assert os.path.getsize(path) == stream.filesize > 0
+
+
+@pytest.mark.skipif(shutil.which("ffmpeg") is None, reason="needs ffmpeg")
+def test_dash_streams_merge_into_one_file(tmp_path):
+    merged = YouTube(SAMPLE_VIDEO_URL).streams.get_by_resolution("144p")
+    path = merged.download(output_path=str(tmp_path))
+    found = subprocess.run(
+        ["ffprobe", "-v", "error", "-show_entries", "stream=codec_type",
+         "-of", "csv=p=0", path],
+        capture_output=True, text=True, check=True,
+    )
+    assert sorted(found.stdout.split()) == ["audio", "video"]
+
+
+@pytest.mark.parametrize("range_size", [None, 1 << 19])
+def test_dash_download_of_unknown_size_finishes(
+    tmp_path, monkeypatch, range_size
+):
+    streams = _dash_streams()
+    _hide_size(monkeypatch)
+    if range_size:
+        monkeypatch.setattr("pytube.request.default_range_size", range_size)
+    for stream in streams:
+        expected = stream.filesize  # from the manifest, not the url
+        path = stream.download(output_path=str(tmp_path))
+        assert os.path.getsize(path) == expected > 0
+
+
+def test_dash_download_of_unknown_size_cut_off_is_an_error(
+    tmp_path, monkeypatch
+):
+    video, _ = _dash_streams()
+    _hide_size(monkeypatch)
+    hidden = request._execute_request
+
+    def dropping(url, *args, **kwargs):
+        response = hidden(url, *args, **kwargs)
+        pieces = [response.read(100_000)]
+
+        def read(*_):
+            if pieces:
+                return pieces.pop()
+            raise ConnectionResetError("connection dropped by the test")
+
+        response.read = read
+        return response
+
+    monkeypatch.setattr("pytube.request._execute_request", dropping)
+
+    with pytest.raises(UnconfirmedDownload):
+        video.download(output_path=str(tmp_path))
+    assert os.listdir(tmp_path) == []
+
+
+def test_sabr_download_of_unknown_size_finishes(tmp_path):
+    yt = YouTube(SAMPLE_VIDEO_URL, client="IOS")
+    sizes = {}
+    for fmt in yt.vid_info["streamingData"]["adaptiveFormats"]:
+        sizes[fmt["itag"]] = int(fmt.pop("contentLength", 0))
+    audio = yt.streams.get_audio_only()
+    assert audio.is_sabr
+    path = audio.download(output_path=str(tmp_path))
+    assert os.path.getsize(path) == sizes[audio.itag] > 0
