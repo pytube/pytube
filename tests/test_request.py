@@ -327,3 +327,80 @@ def test_a_refused_size_probe_is_not_the_end(mock_urlopen):
     ]
     with pytest.raises(UnconfirmedDownload):
         list(request.stream('http://x/?a=b', range_size=4))
+
+
+# A stream of unknown size is finished only on the server's own say-so.
+
+
+def _ranged(data, length=None):
+    """An answer to a range request, stating its length as YouTube does."""
+    return _response(data, b'', length=str(len(data) if length is None else length))
+
+
+def _no_size():
+    return _response(b'', length='?')
+
+
+def _refusal(code):
+    return HTTPError('http://x', code, 'No', None, None)
+
+
+@pytest.mark.parametrize('nothing_more', [
+    lambda: [_refusal(400)],  # what YouTube answers past the end
+    lambda: [_refusal(416)],
+    lambda: [_response(b''), _no_size()],
+])
+@mock.patch('pytube.request.urlopen')
+def test_unsized_stream_finishes_after_a_short_answer_and_nothing_more(
+    mock_urlopen, nothing_more
+):
+    mock_urlopen.side_effect = [
+        _ranged(b'abcd'), _no_size(), _ranged(b'ef'), _no_size(),
+        *nothing_more(),
+    ]
+    chunks = list(request.stream('http://x/?a=b', range_size=4))
+    assert chunks == [b'abcd', b'ef']
+    assert _ranges(mock_urlopen)[-1] == '6-9'
+
+
+@pytest.mark.parametrize('answers', [
+    # a full answer, then refused: there may or may not be more
+    lambda: [_ranged(b'abcd'), _no_size(), _refusal(400)],
+    # short, but not the length it stated
+    lambda: [_ranged(b'ab', length=4), _no_size(), _refusal(400)],
+    # short and whole, then turned away for another reason
+    lambda: [_ranged(b'ab'), _no_size(), _refusal(403)],
+    # cut off inside an answer
+    lambda: [_response(IncompleteRead(b'ab', 2)), _no_size(), _refusal(400)],
+])
+@mock.patch('pytube.request.urlopen')
+def test_unsized_stream_without_that_say_so_is_unconfirmed(mock_urlopen, answers):
+    mock_urlopen.side_effect = answers() + [_refusal(400)]
+    with pytest.raises(UnconfirmedDownload):
+        list(request.stream('http://x/?a=b', range_size=4, max_retries=1))
+
+
+@mock.patch('pytube.request.urlopen')
+def test_a_short_answer_is_not_the_end_while_more_comes(mock_urlopen):
+    mock_urlopen.side_effect = [
+        _ranged(b'ab'), _no_size(), _ranged(b'cd'), _no_size(), _refusal(400)]
+    assert list(request.stream('http://x/?a=b', range_size=4)) == [b'ab', b'cd']
+
+
+@mock.patch('pytube.request.urlopen')
+def test_a_size_learned_late_outranks_a_short_answer(mock_urlopen):
+    mock_urlopen.side_effect = [
+        _ranged(b'ab'), _no_size(),
+        _ranged(b''), _response(b'', length='6'),  # now 6 bytes are owed
+    ] + [_ranged(b'') for _ in range(3)]
+    with pytest.raises(MaxRetriesExceeded):
+        list(request.stream('http://x/?a=b', range_size=4))
+
+
+@pytest.mark.parametrize('code', [400, 416])
+@mock.patch('pytube.request.urlopen')
+def test_a_refused_probe_after_a_short_answer_is_not_the_end(mock_urlopen, code):
+    mock_urlopen.side_effect = [
+        _ranged(b'ab'), _no_size(), _ranged(b'cd'), _refusal(code)]
+    with pytest.raises(UnconfirmedDownload):
+        list(request.stream('http://x/?a=b', range_size=4))

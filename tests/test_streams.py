@@ -9,6 +9,7 @@ from urllib.error import HTTPError
 import pytest
 
 from pytube import Stream, exceptions, request
+from pytube.itags import get_format_profile
 from tests.stream_factory import (
     TRACK_ES,
     TRACK_ORIGINAL,
@@ -863,3 +864,9 @@ def test_another_failure_leaves_the_partial_file_as_before(
         with pytest.raises(OSError):
             stream.download(str(tmp_path), "a.mp4")
     assert (tmp_path / "a.mp4").read_bytes() == b"abc"
+
+
+@pytest.mark.parametrize("itag", [779, 780, 787, 788])
+def test_portrait_itags_have_a_resolution(itag):
+    assert get_format_profile(itag)["resolution"] == "480p"
+    assert get_format_profile(itag)["is_dash"]
