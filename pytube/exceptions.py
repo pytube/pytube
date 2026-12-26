@@ -452,11 +452,37 @@ class SABRAttestationRequired(SABRError):
     sending anything unless the client proves itself with a PO token.
     """
 
-    def __init__(self):
+    def __init__(
+        self, token_sent: bool = False, reached_ms: int = 0, duration_ms: int = 0
+    ):
+        """
+        :param bool token_sent:
+            Whether the requests carried a PO token, which YouTube then did
+            not accept.
+        :param int reached_ms:
+            How much of the stream arrived, in milliseconds of media.
+        :param int duration_ms:
+            How long the whole stream is, or 0 if unknown.
+        """
+        self.token_sent = token_sent
+        self.reached_ms = reached_ms
+        self.duration_ms = duration_ms
+        where = ''
+        if reached_ms:
+            where = f' after {reached_ms // 1000}'
+            where += f' of {duration_ms // 1000}' if duration_ms else ''
+            where += ' seconds'
+        if token_sent:
+            why = (
+                'and did not accept the one sent (a token is tied to the kind '
+                'of client, and often the video, it was made for). Use'
+            )
+        else:
+            why = 'and none was sent. Pass po_token_verifier to YouTube(), or use'
         super().__init__(
-            'The SABR server stopped streaming because it requires a valid '
-            'PO token for this video (stream protection is not satisfied); '
-            'see the po_token_verifier argument of YouTube()'
+            f'The SABR server stopped streaming{where}: it requires a valid PO '
+            f'token for this video {why} a client that gives direct urls, '
+            'such as the default one.'
         )
 
 

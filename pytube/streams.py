@@ -443,8 +443,7 @@ class Stream:
         :param atomic:
             (optional) Download to a temporary ``.part`` file and move into place
             only after completion, removing the partial file on error. Defaults
-            to False. A stream whose size is unknown is always downloaded this
-            way.
+            to False. A SABR stream is always downloaded this way.
         :type atomic: bool
         :param interrupt_checker:
             (optional) A function called before each chunk is written. If it
@@ -514,9 +513,10 @@ class Stream:
                     self.on_progress(chunk, fh, bytes_remaining)
             return True
 
-        # With no size to check the result against, only a whole file may
-        # reach the destination, and a file already there stays until then.
-        atomic = atomic or (self.is_sabr and not self.filesize)
+        # YouTube can stop a SABR stream part way (it does without a PO token),
+        # so only a whole file may reach the destination, and a file already
+        # there stays until then.
+        atomic = atomic or self.is_sabr
 
         if not atomic:
             def _remove_own_file() -> None:
