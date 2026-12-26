@@ -1053,3 +1053,46 @@ def test_end_sequence_of_another_revision_is_ignored(video, lmt, accepted):
     init = encode_message([(2, [(1, video.itag), (2, lmt)]), (4, 3)])
     list(download._handle_part(sabr.PART_FORMAT_INIT, init, {}))
     assert download.end_sequence == (3 if accepted else None)
+
+
+@pytest.mark.parametrize("sent", [False, True])
+def test_attestation_error_says_how_far_it_got(sent):
+    error = exceptions.SABRAttestationRequired(
+        token_sent=sent, reached_ms=69_891, duration_ms=1_120_000
+    )
+    assert "after 69 of 1120 seconds" in str(error)
+    assert ("did not accept" in str(error)) is sent
+    assert ("none was sent" in str(error)) is not sent
+
+
+def test_a_token_that_is_not_base64_is_left_out(caplog):
+    source = SabrSource.from_player_response(player_response(), po_token="abcde")
+    assert source.po_token is None
+    assert "isn't base64" in caplog.text
+
+
+@pytest.mark.parametrize("po_token", [None, b"token"])
+def test_a_stopped_stream_leaves_no_file(video, monkeypatch, tmp_path, po_token):
+    """YouTube's size for it is known, and part of it has already arrived."""
+    pending = part(sabr.PART_PROTECTION_STATUS, encode_message([(1, 2)]))
+
+    def with_media(server, request):
+        return FakeResponse(server.respond(request) + pending)
+
+    def quiet(server, request):
+        return FakeResponse(policy() + pending)
+
+    monkeypatch.setattr(sabr, "_open", FakeServer(
+        [video], per_response=1, script=[with_media] * 2 + [quiet] * 5
+    ))
+    stream = sabr_stream(video, make_source(video, po_token=po_token))
+    existing = tmp_path / "video.mp4"
+    existing.write_bytes(b"an earlier file")
+
+    with pytest.raises(exceptions.SABRAttestationRequired) as caught:
+        stream.download(str(tmp_path), "video.mp4")
+
+    assert caught.value.token_sent is bool(po_token)
+    assert caught.value.reached_ms > 0
+    assert os.listdir(tmp_path) == ["video.mp4"]
+    assert existing.read_bytes() == b"an earlier file"
