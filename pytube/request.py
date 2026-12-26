@@ -146,8 +146,9 @@ def stream(
     answered with a 5xx error. Other errors, like a 404, are raised at once.
 
     The stream ends at the size the server gives when asked, or else at the
-    ``clen`` of the url. With neither, the end can't be confirmed, so the
-    stream never ends quietly.
+    ``clen`` of the url. With neither, it ends once an answer holds less than
+    was asked for, arrives in full, and the server then has nothing more.
+    A stream that stops any other way raises.
 
     :raises UnconfirmedDownload:
         If it stops part way and its size is unknown.
@@ -168,6 +169,9 @@ def stream(
     # The url's clen also says where the stream ends, if no probe does. With
     #  neither, nothing can show that the end was reached.
     declared = _declared_length(url)
+    # The last answer was whole and held less than was asked for, so the
+    # server had nothing more to give. That only counts if it then says so.
+    ran_out = False
     try:
         while True:
             end = file_size if size_known else declared
@@ -178,6 +182,7 @@ def stream(
                 stop_pos = min(stop_pos, file_size - 1)
             failure = None
             start = downloaded
+            response = None
 
             try:
                 response = _execute_request(
@@ -212,6 +217,12 @@ def stream(
                     if failure or not chunk:
                         break
             except HTTPError as e:
+                # YouTube answers 400 to a range that starts past the end.
+                if (
+                    e.code in (400, 416) and response is None
+                    and ran_out and not size_known
+                ):
+                    break
                 # A server error may pass. Any other (a 404) won't.
                 if e.code < 500 or not max_retries:
                     raise
@@ -234,12 +245,18 @@ def stream(
             if failure is None:
                 tries = 0
                 if downloaded > start:
+                    ran_out = not size_known and _ended_short(
+                        response, downloaded - start, stop_pos - start + 1
+                    )
                     continue
+                if ran_out and not size_known:
+                    break  # asked again, and nothing more came
                 # Nothing came, though bytes are owed: don't ask forever.
                 empty += 1
                 if empty > max(max_retries, _EMPTY_ANSWERS_ALLOWED):
                     raise MaxRetriesExceeded()
                 continue
+            ran_out = False
             tries += 1
             # If the max retries is exceeded, raise an exception
             if tries > max_retries:
@@ -253,6 +270,21 @@ def stream(
             "whether all of it arrived"
         ) from e
     return  # pylint: disable=R1711
+
+
+def _ended_short(response, received: int, asked: int) -> bool:
+    """Whether an answer stated how long it was, arrived in full, and held
+    less than was asked for.
+
+    A connection closed early can't pass: http.client raises IncompleteRead
+    for an answer shorter than its Content-Length or cut inside a chunk.
+    """
+    if received >= asked:
+        return False
+    headers = response.info()
+    if headers.get("Transfer-Encoding") == "chunked":
+        return True
+    return str(headers.get("Content-Length")) == str(received)
 
 
 def _declared_length(url: str) -> int:
