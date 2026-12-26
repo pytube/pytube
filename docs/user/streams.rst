@@ -59,6 +59,16 @@ check the result before downloading::
     >>> if stream is not None:
     ...     stream.download()
 
+The three also take ``progressive=False``, which returns the best video-only
+(adaptive) :class:`Stream <pytube.Stream>` instead of a merged one, with no audio
+and no need for FFmpeg. ``get_highest_resolution()`` takes a ``mime_type`` too,
+to pick among the streams of one type::
+
+    >>> yt.streams.get_highest_resolution(progressive=False)
+    <Stream: itag="137" mime_type="video/mp4" res="1080p" fps="30fps" vcodec="avc1.640028" progressive="False" type="video">
+    >>> yt.streams.get_highest_resolution(mime_type='video/webm')
+    <MergedStream: video itag="248" res="1080p" audio itag="251" abr="160kbps" container="webm">
+
 To avoid leaving a partial file behind if a download is interrupted or stops
 early, pass ``atomic=True``. For :class:`Stream <pytube.Stream>`, pytube
 downloads into a unique temporary file in the target directory, verifies the
@@ -68,6 +78,19 @@ path only on completion. :class:`MergedStream <pytube.MergedStream>` always merg
 temporary directory and replaces the output path only after FFmpeg succeeds::
 
     >>> stream.download(atomic=True)
+
+A download whose size is unknown can't be checked against it, so it never ends
+quietly part way. A SABR stream is always downloaded atomically, so one that
+YouTube stops part way leaves no file behind; one it gave no size for is whole
+once its last numbered segment has arrived. A direct
+stream whose size neither the server nor the url has said is whole once an
+answer arrives in full holding less than was asked for, and the server then has
+nothing more. One that stops any other way raises
+:class:`UnconfirmedDownload <pytube.exceptions.UnconfirmedDownload>`, and
+``download`` leaves no partial file behind. This includes the rare stream that
+ends exactly where a request does, which looks the same as one cut off there. It is a subclass of
+``MaxRetriesExceeded``. There is no resuming: without the size, nothing could
+show that a resumed file is whole.
 
 Filtering Streams
 =================
@@ -115,6 +138,28 @@ To query the streams that contain only the audio track::
     <Stream: itag="250" mime_type="audio/webm" abr="70kbps" acodec="opus" progressive="False" type="audio">,
     <Stream: itag="251" mime_type="audio/webm" abr="160kbps" acodec="opus" progressive="False" type="audio">]
 
+Dubbed audio tracks and DRC audio
+---------------------------------
+
+Some videos are dubbed: they have an audio stream, with the same itag, for each
+language. Audio streams also come with and without dynamic range compression
+(DRC). Streams say which they are with ``is_drc``, ``audio_track_name``
+(``"Spanish"``), ``audio_track_name_regionalized`` (``"Spanish (Latin
+America)"``, or ``"English (US) original"``), ``audio_track_language_id``
+(``"es"``), ``audio_track_language_id_regionalized`` (``"es-US"``),
+``includes_multiple_audio_tracks`` and ``is_default_audio_track``, which is
+true for the original track::
+
+    >>> yt.streams.filter(only_audio=True, is_drc=False, audio_track_name='Spanish')
+    >>> yt.streams.get_extra_audio_track_by_name('Spanish').get_audio_only()
+    >>> yt.streams.get_default_audio_track()  # without the dubbed audio streams
+    >>> yt.streams.get_extra_audio_track()    # only the dubbed audio streams, or None
+
+``get_audio_only()`` and ``get_by_itag()`` prefer the original track without DRC
+when several streams share an itag. Streams of a video with a single audio track
+have no track names, and ``is_default_audio_track`` is true. ``Stream`` also has
+``xtags``, ``width``, ``height``, ``durationMs`` and ``last_Modified``.
+
 Filtering for MP4 streams
 -------------------------
 
@@ -141,7 +186,8 @@ recommended order (also recorded as
 1. ``VISION_OS``: returns ``OK`` with direct adaptive URLs (downloads ``HTTP 200``).
 2. ``ANDROID_VR``: returns ``OK`` with direct URLs including progressive streams,
    but downloads return ``HTTP 403`` without a PO token.
-3. ``IOS``: returns ``OK`` with SABR-only metadata (no direct format URLs).
+3. ``IOS``: returns ``OK`` with SABR-only metadata (no direct format URLs);
+   see :ref:`sabr` below.
 
 To opt into fallback clients per ``YouTube`` instance, set
 ``yt.fallback_clients`` (and pass ``po_token_verifier`` if your fallback
@@ -149,6 +195,76 @@ client requires a PO token)::
 
     >>> yt = YouTube(url, po_token_verifier=my_po_token_verifier)
     >>> yt.fallback_clients = ['ANDROID_VR']
+
+.. _js:
+
+Clients that need deciphering (``pytube[js]``)
+----------------------------------------------
+
+``WEB``, ``MWEB``, ``TV``, ``TV_SIMPLY`` and ``WEB_SAFARI`` (and the other
+clients not listed above) get stream urls whose signature and ``n``
+parameter are computed by YouTube's player JavaScript. pytube's core stays
+free of dependencies and does not run it. To decipher them, install the
+extra::
+
+    $ pip install "pytube[js]"
+
+It installs `yt-dlp-ejs <https://github.com/yt-dlp/ejs>`_ (Unlicense, with MIT
+and ISC parts), the solver yt-dlp uses. You also need one JavaScript runtime
+on the ``PATH``: ``node`` (22 or later), ``deno`` (2.3 or later), ``bun`` or
+``quickjs``, looked up in that order. Node and Bun are tested; deno and
+quickjs are the solver's documented runtimes but unchecked here. Without the
+extra, or without a runtime, pytube falls back to its own Python deciphering,
+which only older players work with. When that fails too, it raises
+:class:`JSSolverUnavailable <pytube.exceptions.JSSolverUnavailable>` (an
+``ExtractError``) that says what to install; nothing else changes.
+
+These clients send the player's ``signatureTimestamp`` (also available as
+``YouTube.signature_timestamp``). ``YouTube.server_abr_streaming_url`` and
+``YouTube.video_playback_ustreamer_config`` return what a SABR download uses.
+Live results (26 Dec 2026, no PO token): ``TV``, ``TV_SIMPLY`` and
+``WEB_SAFARI`` return streams, but googlevideo answers ``HTTP 403`` to every
+one of them, direct or SABR, as it does for ``WEB``. They only download with
+a PO token your ``po_token_verifier`` supplies, so none is a default
+fallback.
+
+If a client's answer has no ``streamingData`` (a bot check, say), the
+clients in ``YouTube.fallback_clients`` are tried in turn.
+
+.. _sabr:
+
+Streams served through SABR
+---------------------------
+
+Some clients (``IOS``, for one) get no direct URLs. YouTube gives them a
+"server ABR" (SABR) endpoint instead, which pytube talks to the way
+YouTube's own player does. Those formats show up in ``yt.streams`` as
+usual, flagged with ``stream.is_sabr`` (their ``url`` is ``None``), and
+``download()``, ``stream_to_buffer()``, progress and complete callbacks,
+``atomic=True`` and merged video+audio streams all work on them::
+
+    >>> yt = YouTube(url, client='IOS')
+    >>> stream = yt.streams.get_audio_only()
+    >>> stream.is_sabr
+    True
+    >>> stream.download()
+
+The downloaded file is identical to what a direct URL gives. There is one
+catch. For nearly every video, YouTube lets a client without a PO token have
+only the first minute or so of each stream over SABR, then reports that stream
+protection isn't satisfied and stops sending media. pytube raises
+:class:`SABRAttestationRequired <pytube.exceptions.SABRAttestationRequired>`
+when that happens; a ``po_token_verifier`` is passed on to SABR requests, but
+it has to return a token YouTube accepts for the video. A token is tied to the
+kind of client it was made for (one from a web browser is no use to ``IOS``),
+and often to the video too. pytube doesn't make tokens. If you don't need a
+particular client, leave ``client`` alone: the default one gives direct URLs,
+which download in full without a token. The web clients' SABR urls also need
+their ``n`` parameter deciphered with base.js; with the ``pytube[js]`` extra
+(see :ref:`js`) pytube does that.
+
+The SABR exceptions all derive from
+:class:`SABRError <pytube.exceptions.SABRError>`.
 
 Downloading Streams
 ===================
@@ -167,3 +283,25 @@ returns ``None`` for one that isn't there.
 
 The download method has a number of different useful arguments, which are
 documented in the API reference here: :meth:`pytube.Stream.download`.
+
+To stop a download from outside, for instance from a GUI, pass an
+``interrupt_checker``: a function that is asked before each chunk is written,
+which is at most 1 MiB with one. When it returns ``True`` the download stops,
+the partly written file is removed, ``on_complete`` is not called and
+``download()`` returns ``None``::
+
+    >>> cancelled = False
+    >>> path = stream.download(interrupt_checker=lambda: cancelled)
+
+To process the bytes yourself, :meth:`iter_chunks() <pytube.Stream.iter_chunks>`
+yields them without writing a file, calling the progress callback as it goes.
+:class:`Buffer <pytube.Buffer>` collects a stream (or a text, such as captions)
+in memory, to pipe it on::
+
+    >>> from pytube import Buffer
+    >>> buffer = Buffer()
+    >>> buffer.download_in_buffer(yt.streams.get_audio_only())
+    >>> buffer.redirect_to_stdout()  # python script.py | ffplay -i -
+
+Downloads that are given ``max_retries`` also try again after a 5xx error from
+the server, and keep the bytes that arrived before a connection closed early.

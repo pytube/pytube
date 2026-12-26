@@ -7,6 +7,7 @@ from datetime import datetime
 from typing import Any
 from urllib.parse import parse_qs, quote, urlencode, urlparse
 
+from pytube import js as player_js
 from pytube.chapters import (
     Chapter,
     ChapterThumbnail,
@@ -15,7 +16,13 @@ from pytube.chapters import (
     StoryboardLevel,
 )
 from pytube.cipher import Cipher
-from pytube.exceptions import HTMLParseError, LiveStreamError, RegexMatchError
+from pytube.exceptions import (
+    ExtractError,
+    HTMLParseError,
+    JSSolverUnavailable,
+    LiveStreamError,
+    RegexMatchError,
+)
 from pytube.helpers import regex_search
 from pytube.metadata import YouTubeMetadata
 from pytube.parser import parse_for_all_objects, parse_for_object
@@ -444,15 +451,98 @@ def get_ytcfg(html: str) -> str:
     )
 
 
-def apply_signature(stream_manifest: dict, vid_info: dict, js: str) -> None:
-    """Apply the decrypted signature to the stream manifest.
+def signature_timestamp(js: str) -> int | None:
+    """The ``signatureTimestamp`` (``sts``) of the player's base.js, if any."""
+    found = re.search(r'(?:signatureTimestamp|sts)\s*[:=]\s*(\d{5})', js)
+    return int(found.group(1)) if found else None
+
+
+def apply_signature(
+    stream_manifest: dict, vid_info: dict, js: str, js_url: str | None = None
+) -> None:
+    """Apply the decrypted signature and ``n`` value to the stream manifest.
+
+    Uses the JavaScript solver of the ``pytube[js]`` extra when it is
+    installed, with a runtime on the PATH; otherwise pytube's own cipher.
 
     :param dict stream_manifest:
         Details of the media streams available.
     :param str js:
         The contents of the base.js asset file.
-
+    :param str js_url:
+        (Optional) Url of base.js, named in errors.
+    :raises JSSolverUnavailable:
+        If pytube's own cipher can't read the player and the extra is
+        missing; the message says how to install it.
     """
+    if player_js.available():
+        _apply_solved_signature(stream_manifest, vid_info, js, js_url)
+        return
+    try:
+        _apply_legacy_signature(stream_manifest, vid_info, js)
+    except (RegexMatchError, ExtractError, KeyError, IndexError) as e:
+        raise JSSolverUnavailable(
+            f'pytube\'s own cipher cannot read this player ({e})'
+        ) from e
+
+
+def _apply_solved_signature(
+    stream_manifest: dict, vid_info: dict, js: str, js_url: str | None
+) -> None:
+    streams = []
+    for stream in stream_manifest:
+        if 'url' not in stream:
+            if vid_info.get("playabilityStatus", {}).get("liveStreamability"):
+                raise LiveStreamError("UNKNOWN")
+            continue  # served through SABR
+        streams.append(stream)
+    n_values = [
+        query['n'][0] for query in (
+            parse_qs(urlparse(s['url']).query) for s in streams
+        ) if 'n' in query and 'ratebypass' not in query
+    ]
+    sigs = [s['s'] for s in streams if 's' in s]
+    n_answers, sig_answers = player_js.solve(
+        js, n=n_values, sig=sigs, js_url=js_url or 'the player'
+    )
+    for stream in streams:
+        url = stream['url']
+        if 's' in stream:
+            url = _set_query(url, stream.get('sp', 'sig'), sig_answers[stream['s']])
+        if 'ratebypass' not in parse_qs(urlparse(url).query):  # else unthrottled
+            url = _decipher_n(url, n_answers)
+        stream['url'] = url
+
+
+def _set_query(url: str, key: str, value: str) -> str:
+    parsed = urlparse(url)
+    query = parse_qs(parsed.query)
+    query[key] = [value]
+    return parsed._replace(query=urlencode(query, doseq=True)).geturl()
+
+
+def _decipher_n(url: str, answers: dict[str, str]) -> str:
+    n = parse_qs(urlparse(url).query).get('n')
+    return _set_query(url, 'n', answers[n[0]]) if n and n[0] in answers else url
+
+
+def apply_n_to_url(url: str, js: str, js_url: str | None = None) -> str:
+    """Decipher the ``n`` value of one url, e.g. the SABR server's.
+
+    Returns the url as it is if it has no ``n``, and also if the solver
+    isn't available (a ``pytube[js]`` extra that is not installed).
+    """
+    n = parse_qs(urlparse(url).query).get('n')
+    if not n or not player_js.available():
+        return url
+    answers, _ = player_js.solve(js, n=n, js_url=js_url or 'the player')
+    return _decipher_n(url, answers)
+
+
+def _apply_legacy_signature(
+    stream_manifest: dict, vid_info: dict, js: str
+) -> None:
+    """Decipher with pytube's own cipher, which older players work with."""
     cipher = Cipher(js=js)
 
     for i, stream in enumerate(stream_manifest):
@@ -501,6 +591,32 @@ def apply_signature(stream_manifest: dict, vid_info: dict, js: str) -> None:
         stream_manifest[i]["url"] = url
 
 
+def apply_po_token(stream_manifest: list, vid_info: dict, po_token: str) -> None:
+    """Add the PO token to the stream urls as the ``pot`` parameter.
+
+    googlevideo.com refuses the streams of the clients that need a PO token
+    without it. A ``pot`` the url already has is replaced; the rest of the
+    url is left as it is.
+
+    :param list stream_manifest:
+        Details of the media streams available.
+    :param dict vid_info:
+        The player response the streams came from.
+    :param str po_token:
+        The PO token, as given by the PO token verifier.
+
+    """
+    pot = urlencode({'pot': po_token})
+    for stream in stream_manifest:
+        url = stream.get('url')
+        if not url:
+            # Formats served only through server ABR have no url.
+            continue
+        path, _, query = url.partition('?')
+        params = [p for p in query.split('&') if p and not p.startswith('pot=')]
+        stream['url'] = f'{path}?{"&".join([*params, pot])}'
+
+
 def apply_descrambler(stream_data: dict) -> None:
     """Apply various in-place transforms to YouTube's media stream data.
 
@@ -536,6 +652,7 @@ def apply_descrambler(stream_data: dict) -> None:
                 cipher_url = parse_qs(data['signatureCipher'])
                 data['url'] = cipher_url['url'][0]
                 data['s'] = cipher_url['s'][0]
+                data['sp'] = cipher_url.get('sp', ['sig'])[0]
         data['is_otf'] = data.get('type') == 'FORMAT_STREAM_TYPE_OTF'
 
     logger.debug("applying descrambler")
@@ -553,7 +670,10 @@ def initial_data(watch_html: str) -> str:
     """
     patterns = [
         r"window\[['\"]ytInitialData['\"]]\s*=\s*",
-        r"ytInitialData\s*=\s*"
+        r"ytInitialData\s*=\s*",
+        # Some pages only carry it as JSON in an element, which a script
+        # copies into window.ytInitialData in the browser.
+        r"<script[^>]*\bid=\"yt-initial-data\"[^>]*>\s*",
     ]
     for pattern in patterns:
         try:
@@ -799,6 +919,42 @@ def chapters(initial_data: dict, length_seconds: int = 0) -> list[Chapter]:
     ]
 
 
+def _timestamp_markers(initial_data: dict) -> list[dict]:
+    """Return the titled ``MARKER_TYPE_TIMESTAMPS`` markers of the page.
+
+    They sit in ``frameworkUpdates`` entity mutations. Markers without a
+    title are left out: YouTube also files quiz markers under this type, and a
+    key moment needs a name.
+    """
+    mutations = (
+        initial_data.get("frameworkUpdates", {})
+        .get("entityBatchUpdate", {})
+        .get("mutations", [])
+    )
+    if not isinstance(mutations, list):
+        return []
+    for mutation in mutations:
+        if not isinstance(mutation, dict):
+            continue
+        markers_list = (
+            mutation.get("payload", {})
+            .get("macroMarkersListEntity", {})
+            .get("markersList", {})
+        )
+        if (
+            not isinstance(markers_list, dict)
+            or markers_list.get("markerType") != "MARKER_TYPE_TIMESTAMPS"
+        ):
+            continue
+        markers = [
+            m for m in markers_list.get("markers") or []
+            if isinstance(m, dict) and _extract_simple_text(m.get("title"))
+        ]
+        if markers:
+            return markers
+    return []
+
+
 def key_moments(initial_data: dict, length_seconds: int = 0) -> list[KeyMoment]:
     """Extract video key moments from ``ytInitialData``.
 
@@ -847,6 +1003,9 @@ def key_moments(initial_data: dict, length_seconds: int = 0) -> list[KeyMoment]:
                 if isinstance(contents, list) and contents:
                     raw_items = contents
                     break
+
+    if not raw_items:
+        raw_items = _timestamp_markers(initial_data)
 
     parsed: list[tuple[str, int, int | None, list[ChapterThumbnail]]] = []
     for item in raw_items:

@@ -16,6 +16,18 @@ To download videos that YouTube serves as separate video and audio streams
 ``ffmpeg`` is on your ``PATH``. Audio-only and single-stream downloads don't
 need it.
 
+Clients that need JavaScript (optional)
+---------------------------------------
+
+Some InnerTube clients (``WEB``, ``TV``, ``WEB_SAFARI``, ...) return
+signatures and ``n`` values that only YouTube's player JavaScript can solve.
+Install the extra and a JavaScript runtime (``node``, ``deno``, ``bun`` or
+``quickjs``) on your ``PATH`` to use them::
+
+    $ pip install "pytube[js]"
+
+See :ref:`js`.
+
 Get the Source Code
 -------------------
 

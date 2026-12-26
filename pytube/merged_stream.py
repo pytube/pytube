@@ -14,11 +14,12 @@ import os
 import shutil
 import subprocess  # nosec
 import tempfile
+from collections.abc import Callable
 from datetime import datetime
 from typing import BinaryIO
 
 from pytube import exceptions
-from pytube.helpers import safe_filename, target_directory
+from pytube.helpers import move_into_place, safe_filename, target_directory
 from pytube.streams import Stream, _size_in_units
 
 logger = logging.getLogger(__name__)
@@ -206,7 +207,18 @@ class MergedStream:
         video = getattr(self.video_stream._monostate, 'video_id', None)
         if not video:
             video = safe_filename(self.title)
-        return f'{video}:{self.video_stream.itag}+{self.audio_stream.itag}'
+        source = f'{video}:{self.video_stream.itag}+{self.audio_stream.itag}'
+        # The same itag is also served as dubbed and as DRC audio. Only the
+        # original track keeps the plain source, which files already carry.
+        audio = self.audio_stream
+        if not audio.is_default_audio_track:
+            source += ':' + (
+                audio.audio_track_language_id_regionalized
+                or audio.audio_track_name or 'dubbed'
+            )
+        if audio.is_drc:
+            source += ':drc'
+        return source
 
     @property
     def _legacy_merge_tag(self) -> str:
@@ -262,7 +274,8 @@ class MergedStream:
         timeout: int | None = None,
         max_retries: int | None = 0,
         atomic: bool = False,
-    ) -> str:
+        interrupt_checker: Callable[[], bool] | None = None,
+    ) -> str | None:
         """Download both streams and merge them into one file with ffmpeg.
 
         Takes the same arguments as :meth:`Stream.download
@@ -271,15 +284,17 @@ class MergedStream:
         is moved into place only once ffmpeg succeeds, so an interrupted or
         failed merge leaves nothing at the output path. The on_progress
         callback is called for each part as it downloads, and on_complete
-        once, with this MergedStream and the merged file.
+        once, with this MergedStream and the merged file. If
+        ``interrupt_checker`` returns True the download stops, nothing is
+        left behind, on_complete isn't called and None is returned.
 
         :raises FFmpegNotFound:
             If ffmpeg isn't installed. Nothing is downloaded then.
         :raises FFmpegError:
             If ffmpeg fails to merge the parts.
         :returns:
-            Path to the merged file
-        :rtype: str
+            Path to the merged file, or None if it was interrupted
+        :rtype: str or None
         """
         ffmpeg = ffmpeg_path()
         if ffmpeg is None:
@@ -295,7 +310,10 @@ class MergedStream:
             self._on_complete(file_path)
             return file_path
 
-        self._merge(ffmpeg, file_path, timeout, max_retries)
+        if not self._merge(
+            ffmpeg, file_path, timeout, max_retries, interrupt_checker
+        ):
+            return None
         self._on_complete(file_path)
         return file_path
 
@@ -304,30 +322,41 @@ class MergedStream:
         ffmpeg: str,
         file_path: str,
         timeout: int | None = None,
-        max_retries: int | None = 0
-    ) -> None:
+        max_retries: int | None = 0,
+        interrupt_checker: Callable[[], bool] | None = None,
+    ) -> bool:
         """Download the parts and merge them into file_path.
 
         An existing file at file_path is replaced only if it is writable,
         as Stream.download would need, and the new file takes its mode.
+        Returns False, with nothing written, if interrupt_checker stopped it.
         """
         _check_replaceable(file_path)
         staging = tempfile.mkdtemp(
             prefix='.pytube-merge-', dir=os.path.dirname(file_path)
         )
         try:
-            parts = [
-                _part(stream).download(
+            # Only given when there is one, as for Stream.download.
+            extra = (
+                {'interrupt_checker': interrupt_checker} if interrupt_checker else {}
+            )
+            parts = []
+            for kind, stream in (
+                ('video', self.video_stream), ('audio', self.audio_stream)
+            ):
+                part = _part(stream).download(
                     output_path=staging,
                     filename=f'{kind}.{stream.subtype}',
                     skip_existing=False,
                     timeout=timeout,
                     max_retries=max_retries,
+                    **extra,
                 )
-                for kind, stream in (
-                    ('video', self.video_stream), ('audio', self.audio_stream)
-                )
-            ]
+                if part is None:  # interrupted: don't start the next part
+                    return False
+                parts.append(part)
+            if interrupt_checker and interrupt_checker():
+                return False
             merged = os.path.join(staging, f'merged.{self.subtype}')
             command = [
                 ffmpeg, '-y', '-loglevel', 'error',
@@ -345,15 +374,18 @@ class MergedStream:
                 raise exceptions.FFmpegError(
                     result.returncode, result.stderr.strip()
                 )
+            if interrupt_checker and interrupt_checker():  # ffmpeg took a while
+                return False
             # Checked again: the downloads can take a while.
             _check_replaceable(file_path)
             if os.path.exists(file_path):
                 shutil.copymode(file_path, merged)
-            os.replace(merged, file_path)
+            move_into_place(merged, file_path)
+            return True
         finally:
             shutil.rmtree(staging, ignore_errors=True)
 
-    def stream_to_buffer(self, buffer: BinaryIO) -> None:
+    def stream_to_buffer(self, buffer: BinaryIO, max_retries: int = 0) -> None:
         """Write the merged media to a buffer.
 
         The parts are merged in a temporary directory first, since ffmpeg
@@ -364,7 +396,7 @@ class MergedStream:
             raise exceptions.FFmpegNotFound(self.video_stream.itag)
         with tempfile.TemporaryDirectory(prefix='pytube-merge-') as directory:
             path = os.path.join(directory, f'merged.{self.subtype}')
-            self._merge(ffmpeg, path)
+            self._merge(ffmpeg, path, max_retries=max_retries)
             with open(path, 'rb') as fh:
                 shutil.copyfileobj(fh, buffer)
         self._on_complete(None)
