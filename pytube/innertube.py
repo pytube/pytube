@@ -9,6 +9,7 @@ import copy
 import json
 import os
 import pathlib
+import socket
 import tempfile
 import time
 from urllib import parse
@@ -309,15 +310,19 @@ _default_clients = {
 # VISION_OS is pytubefix's default. Its stream urls download without a PO
 # token or base.js, but it returns adaptive formats only, so there is no
 # progressive stream. pytubefix's other fallbacks don't work without its
-# Node.js and SABR code: TV needs base.js deciphering, and IOS returns only
-# server ABR formats with no urls. ANDROID_VR returns direct urls, but they
-# answered 403 when downloaded (21 Dec 2026), so no fallback is set by
-# default. Set ``YouTube.fallback_clients`` to try others.
+# Node.js: TV needs base.js deciphering. IOS returns only server ABR (SABR)
+# formats with no urls, which pytube downloads through ``pytube.sabr``, but
+# YouTube serves only the first minute or so of nearly every video that way
+# without a PO token (26 Dec 2026), so it isn't a default fallback. ANDROID_VR
+# returns direct urls, but they answered 403 when downloaded (21 Dec 2026),
+# so no fallback is set by default. Set ``YouTube.fallback_clients`` to try
+# others.
 DEFAULT_CLIENT = 'VISION_OS'
 # Live-tested order as of Dec 2026:
 # 1. VISION_OS: OK, direct adaptive URLs, downloads HTTP 200 without PO token
 # 2. ANDROID_VR: OK, direct URLs (incl. progressive), needs PO token (HTTP 403)
-# 3. IOS: OK, SABR-only (no direct URLs)
+# 3. IOS: OK, SABR-only (no direct URLs); downloads in full for the few videos
+#    YouTube doesn't attest, otherwise stops after about a minute
 # All other 13 built-in clients return UNPLAYABLE/LOGIN_REQUIRED/ERROR/400/403/404.
 RECOMMENDED_FALLBACK_ORDER = ('VISION_OS', 'ANDROID_VR', 'IOS')
 FALLBACK_CLIENTS = ()
@@ -557,7 +562,9 @@ class InnerTube:
             'racyCheckOk': True
         }
 
-    def _call_api(self, endpoint, query, data):
+    def _call_api(
+        self, endpoint, query, data, timeout=socket._GLOBAL_DEFAULT_TIMEOUT
+    ):
         """Make a request to a given endpoint with the provided query parameters and data."""
         # Remove the API key if oauth is being used.
         if self.use_oauth:
@@ -582,18 +589,48 @@ class InnerTube:
             endpoint_url,
             'POST',
             headers=headers,
-            data=data
+            data=data,
+            timeout=timeout,
         )
         return json.loads(response.read())
 
-    def browse(self):
+    def browse(
+        self,
+        continuation=None,
+        visitor_data=None,
+        browse_id=None,
+        params=None,
+    ):
         """Make a request to the browse endpoint.
 
-        TODO: Figure out how we can use this
+        Either fetch a page with ``browse_id`` (and optionally the tab's
+        ``params``), or the next page of a list with ``continuation``.
+
+        :param Optional[str] continuation:
+            Continuation token from the previous response.
+        :param Optional[str] visitor_data:
+            The ``visitorData`` of the page the continuation came from.
+            YouTube may ignore continuations sent without it.
+        :param Optional[str] browse_id:
+            Id of a channel (``UC...``) or playlist (``VL...``) to browse.
+        :param Optional[str] params:
+            Encoded tab or filter parameters for ``browse_id``.
+        :rtype: dict
+        :returns:
+            Raw browse results.
         """
-        # endpoint = f'{self.base_url}/browse'  # noqa:E800
-        ...
-        # return self._call_api(endpoint, query, self.base_data)  # noqa:E800
+        endpoint = f'{self.base_url}/browse'
+        query = {'key': self.api_key, 'prettyPrint': 'false'}
+        self.insert_visitor_data(visitor_data)
+        data = {}
+        if continuation:
+            data['continuation'] = continuation
+        if browse_id:
+            data['browseId'] = browse_id
+        if params:
+            data['params'] = params
+        data.update(self.base_data)
+        return self._call_api(endpoint, query, data)
 
     def config(self):
         """Make a request to the config endpoint.
@@ -613,27 +650,54 @@ class InnerTube:
         ...
         # return self._call_api(endpoint, query, self.base_data)  # noqa:E800
 
-    def next(self, video_id):
+    def next(
+        self,
+        video_id=None,
+        continuation=None,
+        playlist_id=None,
+        timeout=socket._GLOBAL_DEFAULT_TIMEOUT,
+    ):
         """Make a request to the next endpoint.
 
-        :param str video_id:
+        :param Optional[str] video_id:
             The video id to get next info for.
+        :param Optional[str] continuation:
+            Continuation token for the next page of a watch panel.
+        :param Optional[str] playlist_id:
+            Playlist to load the watch panel for, with ``video_id`` as the
+            current video.
+        :param Optional[float] timeout:
+            Seconds before the request times out. Defaults to no limit.
         :rtype: dict
         :returns:
             Raw next info results.
         """
         endpoint = f'{self.base_url}/next'
-        query = {
-            'videoId': video_id,
-        }
-        query.update(self.base_params)
-        return self._call_api(endpoint, query, self.base_data)
+        data = {}
+        if video_id:
+            data['videoId'] = video_id
+        if playlist_id:
+            data['playlistId'] = playlist_id
+        if continuation:
+            data['continuation'] = continuation
+        data.update(self.base_data)
+        return self._call_api(endpoint, self.base_params, data, timeout)
 
-    def player(self, video_id):
+    def player(
+        self,
+        video_id,
+        reload_token=None,
+        timeout=socket._GLOBAL_DEFAULT_TIMEOUT,
+    ):
         """Make a request to the player endpoint.
 
         :param str video_id:
             The video id to get player info for.
+        :param str reload_token:
+            (Optional) The ``reloadPlaybackParams`` token of a SABR server's
+            request to reload the player response.
+        :param Optional[float] timeout:
+            Seconds before the request times out. Defaults to no limit.
         :rtype: dict
         :returns:
             Raw player info results.
@@ -649,8 +713,16 @@ class InnerTube:
         }
         if self.po_token:
             data['serviceIntegrityDimensions'] = {'poToken': self.po_token}
+        if reload_token:
+            data['playbackContext'] = {
+                'reloadPlaybackContext': {
+                    'reloadPlaybackParams': {'token': reload_token}
+                }
+            }
         data.update(self.base_data)
-        return self._call_api(endpoint, query, data)
+        if timeout is socket._GLOBAL_DEFAULT_TIMEOUT:
+            return self._call_api(endpoint, query, data)
+        return self._call_api(endpoint, query, data, timeout=timeout)
 
     def search(self, search_query, continuation=None, search_params=None):
         """Make a request to the search endpoint.

@@ -56,6 +56,45 @@ example, ``'EgIQAQ=='`` filters to videos only)::
     >>> len(s.results)
     20
 
+Filtering and sorting
+---------------------
+
+Instead of encoded ``params``, build the filter with
+:class:`Filter <pytube.contrib.search.Filter>`::
+
+    >>> from pytube.contrib.search import Filter, Search
+    >>> filters = (
+    ...     Filter.create()
+    ...     .type(Filter.Type.VIDEO)
+    ...     .duration(Filter.Duration.UNDER_4_MINUTES)
+    ...     .upload_date(Filter.UploadDate.THIS_WEEK)
+    ...     .feature([Filter.Features._4K, Filter.Features.HDR])
+    ...     .sort_by(Filter.SortBy.VIEW_COUNT)
+    ... )
+    >>> s = Search('python tutorial', filters=filters)
+
+``filters`` and ``params`` can't be used together. The filter is sent with the
+first request only, because the token for the next results already holds it.
+
+All kinds of results
+--------------------
+
+``.results`` (also ``.videos``) holds the videos only. The same search also
+returns Shorts, playlists and channels, which are kept apart in
+``.shorts``, ``.playlist`` and ``.channel``, and all together, in the order
+YouTube gave them, in ``.all``. They make no further requests and grow with
+``.get_next_results()`` as ``.results`` does::
+
+    >>> s = Search('minecraft')
+    >>> s.results
+    >>> len(s.videos), len(s.shorts), len(s.playlist), len(s.channel)
+    (20, 25, 0, 1)
+    >>> s.all[0]
+    <pytube.contrib.channel.Channel object>
+
+``Search`` also takes ``proxies``, and ``client`` and ``po_token_verifier``,
+which the objects it makes use to fetch their streams.
+
 Searching Playlists and Channels
 --------------------------------
 
