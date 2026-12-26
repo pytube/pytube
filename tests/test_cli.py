@@ -594,3 +594,15 @@ def test_action_flag_skips_default_download(
     cli._perform_args_on_youtube(youtube, args)
     download_highest.assert_not_called()
     download_by_itag.assert_called_once()
+
+
+@mock.patch("pytube.cli._ffmpeg_downloader")
+def test_ffmpeg_process_prefers_h264_at_a_resolution(_ffmpeg_downloader):
+    av1 = MagicMock(video_codec="av01.0.04M.08")
+    h264 = MagicMock(video_codec="avc1.4d401f")
+    matches = MagicMock()
+    matches.__iter__.return_value = [av1, h264]
+    youtube = MagicMock()
+    youtube.streams.filter.return_value = matches
+    cli.ffmpeg_process(youtube, "480p", "/target")
+    assert _ffmpeg_downloader.call_args.kwargs["video_stream"] is h264

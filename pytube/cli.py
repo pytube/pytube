@@ -344,9 +344,14 @@ def ffmpeg_process(
         else:
             video_stream = highest_quality_stream
     else:
-        video_stream = youtube.streams.filter(
+        mp4 = youtube.streams.filter(
             progressive=False, resolution=resolution, subtype="mp4"
-        ).first()
+        )
+        # H.264, which plays almost everywhere, if the resolution has it.
+        video_stream = next(
+            (s for s in mp4 if (s.video_codec or "").startswith("avc1")),
+            mp4.first(),
+        )
         if not video_stream:
             video_stream = youtube.streams.filter(
                 progressive=False, resolution=resolution
