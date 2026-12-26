@@ -81,10 +81,13 @@ temporary directory and replaces the output path only after FFmpeg succeeds::
 
 A download whose size is unknown can't be checked against it, so it never ends
 quietly part way. A SABR stream YouTube gave no size for is always downloaded
-atomically. A stream that stops while neither the server nor the url has said
-how long it is raises
+atomically, and is whole once its last numbered segment has arrived. A direct
+stream whose size neither the server nor the url has said is whole once an
+answer arrives in full holding less than was asked for, and the server then has
+nothing more. One that stops any other way raises
 :class:`UnconfirmedDownload <pytube.exceptions.UnconfirmedDownload>`, and
-``download`` leaves no partial file behind. It is a subclass of
+``download`` leaves no partial file behind. This includes the rare stream that
+ends exactly where a request does, which looks the same as one cut off there. It is a subclass of
 ``MaxRetriesExceeded``. There is no resuming: without the size, nothing could
 show that a resumed file is whole.
 
