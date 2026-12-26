@@ -594,3 +594,44 @@ def test_action_flag_skips_default_download(
     cli._perform_args_on_youtube(youtube, args)
     download_highest.assert_not_called()
     download_by_itag.assert_called_once()
+
+
+@mock.patch("pytube.cli._ffmpeg_downloader")
+def test_ffmpeg_process_prefers_h264_at_a_resolution(_ffmpeg_downloader):
+    av1 = MagicMock(video_codec="av01.0.04M.08")
+    h264 = MagicMock(video_codec="avc1.4d401f")
+    matches = MagicMock()
+    matches.__iter__.return_value = [av1, h264]
+    youtube = MagicMock()
+    youtube.streams.filter.return_value = matches
+    cli.ffmpeg_process(youtube, "480p", "/target")
+    assert _ffmpeg_downloader.call_args.kwargs["video_stream"] is h264
+
+
+@pytest.mark.parametrize("returncode, left", [(0, []), (1, ["a", "v"])])
+@mock.patch("pytube.cli.subprocess.run")
+@mock.patch("pytube.cli._download")
+def test_ffmpeg_downloader_merges_the_files_it_downloaded(
+    download, run, returncode, left, tmp_path
+):
+    target = str(tmp_path)
+    video = MagicMock(title="title", subtype="mp4")
+    audio = MagicMock(title="title", subtype="webm")
+
+    def write(stream, target, filename):
+        with open(os.path.join(target, filename), "wb") as fh:
+            fh.write(b"media")
+
+    def merge(command):
+        assert os.path.isfile(command[2])
+        assert os.path.isfile(command[4])
+        return MagicMock(returncode=returncode)
+
+    download.side_effect = write
+    run.side_effect = merge
+
+    cli._ffmpeg_downloader(audio, video, target)
+
+    # The two parts go only once they are inside the merged file.
+    expected = {"a": "title_audio_0.webm", "v": "title_video_0.mp4"}
+    assert sorted(os.listdir(target)) == [expected[part] for part in left]

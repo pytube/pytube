@@ -11,7 +11,7 @@ import subprocess  # nosec
 import sys
 
 import pytube.exceptions as exceptions
-from pytube import CaptionQuery, Playlist, Stream, YouTube, __version__
+from pytube import CaptionQuery, MergedStream, Playlist, Stream, YouTube, __version__
 from pytube.helpers import safe_filename, setup_logger
 
 logger = logging.getLogger(__name__)
@@ -261,6 +261,8 @@ def on_progress(
     stream: Stream, chunk: bytes, bytes_remaining: int
 ) -> None:  # pylint: disable=W0613
     filesize = stream.filesize
+    if not filesize:  # a SABR stream YouTube gave no size for: no bar to draw
+        return
     bytes_received = filesize - bytes_remaining
     display_progress_bar(bytes_received, filesize)
 
@@ -270,8 +272,15 @@ def _download(
     target: str | None = None,
     filename: str | None = None,
 ) -> None:
-    filesize_megabytes = stream.filesize // 1048576
-    print(f"{filename or stream.default_filename} | {filesize_megabytes} MB")
+    filesize = stream.filesize
+    # 0 is a SABR stream YouTube gave no size for, alone or in a merge.
+    parts = (
+        (stream.video_stream, stream.audio_stream)
+        if isinstance(stream, MergedStream) else (stream,)
+    )
+    known = all(part.filesize for part in parts)
+    size = f"{filesize // 1048576} MB" if known else "unknown size"
+    print(f"{filename or stream.default_filename} | {size}")
     file_path = stream.get_file_path(filename=filename, output_path=target)
     if stream.exists_at_path(file_path):
         print(f"Already downloaded at:\n{file_path}")
@@ -335,9 +344,14 @@ def ffmpeg_process(
         else:
             video_stream = highest_quality_stream
     else:
-        video_stream = youtube.streams.filter(
+        mp4 = youtube.streams.filter(
             progressive=False, resolution=resolution, subtype="mp4"
-        ).first()
+        )
+        # H.264, which plays almost everywhere, if the resolution has it.
+        video_stream = next(
+            (s for s in mp4 if (s.video_codec or "").startswith("avc1")),
+            mp4.first(),
+        )
         if not video_stream:
             video_stream = youtube.streams.filter(
                 progressive=False, resolution=resolution
@@ -389,21 +403,21 @@ def _ffmpeg_downloader(
         "audio",
         target=target,
     )
-    _download(stream=video_stream, target=target, filename=video_unique_name)
+    # download() takes the name as it is, so it has to carry the extension
+    # that ffmpeg is told to read.
+    video_name = f"{video_unique_name}.{video_stream.subtype}"
+    audio_name = f"{audio_unique_name}.{audio_stream.subtype}"
+    _download(stream=video_stream, target=target, filename=video_name)
     print("Loading audio...")
-    _download(stream=audio_stream, target=target, filename=audio_unique_name)
+    _download(stream=audio_stream, target=target, filename=audio_name)
 
-    video_path = os.path.join(
-        target, f"{video_unique_name}.{video_stream.subtype}"
-    )
-    audio_path = os.path.join(
-        target, f"{audio_unique_name}.{audio_stream.subtype}"
-    )
+    video_path = os.path.join(target, video_name)
+    audio_path = os.path.join(target, audio_name)
     final_path = os.path.join(
         target, f"{safe_filename(video_stream.title)}.{video_stream.subtype}"
     )
 
-    subprocess.run(  # nosec
+    merge = subprocess.run(  # nosec
         [
             "ffmpeg",
             "-i",
@@ -415,6 +429,9 @@ def _ffmpeg_downloader(
             final_path,
         ]
     )
+    if getattr(merge, "returncode", 0):
+        print(f"ffmpeg failed; kept {video_path} and {audio_path}")
+        return
     os.unlink(video_path)
     os.unlink(audio_path)
 

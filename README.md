@@ -34,11 +34,13 @@ Furthermore, *pytube* includes a command-line utility, allowing you to download 
 
 - Support for both progressive & DASH streams, merging DASH video and audio with ffmpeg when it's installed
 - Atomic stream downloads (`download(atomic=True)`) to avoid leaving partial data at the destination (abrupt termination such as SIGTERM may still leave a temporary file)
-- Support for downloading complete playlists and searching videos, playlists, and channels
+- Dubbed audio tracks and DRC audio (`is_drc`, `audio_track_name`, `get_extra_audio_track()`), cancellable downloads (`interrupt_checker`), `Stream.iter_chunks()` and a `Buffer` for piping, and specific exceptions for bot checks, region blocks, copyright and removed videos
+- Optional `pip install "pytube[js]"` (with node, deno, bun or quickjs on the PATH) to decipher signatures and `n` values for the `WEB`, `TV`, `TV_SIMPLY` and `WEB_SAFARI` clients; core pytube stays dependency-free
+- Support for downloading long playlists and channels (videos, Shorts, live streams, releases, playlists, home), and searching videos, Shorts, playlists, and channels with filters
 - Easily register ``on_download_progress`` & ``on_download_complete`` callbacks
 - Command-line interface included
 - Caption track support with `.srt`, WebVTT (`.vtt`), plain-text, and JSON export helpers
-- Video metadata including chapters, key moments, heatmaps, all thumbnail sizes, and storyboard sprite sheets
+- Video metadata including likes, chapters, key moments, heatmaps, all thumbnail sizes, and storyboard sprite sheets
 - Configurable OAuth token cache directory (`PYTUBE_OAUTH_CACHE_DIR` env var for `YouTube`, or `cache_dir` argument on `InnerTube`) and pluggable `po_token_verifier` hook
 - Multi-language documentation (`EN` | `ES` | `PT-BR` | `中文`)
 - No third-party dependencies

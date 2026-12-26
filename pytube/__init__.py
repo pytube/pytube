@@ -10,7 +10,9 @@ __js__ = None
 __js_url__ = None
 
 from pytube.version import __version__
+from pytube.info import info
 from pytube.streams import Stream
+from pytube.buffer import Buffer
 from pytube.merged_stream import MergedStream
 from pytube.captions import Caption
 from pytube.chapters import (
