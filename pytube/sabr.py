@@ -394,13 +394,23 @@ class SabrSource:
                     client_info[key] = str(client[key])
             user_agent = innertube.header.get("User-Agent")
 
+        token = None
+        if po_token:
+            try:
+                token = _b64decode(po_token)
+            except ValueError:
+                # Listing the streams, and direct urls, still work without it.
+                logger.warning(
+                    "po_token isn't base64, so SABR requests go without it"
+                )
+
         return cls(
             url=streaming_data["serverAbrStreamingUrl"],
             ustreamer_config=_b64decode(config),
             formats=tuple(formats),
             client_info=client_info,
             user_agent=user_agent,
-            po_token=_b64decode(po_token) if po_token else None,
+            po_token=token,
         )
 
     def update(self, fresh: "SabrSource") -> None:
@@ -867,6 +877,13 @@ class SabrDownload:
         self.contexts.clear()
         self.sending.clear()
 
+    def _unattested(self) -> exceptions.SABRAttestationRequired:
+        return exceptions.SABRAttestationRequired(
+            token_sent=bool(self.source.po_token),
+            reached_ms=self._buffered_end_ms,
+            duration_ms=self.target.duration_ms,
+        )
+
     def __iter__(self) -> Iterator[bytes]:
         while not self.complete:
             if self.requests >= MAX_REQUESTS:
@@ -895,12 +912,12 @@ class SabrDownload:
                 self._buffered_end_ms, self.backoff_ms, self.protection_status,
             )
             if self.protection_status == 3:
-                raise exceptions.SABRAttestationRequired()
+                raise self._unattested()
             if (self._next, len(self._pending)) == before:
                 self._empty += 1
                 if self._empty >= MAX_EMPTY_RESPONSES:
                     if self.protection_status != 1:
-                        raise exceptions.SABRAttestationRequired()
+                        raise self._unattested()
                     raise exceptions.SABRStalled(self.requests)
             else:
                 self._empty = 0

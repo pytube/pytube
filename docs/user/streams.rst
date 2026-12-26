@@ -80,8 +80,9 @@ temporary directory and replaces the output path only after FFmpeg succeeds::
     >>> stream.download(atomic=True)
 
 A download whose size is unknown can't be checked against it, so it never ends
-quietly part way. A SABR stream YouTube gave no size for is always downloaded
-atomically, and is whole once its last numbered segment has arrived. A direct
+quietly part way. A SABR stream is always downloaded atomically, so one that
+YouTube stops part way leaves no file behind; one it gave no size for is whole
+once its last numbered segment has arrived. A direct
 stream whose size neither the server nor the url has said is whole once an
 answer arrives in full holding less than was asked for, and the server then has
 nothing more. One that stops any other way raises
@@ -254,9 +255,13 @@ only the first minute or so of each stream over SABR, then reports that stream
 protection isn't satisfied and stops sending media. pytube raises
 :class:`SABRAttestationRequired <pytube.exceptions.SABRAttestationRequired>`
 when that happens; a ``po_token_verifier`` is passed on to SABR requests, but
-it has to return a token YouTube accepts for the video. The web clients'
-SABR urls also need their ``n`` parameter deciphered with base.js; with the
-``pytube[js]`` extra (see :ref:`js`) pytube does that.
+it has to return a token YouTube accepts for the video. A token is tied to the
+kind of client it was made for (one from a web browser is no use to ``IOS``),
+and often to the video too. pytube doesn't make tokens. If you don't need a
+particular client, leave ``client`` alone: the default one gives direct URLs,
+which download in full without a token. The web clients' SABR urls also need
+their ``n`` parameter deciphered with base.js; with the ``pytube[js]`` extra
+(see :ref:`js`) pytube does that.
 
 The SABR exceptions all derive from
 :class:`SABRError <pytube.exceptions.SABRError>`.
