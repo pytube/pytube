@@ -384,9 +384,9 @@ def test_download_end_to_end(execute, stream, tmp_path, recorded_player_response
     stream.return_value = iter([b'abc', b'def'])
 
     yt = YouTube(VIDEO_URL)
-    path = yt.streams.get_highest_resolution().download(
-        output_path=str(tmp_path), filename='video.mp4'
-    )
+    video = yt.streams.get_highest_resolution()
+    video._filesize = 6  # what the mocked download delivers
+    path = video.download(output_path=str(tmp_path), filename='video.mp4')
     with open(path, 'rb') as fh:
         assert fh.read() == b'abcdef'
     # The stream url is the one YouTube returned, unchanged

@@ -635,3 +635,45 @@ def test_ffmpeg_downloader_merges_the_files_it_downloaded(
     # The two parts go only once they are inside the merged file.
     expected = {"a": "title_audio_0.webm", "v": "title_video_0.mp4"}
     assert sorted(os.listdir(target)) == [expected[part] for part in left]
+
+
+@pytest.mark.parametrize("had_one, stops", [
+    (False, 1), (False, KeyboardInterrupt), (True, 1),
+])
+@mock.patch("pytube.cli.subprocess.run")
+@mock.patch("pytube.cli._download")
+def test_ffmpeg_downloader_leaves_no_half_merged_file(
+    download, run, had_one, stops, tmp_path
+):
+    target = str(tmp_path)
+    video = MagicMock(title="title", subtype="mp4")
+    audio = MagicMock(title="title", subtype="webm")
+    final = tmp_path / "title.mp4"
+    if had_one:
+        final.write_bytes(b"an earlier file")
+
+    def write(stream, target, filename):
+        with open(os.path.join(target, filename), "wb") as fh:
+            fh.write(b"media")
+
+    def merge(command):
+        if not had_one:  # with one there, ffmpeg asks first: answered "no"
+            with open(command[-1], "wb") as fh:
+                fh.write(b"half")
+        if stops is KeyboardInterrupt:
+            raise KeyboardInterrupt
+        return MagicMock(returncode=stops)
+
+    download.side_effect = write
+    run.side_effect = merge
+
+    if stops is KeyboardInterrupt:
+        with pytest.raises(KeyboardInterrupt):
+            cli._ffmpeg_downloader(audio, video, target)
+    else:
+        cli._ffmpeg_downloader(audio, video, target)
+
+    assert final.exists() is had_one
+    if had_one:
+        assert final.read_bytes() == b"an earlier file"
+    assert (tmp_path / "title_video_0.mp4").exists()
