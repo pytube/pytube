@@ -1,6 +1,7 @@
 import io
 import os
 import random
+import struct
 import threading
 from datetime import datetime
 from unittest import mock
@@ -905,3 +906,32 @@ def test_download_keeps_permissions_changed_while_it_ran(
         stream.download(str(tmp_path), "a.mp4")
     assert target.read_bytes() == b"abc"
     assert target.stat().st_mode & 0o777 == 0o600
+
+
+@pytest.mark.skipif(not hasattr(os, "setxattr"), reason="Linux ACLs")
+def test_download_keeps_the_acl_of_the_file_it_replaces(
+    cipher_signature, tmp_path
+):
+    # Version 2; then (tag, permissions, id): the owner reads and writes, the
+    # user 65534 is refused, and group, mask and others read.
+    none = 0xFFFFFFFF
+    entries = [
+        (1, 6, none), (2, 0, 65534), (4, 4, none), (16, 4, none), (32, 4, none),
+    ]
+    acl = struct.pack("<I", 2) + b"".join(
+        struct.pack("<HHI", *entry) for entry in entries
+    )
+    target = tmp_path / "a.mp4"
+    target.write_bytes(b"an earlier file")
+    try:
+        os.setxattr(target, "system.posix_acl_access", acl)
+    except OSError:
+        pytest.skip("this filesystem has no ACLs")
+    stream = cipher_signature.streams[0]
+    stream._filesize = 3
+
+    with mock.patch("pytube.streams.request.stream", return_value=iter([b"abc"])):
+        stream.download(str(tmp_path), "a.mp4", skip_existing=False)
+
+    assert target.read_bytes() == b"abc"
+    assert os.getxattr(target, "system.posix_acl_access") == acl

@@ -467,7 +467,12 @@ def test_ffmpeg_downloader(unique_name, download, run, unlink, tmp_path):
     audio_stream.subtype = "audio_subtype"
     video_stream.subtype = "video_subtype"
     unique_name.side_effect = ["video_name", "audio_name"]
-    run.return_value = None
+
+    def merge(command):
+        with open(command[-1], "wb") as fh:
+            fh.write(b"merged")
+
+    run.side_effect = merge
 
     # When
     cli._ffmpeg_downloader(
@@ -629,16 +634,23 @@ def test_ffmpeg_downloader_merges_the_files_it_downloaded(
     def merge(command):
         assert os.path.isfile(command[2])
         assert os.path.isfile(command[4])
+        with open(command[-1], "wb") as fh:
+            fh.write(b"merged")
         return MagicMock(returncode=returncode)
 
     download.side_effect = write
     run.side_effect = merge
 
-    cli._ffmpeg_downloader(audio, video, target)
+    if returncode:
+        with pytest.raises(PytubeError):
+            cli._ffmpeg_downloader(audio, video, target)
+    else:
+        cli._ffmpeg_downloader(audio, video, target)
 
     # The two parts go only once they are inside the merged file.
     expected = {"a": "title_audio_0.webm", "v": "title_video_0.mp4"}
-    assert sorted(os.listdir(target)) == [expected[part] for part in left]
+    merged = [] if returncode else ["title.mp4"]
+    assert sorted(os.listdir(target)) == merged + [expected[part] for part in left]
 
 
 @pytest.mark.parametrize("appears, stops", [
@@ -670,8 +682,8 @@ def test_ffmpeg_downloader_only_places_a_whole_file(
     download.side_effect = write
     run.side_effect = merge
 
-    if stops is KeyboardInterrupt:
-        with pytest.raises(KeyboardInterrupt):
+    if stops:
+        with pytest.raises(PytubeError if stops == 1 else KeyboardInterrupt):
             cli._ffmpeg_downloader(audio, video, target)
     else:
         cli._ffmpeg_downloader(audio, video, target)
