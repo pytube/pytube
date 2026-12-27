@@ -103,6 +103,26 @@ def test_initial_data(stream_dict):
     assert 'contents' in initial_data
 
 
+def test_initial_data_element_without_content_is_a_missing_match():
+    # Not an IndexError, which the callers' fallbacks would not catch.
+    with pytest.raises(RegexMatchError):
+        extract.initial_data('<script id="yt-initial-data" type="application/json">')
+
+
+def test_initial_data_from_json_element():
+    # The page's loader reads the element instead of assigning an object.
+    html = (
+        '<script id="yt-initial-data" type="application/json" nonce="x">'
+        '{"contents": {"note": "a } in a string"}}</script>'
+        '<script nonce="x">var ytDataEl = document.getElementById'
+        "('yt-initial-data'); window['ytInitialData'] = "
+        'JSON.parse(ytDataEl.textContent);</script>'
+    )
+    assert extract.initial_data(html) == {
+        'contents': {'note': 'a } in a string'}
+    }
+
+
 @pytest.mark.parametrize(
     "url,expected",
     [
@@ -150,3 +170,28 @@ def test_extract_video_id_rejects_non_youtube_host(url):
 )
 def test_extract_video_id_valid_urls(url, expected):
     assert extract.video_id(url) == expected
+
+
+# apply_po_token
+
+
+def test_apply_po_token_sets_pot_and_keeps_the_rest_of_the_url():
+    manifest = [
+        {'url': 'https://rr1.example.invalid/videoplayback?a=1&sig=AB%3D%3D&n=x'},
+        {'url': 'https://rr1.example.invalid/videoplayback?a=1&pot=old&b=2'},
+        {'itag': 140},  # served only through server ABR: no url
+    ]
+    extract.apply_po_token(manifest, {}, 'tok/+=')
+    assert manifest[0]['url'] == (
+        'https://rr1.example.invalid/videoplayback?a=1&sig=AB%3D%3D&n=x&pot=tok%2F%2B%3D'
+    )
+    assert manifest[1]['url'] == (
+        'https://rr1.example.invalid/videoplayback?a=1&b=2&pot=tok%2F%2B%3D'
+    )
+    assert 'url' not in manifest[2]
+
+
+def test_apply_po_token_to_url_without_query():
+    manifest = [{'url': 'https://example.invalid/videoplayback'}]
+    extract.apply_po_token(manifest, {}, 'tok')
+    assert manifest[0]['url'] == 'https://example.invalid/videoplayback?pot=tok'

@@ -454,12 +454,12 @@ def test_ffmpeg_process_audio_fallback_none_should_exit(  # noqa: PT019
 
 
 @mock.patch("pytube.cli.os.unlink", return_value=None)
-@mock.patch("pytube.cli.subprocess.run", return_value=None)
+@mock.patch("pytube.cli.subprocess.run")
 @mock.patch("pytube.cli._download", return_value=None)
 @mock.patch("pytube.cli._unique_name", return_value=None)
-def test_ffmpeg_downloader(unique_name, download, run, unlink):
+def test_ffmpeg_downloader(unique_name, download, run, unlink, tmp_path):
     # Given
-    target = "target"
+    target = str(tmp_path)
     audio_stream = MagicMock()
     video_stream = MagicMock()
     video_stream.id = "video_id"
@@ -467,6 +467,12 @@ def test_ffmpeg_downloader(unique_name, download, run, unlink):
     audio_stream.subtype = "audio_subtype"
     video_stream.subtype = "video_subtype"
     unique_name.side_effect = ["video_name", "audio_name"]
+
+    def merge(command):
+        with open(command[-1], "wb") as fh:
+            fh.write(b"merged")
+
+    run.side_effect = merge
 
     # When
     cli._ffmpeg_downloader(
@@ -478,15 +484,18 @@ def test_ffmpeg_downloader(unique_name, download, run, unlink):
         [
             "ffmpeg",
             "-i",
-            os.path.join("target", "video_name.video_subtype"),
+            os.path.join(target, "video_name.video_subtype"),
             "-i",
-            os.path.join("target", "audio_name.audio_subtype"),
+            os.path.join(target, "audio_name.audio_subtype"),
             "-codec",
             "copy",
-            os.path.join("target", "safe_title.video_subtype"),
+            mock.ANY,  # written out of sight, then moved into place
         ]
     )
     unlink.assert_called()
+    merged = run.call_args[0][0][-1]
+    assert os.path.basename(merged) == "safe_title.video_subtype"
+    assert os.path.dirname(merged) != target
 
 
 @mock.patch("pytube.cli.download_audio")
@@ -594,3 +603,109 @@ def test_action_flag_skips_default_download(
     cli._perform_args_on_youtube(youtube, args)
     download_highest.assert_not_called()
     download_by_itag.assert_called_once()
+
+
+@mock.patch("pytube.cli._ffmpeg_downloader")
+def test_ffmpeg_process_prefers_h264_at_a_resolution(_ffmpeg_downloader):
+    av1 = MagicMock(video_codec="av01.0.04M.08")
+    h264 = MagicMock(video_codec="avc1.4d401f")
+    matches = MagicMock()
+    matches.__iter__.return_value = [av1, h264]
+    youtube = MagicMock()
+    youtube.streams.filter.return_value = matches
+    cli.ffmpeg_process(youtube, "480p", "/target")
+    assert _ffmpeg_downloader.call_args.kwargs["video_stream"] is h264
+
+
+@pytest.mark.parametrize("returncode, left", [(0, []), (1, ["a", "v"])])
+@mock.patch("pytube.cli.subprocess.run")
+@mock.patch("pytube.cli._download")
+def test_ffmpeg_downloader_merges_the_files_it_downloaded(
+    download, run, returncode, left, tmp_path
+):
+    target = str(tmp_path)
+    video = MagicMock(title="title", subtype="mp4")
+    audio = MagicMock(title="title", subtype="webm")
+
+    def write(stream, target, filename):
+        with open(os.path.join(target, filename), "wb") as fh:
+            fh.write(b"media")
+
+    def merge(command):
+        assert os.path.isfile(command[2])
+        assert os.path.isfile(command[4])
+        with open(command[-1], "wb") as fh:
+            fh.write(b"merged")
+        return MagicMock(returncode=returncode)
+
+    download.side_effect = write
+    run.side_effect = merge
+
+    if returncode:
+        with pytest.raises(PytubeError):
+            cli._ffmpeg_downloader(audio, video, target)
+    else:
+        cli._ffmpeg_downloader(audio, video, target)
+
+    # The two parts go only once they are inside the merged file.
+    expected = {"a": "title_audio_0.webm", "v": "title_video_0.mp4"}
+    merged = [] if returncode else ["title.mp4"]
+    assert sorted(os.listdir(target)) == merged + [expected[part] for part in left]
+
+
+@pytest.mark.parametrize("appears, stops", [
+    (False, 0), (False, 1), (False, KeyboardInterrupt), (True, 0), (True, 1),
+])
+@mock.patch("pytube.cli.subprocess.run")
+@mock.patch("pytube.cli._download")
+def test_ffmpeg_downloader_only_places_a_whole_file(
+    download, run, appears, stops, tmp_path
+):
+    target = str(tmp_path)
+    video = MagicMock(title="title", subtype="mp4")
+    audio = MagicMock(title="title", subtype="webm")
+    final = tmp_path / "title.mp4"
+
+    def write(stream, target, filename):
+        with open(os.path.join(target, filename), "wb") as fh:
+            fh.write(b"media")
+
+    def merge(command):
+        with open(command[-1], "wb") as fh:
+            fh.write(b"merged" if stops == 0 else b"half")
+        if appears:  # someone else's file, made while ffmpeg ran
+            final.write_bytes(b"someone else's")
+        if stops is KeyboardInterrupt:
+            raise KeyboardInterrupt
+        return MagicMock(returncode=stops)
+
+    download.side_effect = write
+    run.side_effect = merge
+
+    if stops:
+        with pytest.raises(PytubeError if stops == 1 else KeyboardInterrupt):
+            cli._ffmpeg_downloader(audio, video, target)
+    else:
+        cli._ffmpeg_downloader(audio, video, target)
+
+    placed = final.read_bytes() if final.exists() else None
+    if appears:
+        assert placed == b"someone else's"
+    else:
+        assert placed == (b"merged" if stops == 0 else None)
+    assert not list(tmp_path.glob(".pytube-merge-*"))
+    merged = placed == b"merged"
+    assert (tmp_path / "title_video_0.mp4").exists() is not merged
+
+
+@mock.patch("pytube.cli.subprocess.run")
+@mock.patch("pytube.cli._download")
+def test_ffmpeg_downloader_replaces_nothing(download, run, tmp_path):
+    (tmp_path / "title.mp4").write_bytes(b"an earlier file")
+    video = MagicMock(title="title", subtype="mp4")
+
+    cli._ffmpeg_downloader(video, video, str(tmp_path))
+
+    download.assert_not_called()
+    run.assert_not_called()
+    assert (tmp_path / "title.mp4").read_bytes() == b"an earlier file"

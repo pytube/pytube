@@ -6,7 +6,9 @@ import logging
 import os
 import re
 import warnings
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
+from contextvars import ContextVar
 from typing import Any, TypeVar
 from urllib import request
 
@@ -334,3 +336,41 @@ def create_mock_html_json(vid_id) -> dict[str, Any]:
         f.write(json.dumps(html_data).encode('utf-8'))
 
     return html_data
+
+
+_KEEP_EXISTING: ContextVar[bool] = ContextVar("keep_existing", default=False)
+
+
+@contextmanager
+def keeping_existing_files() -> Iterator[None]:
+    """Inside this, :func:`move_into_place` never replaces a file."""
+    token = _KEEP_EXISTING.set(True)
+    try:
+        yield
+    finally:
+        _KEEP_EXISTING.reset(token)
+
+
+def move_into_place(source: str, path: str) -> None:
+    """Move a finished file to ``path``, replacing what is there.
+
+    :raises FileExistsError:
+        Inside :func:`keeping_existing_files`, if ``path`` is taken.
+    """
+    if not _KEEP_EXISTING.get():
+        os.replace(source, path)
+        return
+    # Claiming the name fails if anyone has made it, even a moment ago.
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    claim = os.fstat(fd)
+    os.close(fd)
+    try:
+        os.replace(source, path)
+    except BaseException:
+        # Only the claim: someone else may have put their file there since.
+        try:
+            if os.path.samestat(claim, os.stat(path)):
+                os.remove(path)
+        except FileNotFoundError:
+            pass
+        raise

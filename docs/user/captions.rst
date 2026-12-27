@@ -47,6 +47,13 @@ JSON::
     >>> caption.generate_json_captions()
     '[{"start": 10.2, "duration": 0.94, "text": "K-pop!"}, ...]'
 
+To write the track straight to a file as srt, use ``save_captions``::
+
+    >>> caption.save_captions('captions.srt')
+
+If the client pytube uses for streams returns no caption tracks for a video,
+pytube asks YouTube's web client for them before giving up.
+
 If you already have raw XML caption data, call
 ``caption.xml_caption_to_vtt(xml)``, ``caption.xml_caption_to_txt(xml)``, or
 ``caption.xml_caption_to_json(xml)`` directly.

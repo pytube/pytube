@@ -43,4 +43,44 @@ Or, if we're only interested in the URLs for the videos, we can look at those as
     'https://www.youtube.com/watch?v=YBfInrtWq8Y',
     'https://www.youtube.com/watch?v=EP9WrMw6Gzg']
 
+Channel details
+---------------
+
+A channel has a name, description, avatar and, when YouTube shows them, totals::
+
+    >>> c.title
+    'ProgrammingKnowledge'
+    >>> c.description[:40]
+    'Programming Knowledge is a channel for p'
+    >>> c.thumbnail_url
+    'https://yt3.googleusercontent.com/...'
+    >>> c.views, c.length
+    (337777790, 4533)
+    >>> c.last_updated
+    '12 days ago'
+
+``views`` and ``length`` (the number of videos) are ``None`` when the page
+doesn't give them. ``last_updated`` is how long ago the newest video was
+uploaded, as YouTube words it.
+
+Other tabs
+----------
+
+Each tab of a channel page has its own property. Like ``videos`` they load
+every page of the tab, but only when you ask for them. A channel that doesn't
+have the tab gives an empty list::
+
+    >>> shorts = c.shorts        # YouTube objects
+    >>> streams = c.live         # YouTube objects, also as c.lives
+    >>> releases = c.releases    # Playlist objects (albums and singles)
+    >>> playlists = c.playlists  # Playlist objects
+    >>> featured = c.home        # YouTube, Playlist and Channel objects
+
+``home`` lists what the channel's home page shows, in page order, without
+repeats. It reads the first page only.
+
+Like :class:`Playlist <pytube.Playlist>`, a channel takes ``client`` and
+``po_token_verifier`` arguments, which the objects it makes use to fetch their
+streams.
+
 And that's basically all there is to it!

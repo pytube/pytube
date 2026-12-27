@@ -99,6 +99,11 @@ DASH_VIDEO = {
     700: ("1440p", None),  # MP4
     701: ("2160p", None),  # MP4
     702: ("4320p", None),  # MP4
+    # Portrait videos (Shorts), 608x1080
+    779: ("480p", None),  # WEBM
+    780: ("480p", None),  # WEBM
+    787: ("480p", None),  # MP4
+    788: ("480p", None),  # MP4
 }
 
 DASH_AUDIO = {

@@ -40,6 +40,12 @@ MergedStream Object
 .. autoclass:: pytube.MergedStream
    :members:
 
+Buffer Object
+-------------
+
+.. autoclass:: pytube.Buffer
+   :members:
+
 StreamQuery Object
 ------------------
 
@@ -80,6 +86,9 @@ Search Object
    :members:
    :inherited-members:
 
+.. autoclass:: pytube.contrib.search.Filter
+   :members:
+
 Extract
 -------
 
@@ -98,6 +107,11 @@ Exceptions
 .. automodule:: pytube.exceptions
     :members:
 
+
+Info
+----
+
+.. autofunction:: pytube.info.info
 
 Helpers
 -------

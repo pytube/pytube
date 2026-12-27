@@ -44,6 +44,11 @@ Documentation = "https://pytube.github.io/pytube/"
 pytube = "pytube.cli:main"
 
 [project.optional-dependencies]
+# Deciphers signatures and n values with a JavaScript runtime (node, deno,
+# bun or quickjs) on the PATH.
+js = [
+    "yt-dlp-ejs>=0.9,<1",
+]
 test = [
     "pytest",
     "pytest-mock",

@@ -1,5 +1,8 @@
+import io
 import os
 import random
+import struct
+import threading
 from datetime import datetime
 from unittest import mock
 from unittest.mock import MagicMock
@@ -7,7 +10,17 @@ from urllib.error import HTTPError
 
 import pytest
 
-from pytube import Stream, request
+from pytube import Stream, exceptions, request
+from pytube.exceptions import MaxRetriesExceeded
+from pytube.itags import get_format_profile
+from tests.stream_factory import (
+    TRACK_ES,
+    TRACK_ORIGINAL,
+    XTAGS_DRC,
+    XTAGS_DUBBED_ES,
+    XTAGS_ORIGINAL,
+    make_stream,
+)
 
 
 @mock.patch("pytube.streams.request")
@@ -123,53 +136,32 @@ def test_views(cipher_signature):
     assert cipher_signature.views >= 108531745
 
 
-@mock.patch(
-    "pytube.request.head", MagicMock(return_value={"content-length": "6796391"})
-)
-@mock.patch(
-    "pytube.request.stream",
-    MagicMock(return_value=iter([str(random.getrandbits(8 * 1024))])),
-)
-def test_download(cipher_signature):
-    with mock.patch("pytube.streams.open", mock.mock_open(), create=True):
-        stream = cipher_signature.streams[0]
-        stream.download()
+def test_download(cipher_signature, tmp_path):
+    stream = cipher_signature.streams[0]
+    stream._filesize = 4
+    with mock.patch("pytube.request.stream", return_value=iter([b"data"])):
+        saved = stream.download(str(tmp_path))
+    with open(saved, "rb") as fh:
+        assert fh.read() == b"data"
 
 
-@mock.patch(
-    "pytube.request.head", MagicMock(return_value={"content-length": "16384"})
-)
-@mock.patch(
-    "pytube.request.stream",
-    MagicMock(return_value=iter([str(random.getrandbits(8 * 1024))])),
-)
-@mock.patch("pytube.streams.target_directory", MagicMock(return_value="/target"))
-def test_download_with_prefix(cipher_signature):
-    with mock.patch("pytube.streams.open", mock.mock_open(), create=True):
-        stream = cipher_signature.streams[0]
-        file_path = stream.download(filename_prefix="prefix")
-        assert file_path == os.path.join(
-            "/target",
-            "prefixYouTube Rewind 2019 For the Record  YouTubeRewind.3gpp"
-        )
+def test_download_with_prefix(cipher_signature, tmp_path):
+    stream = cipher_signature.streams[0]
+    stream._filesize = 4
+    with mock.patch("pytube.request.stream", return_value=iter([b"data"])):
+        file_path = stream.download(str(tmp_path), filename_prefix="prefix")
+    assert file_path == os.path.join(
+        str(tmp_path),
+        "prefixYouTube Rewind 2019 For the Record  YouTubeRewind.3gpp"
+    )
 
 
-@mock.patch(
-    "pytube.request.head", MagicMock(return_value={"content-length": "16384"})
-)
-@mock.patch(
-    "pytube.request.stream",
-    MagicMock(return_value=iter([str(random.getrandbits(8 * 1024))])),
-)
-@mock.patch("pytube.streams.target_directory", MagicMock(return_value="/target"))
-def test_download_with_filename(cipher_signature):
-    with mock.patch("pytube.streams.open", mock.mock_open(), create=True):
-        stream = cipher_signature.streams[0]
-        file_path = stream.download(filename="cool name bro")
-        assert file_path == os.path.join(
-            "/target",
-            "cool name bro"
-        )
+def test_download_with_filename(cipher_signature, tmp_path):
+    stream = cipher_signature.streams[0]
+    stream._filesize = 4
+    with mock.patch("pytube.request.stream", return_value=iter([b"data"])):
+        file_path = stream.download(str(tmp_path), filename="cool name bro")
+    assert file_path == os.path.join(str(tmp_path), "cool name bro")
 
 
 @mock.patch(
@@ -193,25 +185,18 @@ def test_download_with_existing(cipher_signature):
         assert not request.stream.called
 
 
-@mock.patch(
-    "pytube.request.head", MagicMock(return_value={"content-length": "16384"})
-)
-@mock.patch(
-    "pytube.request.stream",
-    MagicMock(return_value=iter([str(random.getrandbits(8 * 1024))])),
-)
-@mock.patch("pytube.streams.target_directory", MagicMock(return_value="/target"))
-@mock.patch("os.path.isfile", MagicMock(return_value=True))
-def test_download_with_existing_no_skip(cipher_signature):
-    with mock.patch("pytube.streams.open", mock.mock_open(), create=True):
-        stream = cipher_signature.streams[0]
-        with mock.patch("os.path.getsize", return_value=stream.filesize):
-            file_path = stream.download(skip_existing=False)
-        assert file_path == os.path.join(
-            "/target",
-            "YouTube Rewind 2019 For the Record  YouTubeRewind.3gpp"
-        )
-        assert request.stream.called
+def test_download_with_existing_no_skip(cipher_signature, tmp_path):
+    stream = cipher_signature.streams[0]
+    stream._filesize = 4
+    name = "YouTube Rewind 2019 For the Record  YouTubeRewind.3gpp"
+    (tmp_path / name).write_bytes(b"old!")  # the right size, so only the flag
+    with mock.patch(
+        "pytube.request.stream", return_value=iter([b"data"])
+    ) as chunks:
+        file_path = stream.download(str(tmp_path), skip_existing=False)
+    assert file_path == os.path.join(str(tmp_path), name)
+    assert chunks.called
+    assert (tmp_path / name).read_bytes() == b"data"
 
 
 def test_progressive_streams_return_includes_audio_track(cipher_signature):
@@ -224,20 +209,14 @@ def test_progressive_streams_return_includes_video_track(cipher_signature):
     assert stream.includes_video_track
 
 
-@mock.patch(
-    "pytube.request.head", MagicMock(return_value={"content-length": "16384"})
-)
-@mock.patch(
-    "pytube.request.stream",
-    MagicMock(return_value=iter([str(random.getrandbits(8 * 1024))])),
-)
-def test_on_progress_hook(cipher_signature):
+def test_on_progress_hook(cipher_signature, tmp_path):
     callback_fn = mock.MagicMock()
     cipher_signature.register_on_progress_callback(callback_fn)
+    stream = cipher_signature.streams[0]
+    stream._filesize = 4
 
-    with mock.patch("pytube.streams.open", mock.mock_open(), create=True):
-        stream = cipher_signature.streams[0]
-        stream.download()
+    with mock.patch("pytube.request.stream", return_value=iter([b"data"])):
+        stream.download(str(tmp_path))
     assert callback_fn.called
     args, _ = callback_fn.call_args
     assert len(args) == 3
@@ -245,20 +224,14 @@ def test_on_progress_hook(cipher_signature):
     assert isinstance(stream, Stream)
 
 
-@mock.patch(
-    "pytube.request.head", MagicMock(return_value={"content-length": "16384"})
-)
-@mock.patch(
-    "pytube.request.stream",
-    MagicMock(return_value=iter([str(random.getrandbits(8 * 1024))])),
-)
-def test_on_complete_hook(cipher_signature):
+def test_on_complete_hook(cipher_signature, tmp_path):
     callback_fn = mock.MagicMock()
     cipher_signature.register_on_complete_callback(callback_fn)
+    stream = cipher_signature.streams[0]
+    stream._filesize = 4
 
-    with mock.patch("pytube.streams.open", mock.mock_open(), create=True):
-        stream = cipher_signature.streams[0]
-        stream.download()
+    with mock.patch("pytube.request.stream", return_value=iter([b"data"])):
+        stream.download(str(tmp_path))
     assert callback_fn.called
 
 
@@ -314,7 +287,7 @@ def test_repr_for_adaptive_streams(cipher_signature):
     assert stream == expected
 
 
-def test_segmented_stream_on_404(cipher_signature):
+def test_segmented_stream_on_404(cipher_signature, tmp_path):
     stream = cipher_signature.streams.filter(adaptive=True)[0]
     with mock.patch('pytube.request.head') as mock_head:
         with mock.patch('pytube.request.urlopen') as mock_url_open:
@@ -372,16 +345,10 @@ def test_segmented_stream_on_404(cipher_signature):
 
             mock_url_open.return_value = mock_url_open_object
 
-            with mock.patch('builtins.open', new_callable=mock.mock_open) as mock_open:
-                file_handle = mock_open.return_value.__enter__.return_value
-                fp = stream.download()
-                full_content = b''
-                for call in file_handle.write.call_args_list:
-                    args, kwargs = call
-                    full_content += b''.join(args)
+            fp = stream.download(str(tmp_path))
 
-                assert full_content == joined_responses
-                mock_open.assert_called_once_with(fp, 'wb')
+            with open(fp, 'rb') as fh:
+                assert fh.read() == joined_responses
 
 
 def test_segmented_only_catches_404(cipher_signature):
@@ -479,3 +446,492 @@ def test_merged_stream_download_accepts_atomic():
     sig = inspect.signature(MergedStream.download)
     assert "atomic" in sig.parameters
     assert sig.parameters["atomic"].default is False
+
+
+# Attributes of dubbed, DRC and video streams
+# (shapes recorded from YouTube; see tests/stream_factory.py)
+
+
+def test_audio_track_attributes():
+    original = make_stream(
+        251, xtags=XTAGS_ORIGINAL, audioTrack=TRACK_ORIGINAL,
+        approxDurationMs='1541261', lastModified='1737164522331731',
+    )
+    dub = make_stream(251, xtags=XTAGS_DUBBED_ES, audioTrack=TRACK_ES)
+    assert original.includes_multiple_audio_tracks
+    assert original.is_default_audio_track
+    assert original.audio_track_name == 'English'
+    assert original.audio_track_name_regionalized == 'English (US) original'
+    assert original.audio_track_language_id == 'en'
+    assert original.audio_track_language_id_regionalized == 'en-US'
+    assert original.xtags == XTAGS_ORIGINAL
+    assert original.durationMs == 1541261
+    assert original.last_Modified == 1737164522331731
+    assert not original.is_drc
+
+    assert dub.includes_multiple_audio_tracks
+    assert not dub.is_default_audio_track
+    assert dub.audio_track_name == dub.audio_track_name_regionalized == 'Spanish'
+    assert dub.audio_track_language_id == dub.audio_track_language_id_regionalized == 'es'
+
+
+def test_audio_track_attributes_without_audio_track():
+    stream = make_stream(140)
+    assert not stream.includes_multiple_audio_tracks
+    assert stream.is_default_audio_track
+    assert stream.audio_track_name is None
+    assert stream.audio_track_language_id_regionalized is None
+    assert stream.durationMs is None
+    assert stream.last_Modified is None
+    assert stream.width is None
+    assert stream.po_token is None
+
+
+def test_original_track_found_by_xtags_when_name_is_not_english():
+    # Localised name without the word "original": the xtags still say so.
+    track = {'displayName': 'Englisch (USA)', 'id': 'en-US.4', 'audioIsDefault': False}
+    stream = make_stream(251, xtags=XTAGS_ORIGINAL, audioTrack=track)
+    assert stream.is_default_audio_track
+
+
+@pytest.mark.parametrize('extra', [{'isDrc': True}, {'xtags': XTAGS_DRC}])
+def test_is_drc(extra):
+    assert make_stream(140, **extra).is_drc
+
+
+@pytest.mark.parametrize('xtags', ['', None, '!!!', 'Cg', 'CggKA2RyYxIBMA'])
+def test_is_not_drc(xtags):
+    # Malformed xtags, and drc=0, are not DRC.
+    assert not make_stream(140, xtags=xtags).is_drc
+
+
+def test_video_width_and_height():
+    stream = make_stream(134, width=640, height=360)
+    assert (stream.width, stream.height) == (640, 360)
+
+
+# interrupt_checker
+
+
+@pytest.fixture
+def fresh_stream():
+    stream = make_stream(140)
+    stream._filesize = 6
+    return stream
+
+
+def test_download_interrupted_leaves_no_file(fresh_stream, tmp_path):
+    complete = mock.Mock()
+    fresh_stream._monostate.on_complete = complete
+    checks = iter([False, False, True])  # not at the start, not at chunk 1
+    with mock.patch(
+        'pytube.streams.request.stream', return_value=iter([b'abc', b'def'])
+    ):
+        saved = fresh_stream.download(
+            output_path=str(tmp_path), filename='a.mp4',
+            interrupt_checker=lambda: next(checks),
+        )
+    assert saved is None
+    assert list(tmp_path.iterdir()) == []
+    complete.assert_not_called()
+
+
+@pytest.mark.skipif(
+    os.name == 'nt', reason="Windows can't replace a file that is open"
+)
+def test_download_interrupted_keeps_a_file_another_download_put_in_place(
+    fresh_stream, tmp_path
+):
+    target = tmp_path / 'a.mp4'
+    checks = iter([False, False, True])
+
+    def checker():
+        result = next(checks)
+        if result:  # another download replaces the file before this one stops
+            (tmp_path / 'other').write_bytes(b'finished elsewhere')
+            os.replace(tmp_path / 'other', target)
+        return result
+
+    with mock.patch(
+        'pytube.streams.request.stream', return_value=iter([b'abc', b'def'])
+    ):
+        saved = fresh_stream.download(
+            output_path=str(tmp_path), filename='a.mp4', interrupt_checker=checker,
+        )
+    assert saved is None
+    assert target.read_bytes() == b'finished elsewhere'
+
+
+def test_download_interrupted_atomic_leaves_no_file(fresh_stream, tmp_path):
+    (tmp_path / 'a.mp4').write_bytes(b'old')
+    checks = iter([False, False, True])
+    with mock.patch(
+        'pytube.streams.request.stream', return_value=iter([b'abc', b'def'])
+    ):
+        saved = fresh_stream.download(
+            output_path=str(tmp_path), filename='a.mp4', skip_existing=False,
+            atomic=True, interrupt_checker=lambda: next(checks),
+        )
+    assert saved is None
+    # The old file is untouched, and no .part is left.
+    assert [p.name for p in tmp_path.iterdir()] == ['a.mp4']
+    assert (tmp_path / 'a.mp4').read_bytes() == b'old'
+
+
+def test_download_interrupted_before_start_keeps_existing_file(fresh_stream, tmp_path):
+    (tmp_path / 'a.mp4').write_bytes(b'old')
+    with mock.patch('pytube.streams.request.stream') as stream:
+        saved = fresh_stream.download(
+            output_path=str(tmp_path), filename='a.mp4', skip_existing=False,
+            interrupt_checker=lambda: True,
+        )
+    assert saved is None
+    stream.assert_not_called()
+    assert (tmp_path / 'a.mp4').read_bytes() == b'old'
+
+
+def test_download_interrupt_checker_false_downloads(fresh_stream, tmp_path):
+    complete = mock.Mock()
+    fresh_stream._monostate.on_complete = complete
+    with mock.patch(
+        'pytube.streams.request.stream', return_value=iter([b'abc', b'def'])
+    ) as stream:
+        saved = fresh_stream.download(
+            output_path=str(tmp_path), filename='a.mp4',
+            interrupt_checker=lambda: False,
+        )
+    assert (tmp_path / 'a.mp4').read_bytes() == b'abcdef'
+    assert saved == str(tmp_path / 'a.mp4')
+    complete.assert_called_once()
+    # A smaller range, so the checker is asked more often than every 9 MiB.
+    assert stream.call_args.kwargs['range_size'] == 1024 * 1024
+
+
+def test_download_interrupted_during_seq_stream_fallback(fresh_stream, tmp_path):
+    def not_found(*args, **kwargs):
+        raise HTTPError('', 404, 'Not Found', None, None)
+        yield  # makes this a generator, as request.stream is
+
+    checks = iter([False, True])
+    with mock.patch('pytube.streams.request.stream', side_effect=not_found), \
+            mock.patch('pytube.streams.request.seq_stream', return_value=iter([b'abc'])):
+        saved = fresh_stream.download(
+            output_path=str(tmp_path), filename='a.mp4',
+            interrupt_checker=lambda: next(checks),
+        )
+    assert saved is None
+    assert list(tmp_path.iterdir()) == []
+
+
+# iter_chunks
+
+
+def test_iter_chunks_yields_bytes_and_reports_progress(fresh_stream):
+    progress = mock.Mock()
+    complete = mock.Mock()
+    fresh_stream._monostate.on_progress = progress
+    fresh_stream._monostate.on_complete = complete
+    with mock.patch(
+        'pytube.streams.request.stream', return_value=iter([b'abc', b'def'])
+    ) as stream:
+        chunks = list(fresh_stream.iter_chunks(chunk_size=3))
+    assert chunks == [b'abc', b'def']
+    assert stream.call_args.kwargs['range_size'] == 3
+    assert progress.call_args_list == [
+        mock.call(fresh_stream, b'abc', 3), mock.call(fresh_stream, b'def', 0),
+    ]
+    complete.assert_called_once_with(fresh_stream, None)
+
+
+def test_iter_chunks_does_not_change_the_default_range_size(fresh_stream):
+    before = request.default_range_size
+    with mock.patch('pytube.streams.request.stream', return_value=iter([b'abc'])):
+        list(fresh_stream.iter_chunks(chunk_size=3))
+    assert request.default_range_size == before
+
+
+def test_iter_chunks_is_lazy_and_does_not_complete_if_abandoned(fresh_stream):
+    complete = mock.Mock()
+    fresh_stream._monostate.on_complete = complete
+    with mock.patch(
+        'pytube.streams.request.stream', return_value=iter([b'abc', b'def'])
+    ):
+        chunks = fresh_stream.iter_chunks()
+        assert next(chunks) == b'abc'
+        chunks.close()
+    complete.assert_not_called()
+
+
+@pytest.mark.parametrize('size', [0, -1])
+def test_iter_chunks_rejects_bad_chunk_size(fresh_stream, size):
+    with pytest.raises(ValueError, match='chunk_size'):
+        next(fresh_stream.iter_chunks(chunk_size=size))
+
+
+def _not_found(*args, **kwargs):
+    # request.stream is a generator, so the 404 is raised by next(), not by
+    # calling it.
+    raise HTTPError('', 404, 'Not Found', None, None)
+    yield
+
+
+def test_iter_chunks_falls_back_to_seq_stream_on_404(fresh_stream):
+    with mock.patch('pytube.streams.request.stream', side_effect=_not_found), \
+            mock.patch(
+                'pytube.streams.request.seq_stream', return_value=iter([b'abc', b'def'])
+            ) as seq:
+        assert b''.join(fresh_stream.iter_chunks(chunk_size=3)) == b'abcdef'
+    # The fallback keeps to the chunk size asked for.
+    assert seq.call_args.kwargs['range_size'] == 3
+
+
+def test_stream_to_buffer_writes_a_chunk_before_reporting_it(fresh_stream):
+    buffer = io.BytesIO()
+    seen = []
+    fresh_stream._monostate.on_progress = (
+        lambda stream, chunk, remaining: seen.append((buffer.getvalue(), remaining))
+    )
+    with mock.patch(
+        'pytube.streams.request.stream', return_value=iter([b'abc', b'def'])
+    ):
+        fresh_stream.stream_to_buffer(buffer)
+    assert seen == [(b'abc', 3), (b'abcdef', 0)]
+
+
+def test_stream_to_buffer_falls_back_to_seq_stream_on_404(fresh_stream):
+    buffer = io.BytesIO(b'kept:')
+    buffer.seek(0, io.SEEK_END)
+    with mock.patch('pytube.streams.request.stream', side_effect=_not_found), \
+            mock.patch(
+                'pytube.streams.request.seq_stream', return_value=iter([b'abc', b'def'])
+            ):
+        fresh_stream.stream_to_buffer(buffer)
+    assert buffer.getvalue() == b'kept:abcdef'
+
+
+def test_iter_chunks_raises_404_after_chunks_went_out(fresh_stream):
+    # Sequence streams start over, which would repeat the chunks given.
+    def partial_then_404(*args, **kwargs):
+        yield b'abc'
+        raise HTTPError('', 404, 'Not Found', None, None)
+
+    with mock.patch('pytube.streams.request.stream', side_effect=partial_then_404), \
+            mock.patch('pytube.streams.request.seq_stream') as seq:
+        chunks = fresh_stream.iter_chunks()
+        assert next(chunks) == b'abc'
+        with pytest.raises(HTTPError):
+            next(chunks)
+    seq.assert_not_called()
+
+
+def test_iter_chunks_raises_other_http_errors(fresh_stream):
+    def forbidden(*args, **kwargs):
+        raise HTTPError('', 403, 'Forbidden', None, None)
+        yield
+
+    with mock.patch('pytube.streams.request.stream', side_effect=forbidden):
+        with pytest.raises(HTTPError):
+            list(fresh_stream.iter_chunks())
+
+
+def test_on_progress_for_chunks_calls_callback(fresh_stream):
+    progress = mock.Mock()
+    fresh_stream._monostate.on_progress = progress
+    fresh_stream.on_progress_for_chunks(b'x', 5)
+    progress.assert_called_once_with(fresh_stream, b'x', 5)
+    fresh_stream._monostate.on_progress = None
+    fresh_stream.on_progress_for_chunks(b'x', 5)  # no callback: no error
+
+
+@pytest.mark.skipif(os.name != "posix", reason="POSIX file modes")
+def test_atomic_download_file_modes(cipher_signature, tmp_path):
+    stream = cipher_signature.streams[0]
+    stream._filesize = 3
+    old = os.umask(0o022)
+    try:
+        with mock.patch("pytube.streams.request.stream", return_value=iter([b"abc"])):
+            new = stream.download(str(tmp_path), "new.mp4", atomic=True)
+        assert os.stat(new).st_mode & 0o777 == 0o644
+
+        kept = tmp_path / "kept.mp4"
+        kept.write_bytes(b"x")
+        kept.chmod(0o600)
+        with mock.patch("pytube.streams.request.stream", return_value=iter([b"abc"])):
+            stream.download(str(tmp_path), "kept.mp4", atomic=True, skip_existing=False)
+        assert kept.stat().st_mode & 0o777 == 0o600
+    finally:
+        os.umask(old)
+
+
+@pytest.mark.skipif(os.name != "posix", reason="POSIX file modes")
+def test_atomic_download_is_private_until_whole(cipher_signature, tmp_path):
+    stream = cipher_signature.streams[0]
+    stream._filesize = 3
+    modes = []
+
+    def chunks(*args, **kwargs):
+        part, = tmp_path.glob(".pytube-*.part")
+        modes.append(part.stat().st_mode & 0o777)
+        yield b"abc"
+
+    old = os.umask(0o022)
+    try:
+        with mock.patch("pytube.streams.request.stream", side_effect=chunks), \
+                mock.patch("pytube.streams.os.umask") as umask:
+            saved = stream.download(str(tmp_path), "new.mp4", atomic=True)
+    finally:
+        os.umask(old)
+    umask.assert_not_called()
+    assert modes == [0o600]
+    assert os.stat(saved).st_mode & 0o777 == 0o644
+    assert [p.name for p in tmp_path.iterdir()] == ["new.mp4"]
+
+
+@pytest.mark.parametrize("atomic", [False, True])
+def test_an_unconfirmed_download_leaves_nothing_at_the_destination(
+    cipher_signature, tmp_path, atomic
+):
+    stream = cipher_signature.streams[0]
+    stream._filesize = 10
+
+    def chunks(*args, **kwargs):
+        yield b"abc"
+        raise exceptions.UnconfirmedDownload("cut")
+
+    completed = mock.Mock()
+    stream._monostate.on_complete = completed
+    with mock.patch("pytube.streams.request.stream", side_effect=chunks):
+        with pytest.raises(exceptions.UnconfirmedDownload):
+            stream.download(str(tmp_path), "a.mp4", atomic=atomic)
+    assert list(tmp_path.iterdir()) == []
+    completed.assert_not_called()
+
+
+@pytest.mark.parametrize("atomic", [False, True])
+@pytest.mark.parametrize("error", [
+    OSError("disk"), MaxRetriesExceeded(), KeyboardInterrupt(),
+    HTTPError("", 403, "Forbidden", None, None),
+])
+@pytest.mark.parametrize("had_a_file", [False, True])
+def test_a_failed_download_leaves_no_broken_file(
+    cipher_signature, tmp_path, atomic, error, had_a_file
+):
+    stream = cipher_signature.streams[0]
+    stream._filesize = 10
+    target = tmp_path / "a.mp4"
+    if had_a_file:
+        target.write_bytes(b"an earlier file")
+
+    def chunks(*args, **kwargs):
+        yield b"abc"
+        raise error
+
+    with mock.patch("pytube.streams.request.stream", side_effect=chunks):
+        with pytest.raises(type(error)):
+            stream.download(str(tmp_path), "a.mp4", atomic=atomic)
+    assert list(tmp_path.iterdir()) == ([target] if had_a_file else [])
+    if had_a_file:
+        assert target.read_bytes() == b"an earlier file"
+
+
+def test_a_download_that_ends_short_is_an_error(cipher_signature, tmp_path):
+    stream = cipher_signature.streams[0]
+    stream._filesize = 10
+    with mock.patch(
+        "pytube.streams.request.stream", return_value=iter([b"abc"])
+    ), pytest.raises(OSError, match="incomplete download"):
+        stream.download(str(tmp_path), "a.mp4")
+    assert list(tmp_path.iterdir()) == []
+
+
+@pytest.mark.skipif(os.name != "posix", reason="POSIX links and modes")
+def test_download_writes_through_a_link_and_not_over_a_read_only_file(
+    cipher_signature, tmp_path
+):
+    stream = cipher_signature.streams[0]
+    stream._filesize = 3
+    real, link = tmp_path / "real.mp4", tmp_path / "link.mp4"
+    real.write_bytes(b"x")
+    link.symlink_to(real)
+    with mock.patch("pytube.streams.request.stream", return_value=iter([b"abc"])):
+        stream.download(str(tmp_path), "link.mp4", skip_existing=False)
+    assert link.is_symlink()
+    assert real.read_bytes() == b"abc"
+
+    real.chmod(0o400)
+    with mock.patch("pytube.streams.request.stream") as chunks:
+        with pytest.raises(PermissionError):
+            stream.download(str(tmp_path), "real.mp4", skip_existing=False)
+    chunks.assert_not_called()
+    assert real.read_bytes() == b"abc"
+
+
+@pytest.mark.skipif(not hasattr(os, "mkfifo"), reason="needs named pipes")
+def test_download_into_a_pipe_leaves_it_a_pipe(cipher_signature, tmp_path):
+    stream = cipher_signature.streams[0]
+    stream._filesize = 3
+    pipe = tmp_path / "pipe"
+    os.mkfifo(pipe)
+    received = []
+    reader = threading.Thread(target=lambda: received.append(pipe.read_bytes()))
+    reader.start()
+    with mock.patch("pytube.streams.request.stream", return_value=iter([b"abc"])):
+        stream.download(str(tmp_path), "pipe")
+    reader.join(timeout=10)
+    assert received == [b"abc"]
+    assert pipe.is_fifo()
+
+
+@pytest.mark.parametrize("itag", [779, 780, 787, 788])
+def test_portrait_itags_have_a_resolution(itag):
+    assert get_format_profile(itag)["resolution"] == "480p"
+    assert get_format_profile(itag)["is_dash"]
+
+
+@pytest.mark.skipif(os.name != "posix", reason="POSIX file modes")
+def test_download_keeps_permissions_changed_while_it_ran(
+    cipher_signature, tmp_path
+):
+    stream = cipher_signature.streams[0]
+    stream._filesize = 3
+    target = tmp_path / "a.mp4"
+    target.write_bytes(b"an earlier file")
+    target.chmod(0o644)
+
+    def chunks(*args, **kwargs):
+        target.chmod(0o600)
+        yield b"abc"
+
+    with mock.patch("pytube.streams.request.stream", side_effect=chunks):
+        stream.download(str(tmp_path), "a.mp4")
+    assert target.read_bytes() == b"abc"
+    assert target.stat().st_mode & 0o777 == 0o600
+
+
+@pytest.mark.skipif(not hasattr(os, "setxattr"), reason="Linux ACLs")
+def test_download_keeps_the_acl_of_the_file_it_replaces(
+    cipher_signature, tmp_path
+):
+    # Version 2; then (tag, permissions, id): the owner reads and writes, the
+    # user 65534 is refused, and group, mask and others read.
+    none = 0xFFFFFFFF
+    entries = [
+        (1, 6, none), (2, 0, 65534), (4, 4, none), (16, 4, none), (32, 4, none),
+    ]
+    acl = struct.pack("<I", 2) + b"".join(
+        struct.pack("<HHI", *entry) for entry in entries
+    )
+    target = tmp_path / "a.mp4"
+    target.write_bytes(b"an earlier file")
+    try:
+        os.setxattr(target, "system.posix_acl_access", acl)
+    except OSError:
+        pytest.skip("this filesystem has no ACLs")
+    stream = cipher_signature.streams[0]
+    stream._filesize = 3
+
+    with mock.patch("pytube.streams.request.stream", return_value=iter([b"abc"])):
+        stream.download(str(tmp_path), "a.mp4", skip_existing=False)
+
+    assert target.read_bytes() == b"abc"
+    assert os.getxattr(target, "system.posix_acl_access") == acl
