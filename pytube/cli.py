@@ -441,7 +441,8 @@ def _ffmpeg_downloader(
         )
         if getattr(merge, "returncode", 0):
             print(f"ffmpeg failed; kept {video_path} and {audio_path}")
-            return
+            # The command has to fail too, as it got no video.
+            raise exceptions.FFmpegError(merge.returncode)
         if os.path.exists(final_path):  # one made since we looked stays
             print(f"{final_path} exists; kept {video_path} and {audio_path}")
             return
