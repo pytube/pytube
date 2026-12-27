@@ -3,7 +3,9 @@ name: Publish to PyPI
 
 on:
   release:
-    types: [ created ]
+    # Not "created": GitHub doesn't send it for a release saved as a draft
+    # first, so publishing that draft would upload nothing.
+    types: [ published ]
 
 jobs:
   deploy:
