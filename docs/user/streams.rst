@@ -69,28 +69,27 @@ to pick among the streams of one type::
     >>> yt.streams.get_highest_resolution(mime_type='video/webm')
     <MergedStream: video itag="248" res="1080p" audio itag="251" abr="160kbps" container="webm">
 
-To avoid leaving a partial file behind if a download is interrupted or stops
-early, pass ``atomic=True``. For :class:`Stream <pytube.Stream>`, pytube
-downloads into a unique temporary file in the target directory, verifies the
-downloaded byte count when ``filesize`` is known, preserves existing
-destination mode bits on overwrite (not POSIX ACLs), and replaces the output
-path only on completion. :class:`MergedStream <pytube.MergedStream>` always merges in a
-temporary directory and replaces the output path only after FFmpeg succeeds::
+A download that fails or is cut off leaves no file behind, whether or not its
+size is known, and it has to be started again. pytube writes into a temporary
+``.part`` file next to the destination and moves it into place only once all of
+it has arrived, so a file already there stays until then. A symlink is written
+through and a read-only file is refused; ``atomic=True`` replaces either one.
+A pipe or device at the path is written to as the bytes arrive.
+:class:`MergedStream <pytube.MergedStream>` merges in a temporary directory and
+replaces the output path only after FFmpeg succeeds. A process that is killed
+outright can leave the hidden ``.pytube-*.part`` file.
 
-    >>> stream.download(atomic=True)
+``stream_to_buffer()`` and ``iter_chunks()`` hand over the bytes as they arrive,
+so they raise, and what you already have is yours to discard.
 
-A download whose size is unknown can't be checked against it, so it never ends
-quietly part way. A SABR stream is always downloaded atomically, so one that
-YouTube stops part way leaves no file behind; one it gave no size for is whole
-once its last numbered segment has arrived. A direct
-stream whose size neither the server nor the url has said is whole once an
-answer arrives in full holding less than was asked for, and the server then has
-nothing more. One that stops any other way raises
-:class:`UnconfirmedDownload <pytube.exceptions.UnconfirmedDownload>`, and
-``download`` leaves no partial file behind. This includes the rare stream that
-ends exactly where a request does, which looks the same as one cut off there. It is a subclass of
-``MaxRetriesExceeded``. There is no resuming: without the size, nothing could
-show that a resumed file is whole.
+A SABR stream YouTube gave no size for is whole once its last numbered segment
+has arrived. A direct stream whose size neither the server nor the url has said
+is whole once an answer arrives in full holding less than was asked for, and the
+server then has nothing more. One that stops any other way raises
+:class:`UnconfirmedDownload <pytube.exceptions.UnconfirmedDownload>`, a
+subclass of ``MaxRetriesExceeded``. This includes the rare stream that ends
+exactly where a request does, which looks the same as one cut off there. There
+is no resuming.
 
 Filtering Streams
 =================

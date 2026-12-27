@@ -245,7 +245,7 @@ def stream(
             if failure is None:
                 tries = 0
                 if downloaded > start:
-                    ran_out = not size_known and _ended_short(
+                    ran_out = not (size_known or declared) and _ended_short(
                         response, downloaded - start, stop_pos - start + 1
                     )
                     continue

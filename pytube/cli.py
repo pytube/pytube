@@ -375,6 +375,15 @@ def ffmpeg_process(
     )
 
 
+def _file_state(path: str) -> tuple[int, int] | None:
+    """What tells whether a file was written to, or None if there is none."""
+    try:
+        stat = os.stat(path)
+    except OSError:
+        return None
+    return stat.st_mtime_ns, stat.st_size
+
+
 def _ffmpeg_downloader(
     audio_stream: Stream, video_stream: Stream, target: str
 ) -> None:
@@ -417,19 +426,28 @@ def _ffmpeg_downloader(
         target, f"{safe_filename(video_stream.title)}.{video_stream.subtype}"
     )
 
-    merge = subprocess.run(  # nosec
-        [
-            "ffmpeg",
-            "-i",
-            video_path,
-            "-i",
-            audio_path,
-            "-codec",
-            "copy",
-            final_path,
-        ]
-    )
-    if getattr(merge, "returncode", 0):
+    before = _file_state(final_path)
+    merged = False
+    try:
+        merge = subprocess.run(  # nosec
+            [
+                "ffmpeg",
+                "-i",
+                video_path,
+                "-i",
+                audio_path,
+                "-codec",
+                "copy",
+                final_path,
+            ]
+        )
+        merged = not getattr(merge, "returncode", 0)
+    finally:
+        # What ffmpeg wrote before it failed or was stopped isn't a video. A
+        # file it didn't touch (it asks before replacing one) stays.
+        if not merged and _file_state(final_path) not in (None, before):
+            os.remove(final_path)
+    if not merged:
         print(f"ffmpeg failed; kept {video_path} and {audio_path}")
         return
     os.unlink(video_path)
