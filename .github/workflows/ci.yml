@@ -39,3 +39,56 @@ jobs:
       - name: Run ruff
         if: ${{ !matrix.experimental }}
         run: python -m ruff check pytube tests
+
+  # File handling differs most between systems, and only Linux runs above.
+  other-systems:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+        python: ["3.12", "3.13"]
+
+    runs-on: ${{ matrix.os }}
+
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v7
+
+      - name: Setup python
+        uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python }}
+
+      - name: Install test dependencies
+        run: python -m pip install --upgrade pip -e ".[test]"
+
+      - name: Run pytest
+        run: python -m pytest
+
+  # What a release uploads: it has to build, pass PyPI's checks and run.
+  package:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v7
+
+      - name: Setup python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Build the distributions
+        run: |
+          python -m pip install --upgrade pip build twine
+          python -m build
+          python -m twine check --strict dist/*
+
+      - name: Install the wheel and run it
+        run: |
+          python -m venv "$RUNNER_TEMP/wheel"
+          "$RUNNER_TEMP/wheel/bin/pip" install dist/*.whl
+          cd "$RUNNER_TEMP"
+          wheel/bin/pytube --version
+          wheel/bin/pytube --help
+          wheel/bin/python -c "import pytube, pytube.cli, pytube.contrib.channel"
