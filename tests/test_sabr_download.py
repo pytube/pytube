@@ -6,6 +6,7 @@ errors), built from small synthetic files: no recorded traffic.
 """
 import io
 import os
+from pathlib import Path
 from unittest import mock
 from urllib.error import HTTPError, URLError
 
@@ -705,7 +706,7 @@ def test_stream_download_reports_progress_and_completion(
     )
     stream._monostate.on_complete = lambda s, path: completed.append(path)
     path = stream.download(output_path=str(tmp_path), filename="v")
-    assert open(path, "rb").read() == video.data
+    assert Path(path).read_bytes() == video.data
     assert progress[-1][1] == 0
     assert sum(size for size, _ in progress) == len(video.data)
     assert completed == [path]
@@ -714,7 +715,7 @@ def test_stream_download_reports_progress_and_completion(
 def test_stream_download_is_atomic(video, audio, served, tmp_path, monkeypatch):
     stream = sabr_stream(audio, served)
     path = stream.download(output_path=str(tmp_path), filename="a", atomic=True)
-    assert open(path, "rb").read() == audio.data
+    assert Path(path).read_bytes() == audio.data
     assert os.listdir(tmp_path) == ["a"]
 
 
@@ -764,9 +765,9 @@ def test_merged_stream_downloads_both_sabr_parts(
 
     def fake_ffmpeg(command, **kwargs):
         # both parts are complete files by the time ffmpeg runs
-        seen["video"] = open(command[command.index("-i") + 1], "rb").read()
-        seen["audio"] = open(command[command.index("-i", 5) + 1], "rb").read()
-        open(command[-1], "wb").write(b"merged")
+        seen["video"] = Path(command[command.index("-i") + 1]).read_bytes()
+        seen["audio"] = Path(command[command.index("-i", 5) + 1]).read_bytes()
+        Path(command[-1]).write_bytes(b"merged")
         return type("Done", (), {"returncode": 0, "stderr": ""})()
 
     monkeypatch.setattr("pytube.merged_stream.subprocess.run", fake_ffmpeg)
@@ -778,7 +779,7 @@ def test_merged_stream_downloads_both_sabr_parts(
     merged.video_stream._monostate.on_complete = lambda s, p: completed.append(p)
     path = merged.download(output_path=str(tmp_path), filename="m")
     assert seen == {"video": video.data, "audio": audio.data}
-    assert open(path, "rb").read() == b"merged"
+    assert Path(path).read_bytes() == b"merged"
     assert completed == [path]  # the parts don't report completion
 
 
@@ -1060,7 +1061,7 @@ def test_a_cut_off_download_of_unknown_size_leaves_the_old_file(
 def test_a_whole_download_of_unknown_size_is_saved(tmp_path, monkeypatch):
     monkeypatch.setattr(sabr, "download", lambda *a, **k: iter([b"ab", b"cd"]))
     saved = unsized_stream().download(str(tmp_path), "a.mp4")
-    assert open(saved, "rb").read() == b"abcd"
+    assert Path(saved).read_bytes() == b"abcd"
     assert [p.name for p in tmp_path.iterdir()] == ["a.mp4"]
 
 
