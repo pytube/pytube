@@ -7,6 +7,7 @@ has been renamed to accommodate DASH (which serves the audio and video
 separately).
 """
 import base64
+import contextlib
 import errno
 import logging
 import os
@@ -576,6 +577,11 @@ class Stream:
                 fd = None
                 completed = _write_stream(fh)
                 if completed and hasattr(os, "fchmod"):
+                    if not atomic:
+                        # Its owner may have changed it while we downloaded.
+                        _check_replaceable(destination)
+                        with contextlib.suppress(FileNotFoundError):
+                            final_mode = stat.S_IMODE(os.stat(destination).st_mode)
                     os.fchmod(fh.fileno(), final_mode)
             if not completed:
                 os.remove(write_path)

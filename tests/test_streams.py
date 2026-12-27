@@ -885,3 +885,23 @@ def test_download_into_a_pipe_leaves_it_a_pipe(cipher_signature, tmp_path):
 def test_portrait_itags_have_a_resolution(itag):
     assert get_format_profile(itag)["resolution"] == "480p"
     assert get_format_profile(itag)["is_dash"]
+
+
+@pytest.mark.skipif(os.name != "posix", reason="POSIX file modes")
+def test_download_keeps_permissions_changed_while_it_ran(
+    cipher_signature, tmp_path
+):
+    stream = cipher_signature.streams[0]
+    stream._filesize = 3
+    target = tmp_path / "a.mp4"
+    target.write_bytes(b"an earlier file")
+    target.chmod(0o644)
+
+    def chunks(*args, **kwargs):
+        target.chmod(0o600)
+        yield b"abc"
+
+    with mock.patch("pytube.streams.request.stream", side_effect=chunks):
+        stream.download(str(tmp_path), "a.mp4")
+    assert target.read_bytes() == b"abc"
+    assert target.stat().st_mode & 0o777 == 0o600
