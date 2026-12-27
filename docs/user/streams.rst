@@ -72,15 +72,19 @@ to pick among the streams of one type::
 A download that fails or is cut off leaves no file behind, whether or not its
 size is known, and it has to be started again. pytube writes into a temporary
 ``.part`` file next to the destination and moves it into place only once all of
-it has arrived, so a file already there stays until then. A symlink is written
-through and a read-only file is refused; ``atomic=True`` replaces either one.
-A pipe or device at the path is written to as the bytes arrive.
+it has arrived, so a file already there stays until then. A process that is
+killed outright can leave that hidden ``.pytube-*.part`` file.
+
+With :meth:`Stream.download <pytube.Stream.download>` a symlink at the path is
+written through and a read-only file is refused; ``atomic=True`` replaces either
+one. A pipe or device at the path is written to as the bytes arrive.
 :class:`MergedStream <pytube.MergedStream>` merges in a temporary directory and
-replaces the output path only after FFmpeg succeeds. A process that is killed
-outright can leave the hidden ``.pytube-*.part`` file.
+replaces the output path only after FFmpeg succeeds: it replaces a symlink
+itself and refuses a read-only file, with or without ``atomic=True``.
 
 ``stream_to_buffer()`` and ``iter_chunks()`` hand over the bytes as they arrive,
-so they raise, and what you already have is yours to discard.
+so if they raise, discard what you already have. Unlike ``download()`` they
+don't compare the byte count with the stream's ``filesize`` afterwards.
 
 A SABR stream YouTube gave no size for is whole once its last numbered segment
 has arrived. A direct stream whose size neither the server nor the url has said
@@ -88,8 +92,9 @@ is whole once an answer arrives in full holding less than was asked for, and the
 server then has nothing more. One that stops any other way raises
 :class:`UnconfirmedDownload <pytube.exceptions.UnconfirmedDownload>`, a
 subclass of ``MaxRetriesExceeded``. This includes the rare stream that ends
-exactly where a request does, which looks the same as one cut off there. There
-is no resuming.
+exactly where a request does, which looks the same as one cut off there. A 404
+part way through reaches ``iter_chunks()`` as an ``HTTPError``. There is no
+resuming.
 
 Filtering Streams
 =================

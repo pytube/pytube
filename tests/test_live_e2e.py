@@ -210,7 +210,10 @@ def test_dash_video_and_audio_downloads_are_whole(tmp_path):
         assert os.path.getsize(path) == stream.filesize > 0
 
 
-@pytest.mark.skipif(shutil.which("ffmpeg") is None, reason="needs ffmpeg")
+@pytest.mark.skipif(
+    not (shutil.which("ffmpeg") and shutil.which("ffprobe")),
+    reason="needs ffmpeg",
+)
 def test_dash_streams_merge_into_one_file(tmp_path):
     merged = YouTube(SAMPLE_VIDEO_URL).streams.get_by_resolution("144p")
     path = merged.download(output_path=str(tmp_path))

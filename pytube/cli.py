@@ -9,6 +9,7 @@ import os
 import shutil
 import subprocess  # nosec
 import sys
+import tempfile
 
 import pytube.exceptions as exceptions
 from pytube import CaptionQuery, MergedStream, Playlist, Stream, YouTube, __version__
@@ -375,15 +376,6 @@ def ffmpeg_process(
     )
 
 
-def _file_state(path: str) -> tuple[int, int] | None:
-    """What tells whether a file was written to, or None if there is none."""
-    try:
-        stat = os.stat(path)
-    except OSError:
-        return None
-    return stat.st_mtime_ns, stat.st_size
-
-
 def _ffmpeg_downloader(
     audio_stream: Stream, video_stream: Stream, target: str
 ) -> None:
@@ -400,6 +392,13 @@ def _ffmpeg_downloader(
     :param Path target:
         A valid Path object
     """
+    final_path = os.path.join(
+        target, f"{safe_filename(video_stream.title)}.{video_stream.subtype}"
+    )
+    if os.path.exists(final_path):
+        print(f"{final_path} exists; move it away to merge again")
+        return
+
     video_unique_name = _unique_name(
         safe_filename(video_stream.title),
         video_stream.subtype,
@@ -422,13 +421,12 @@ def _ffmpeg_downloader(
 
     video_path = os.path.join(target, video_name)
     audio_path = os.path.join(target, audio_name)
-    final_path = os.path.join(
-        target, f"{safe_filename(video_stream.title)}.{video_stream.subtype}"
-    )
-
-    before = _file_state(final_path)
-    merged = False
-    try:
+    # ffmpeg writes out of sight, so one that fails or is stopped leaves no
+    # half a video, and only its own output is ever removed.
+    with tempfile.TemporaryDirectory(
+        prefix=".pytube-merge-", dir=target
+    ) as staging:
+        merged_path = os.path.join(staging, os.path.basename(final_path))
         merge = subprocess.run(  # nosec
             [
                 "ffmpeg",
@@ -438,18 +436,17 @@ def _ffmpeg_downloader(
                 audio_path,
                 "-codec",
                 "copy",
-                final_path,
+                merged_path,
             ]
         )
-        merged = not getattr(merge, "returncode", 0)
-    finally:
-        # What ffmpeg wrote before it failed or was stopped isn't a video. A
-        # file it didn't touch (it asks before replacing one) stays.
-        if not merged and _file_state(final_path) not in (None, before):
-            os.remove(final_path)
-    if not merged:
-        print(f"ffmpeg failed; kept {video_path} and {audio_path}")
-        return
+        if getattr(merge, "returncode", 0):
+            print(f"ffmpeg failed; kept {video_path} and {audio_path}")
+            return
+        if os.path.exists(final_path):  # one made since we looked stays
+            print(f"{final_path} exists; kept {video_path} and {audio_path}")
+            return
+        if os.path.exists(merged_path):
+            os.replace(merged_path, final_path)
     os.unlink(video_path)
     os.unlink(audio_path)
 
