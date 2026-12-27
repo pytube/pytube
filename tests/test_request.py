@@ -404,3 +404,16 @@ def test_a_refused_probe_after_a_short_answer_is_not_the_end(mock_urlopen, code)
         _ranged(b'ab'), _no_size(), _ranged(b'cd'), _refusal(code)]
     with pytest.raises(UnconfirmedDownload):
         list(request.stream('http://x/?a=b', range_size=4))
+
+
+@pytest.mark.parametrize("nothing_more", [
+    lambda: [_refusal(400)],
+    lambda: [_refusal(416)],
+    lambda: [answer for _ in range(3) for answer in (_response(b""), _no_size())],
+])
+@mock.patch("pytube.request.urlopen")
+def test_a_stated_length_outranks_a_short_answer(mock_urlopen, nothing_more):
+    """The url says 6 bytes, so 2 and then nothing more is not all of it."""
+    mock_urlopen.side_effect = [_ranged(b"ab"), _no_size(), *nothing_more()]
+    with pytest.raises((MaxRetriesExceeded, HTTPError)):
+        list(request.stream("http://fakeassurl.gov/streaming?clen=6"))

@@ -7,6 +7,7 @@ has been renamed to accommodate DASH (which serves the audio and video
 separately).
 """
 import base64
+import errno
 import logging
 import os
 import stat
@@ -19,7 +20,7 @@ from typing import BinaryIO
 from urllib.error import HTTPError
 from urllib.parse import parse_qs
 
-from pytube import exceptions, extract, request, sabr
+from pytube import extract, request, sabr
 from pytube.helpers import move_into_place, safe_filename, target_directory
 from pytube.itags import get_format_profile
 from pytube.monostate import Monostate
@@ -50,6 +51,22 @@ def _new_file_mode(directory: str) -> int:
     finally:
         os.close(fd)
         os.remove(path)
+
+
+def _check_replaceable(file_path: str) -> None:
+    """Refuse to replace an existing file that isn't writable.
+
+    Replacing a file is governed by the directory's permissions only, so a
+    read-only file has to be looked for. Files with no write bit count as
+    read-only even for root, which os.access lets through.
+    """
+    if not os.path.exists(file_path):
+        return
+    if (
+        not os.access(file_path, os.W_OK)
+        or not os.stat(file_path).st_mode & 0o222
+    ):
+        raise PermissionError(errno.EACCES, os.strerror(errno.EACCES), file_path)
 
 
 def _size_in_units(size_bytes, power: int) -> float:
@@ -441,9 +458,11 @@ class Stream:
             (optional) Number of retries to attempt after socket timeout. Defaults to 0.
         :type max_retries: int
         :param atomic:
-            (optional) Download to a temporary ``.part`` file and move into place
-            only after completion, removing the partial file on error. Defaults
-            to False. A SABR stream is always downloaded this way.
+            (optional) Every download is written to a temporary ``.part`` file
+            and moved into place only once all of it has arrived, so one that
+            fails leaves no file and an existing file is kept. With True, a
+            symlink or a read-only file at the path is replaced; by default the
+            link is written through and a read-only file is refused.
         :type atomic: bool
         :param interrupt_checker:
             (optional) A function called before each chunk is written. If it
@@ -477,9 +496,11 @@ class Stream:
             {'range_size': _INTERRUPTIBLE_RANGE_SIZE} if interrupt_checker else {}
         )
 
+        by_segments = False
+
         def _write_stream(fh: BinaryIO) -> bool:
             """Write the chunks; False if interrupt_checker stopped it."""
-            nonlocal bytes_remaining
+            nonlocal bytes_remaining, by_segments
             try:
                 for chunk in self._chunks(
                     timeout=timeout,
@@ -499,6 +520,7 @@ class Stream:
                 fh.seek(0)
                 fh.truncate()
                 bytes_remaining = self.filesize
+                by_segments = True
                 for chunk in request.seq_stream(
                     self.url,
                     timeout=timeout,
@@ -513,40 +535,34 @@ class Stream:
                     self.on_progress(chunk, fh, bytes_remaining)
             return True
 
-        # YouTube can stop a SABR stream part way (it does without a PO token),
-        # so only a whole file may reach the destination, and a file already
-        # there stays until then.
-        atomic = atomic or self.is_sabr
-
-        if not atomic:
-            def _remove_own_file() -> None:
-                # Only this call's file: another download may have replaced it.
-                try:
-                    if os.path.samestat(opened, os.stat(file_path)):
-                        os.remove(file_path)
-                except FileNotFoundError:
-                    pass
-
+        # A pipe or a device takes the bytes as they come: there is no file
+        # there to leave broken, and nothing that could take its place.
+        if os.path.exists(file_path) and not (
+            os.path.isfile(file_path) or os.path.isdir(file_path)
+        ):
             with open(file_path, "wb") as fh:
-                opened = os.fstat(fh.fileno())
-                try:
-                    completed = _write_stream(fh)
-                except exceptions.UnconfirmedDownload:
-                    fh.close()  # Windows removes no open file
-                    _remove_own_file()
-                    raise
+                completed = _write_stream(fh)
             if not completed:
-                _remove_own_file()
                 return None
             self.on_complete(file_path)
             return file_path
 
-        dest_dir = os.path.dirname(file_path) or "."
+        # Otherwise nothing reaches the destination until all of it has
+        # arrived: a download that fails leaves no broken file, and a file
+        # already there stays as it was.
+        destination = file_path
+        if not atomic:
+            # As writing into the file would: through a link, and not over a
+            # file that refuses it.
+            destination = os.path.realpath(file_path)
+            _check_replaceable(destination)
+
+        dest_dir = os.path.dirname(destination) or "."
         # mkstemp makes 0600 files, which the partial download stays. Once
         # whole, a new file gets the mode any new file there would, and an
         # existing one keeps its own.
         try:
-            final_mode = stat.S_IMODE(os.stat(file_path).st_mode)
+            final_mode = stat.S_IMODE(os.stat(destination).st_mode)
         except OSError:
             final_mode = _new_file_mode(dest_dir)
 
@@ -564,11 +580,12 @@ class Stream:
             if not completed:
                 os.remove(write_path)
                 return None
-            if self.filesize and bytes_remaining != 0:
+            # Segments say how many they are, which counts for more than a size.
+            if self.filesize and bytes_remaining != 0 and not by_segments:
                 raise OSError(
                     f"incomplete download: {bytes_remaining} bytes remaining"
                 )
-            move_into_place(write_path, file_path)
+            move_into_place(write_path, destination)
         except BaseException:
             if fd is not None:
                 try:

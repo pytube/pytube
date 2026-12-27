@@ -7,7 +7,6 @@ file with ffmpeg, so it can be used in place of a progressive
 :class:`Stream <pytube.Stream>`.
 """
 import copy
-import errno
 import hashlib
 import logging
 import os
@@ -20,7 +19,7 @@ from typing import BinaryIO
 
 from pytube import exceptions
 from pytube.helpers import move_into_place, safe_filename, target_directory
-from pytube.streams import Stream, _size_in_units
+from pytube.streams import Stream, _check_replaceable, _size_in_units
 
 logger = logging.getLogger(__name__)
 
@@ -50,23 +49,6 @@ def _part(stream: Stream) -> Stream:
     part = copy.copy(stream)
     part._monostate = _PartMonostate(stream._monostate)
     return part
-
-
-def _check_replaceable(file_path: str) -> None:
-    """Refuse to replace an existing file that isn't writable.
-
-    Stream.download writes into the file, which a read-only file refuses;
-    a merge replaces it, which only the directory's permissions govern, so
-    the check is made here. Files with no write bit count as read-only even
-    for root, which os.access lets through.
-    """
-    if not os.path.exists(file_path):
-        return
-    if (
-        not os.access(file_path, os.W_OK)
-        or not os.stat(file_path).st_mode & 0o222
-    ):
-        raise PermissionError(errno.EACCES, os.strerror(errno.EACCES), file_path)
 
 
 def ffmpeg_path() -> str | None:
