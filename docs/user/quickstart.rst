@@ -154,7 +154,7 @@ dict, to paste into a bug report::
 
     >>> import pytube
     >>> pytube.info()
-    {'OS': 'linux', 'Python': '3.12.1 (main, ...)', 'Pytube': '17.0.0'}
+    {'OS': 'linux', 'Python': '3.12.1 (main, ...)', 'Pytube': '17.1.0'}
 
 Once you have a YouTube object set up, you're ready to start looking at
 different media streams for the video, which is discussed in the next section.
