@@ -664,3 +664,21 @@ def test_search_goes_on_past_a_page_without_a_result_section(monkeypatch, capsys
     )
     assert cli.run(["search", "words", "-n", "3"]) == 0
     assert "ccccccccccc" in capsys.readouterr().out
+
+
+def test_stream_rows_keep_tracks_that_share_a_short_name():
+    def track(full_name):
+        return SimpleNamespace(
+            itag=140, mime_type="audio/mp4", audio_track_name="Spanish",
+            audio_track_name_regionalized=full_name, resolution=None,
+            video_codec=None, audio_codec="mp4a.40.2", abr="128kbps",
+            is_sabr=False, is_drc=False, _filesize=1, fps=None,
+        )
+
+    rows = cli._stream_rows(
+        [track("Spanish (Spain)"), track("Spanish (Latin America)")]
+    )
+
+    assert [row[7] for row in rows] == [
+        "Spanish (Spain)", "Spanish (Latin America)",
+    ]

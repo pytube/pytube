@@ -70,6 +70,21 @@ def _check_replaceable(file_path: str) -> None:
         raise PermissionError(errno.EACCES, os.strerror(errno.EACCES), file_path)
 
 
+def _copy_acl(source: str, fd: int) -> None:
+    """Give the open file the POSIX access ACL of ``source``, if it has one.
+
+    Linux keeps it in an extended attribute. It holds restrictions, such as a
+    named user refused, that the mode bits don't show.
+    """
+    if not hasattr(os, "getxattr"):
+        return
+    try:
+        acl = os.getxattr(source, "system.posix_acl_access")
+    except OSError:  # no file yet, no ACL, or a filesystem without them
+        return
+    os.setxattr(fd, "system.posix_acl_access", acl)
+
+
 def _size_in_units(size_bytes, power: int) -> float:
     """Convert a size in bytes to KB (power=1), MB (2) or GB (3), rounded up to 3 places."""
     return float(ceil(float(size_bytes) / 1024 ** power * 1000) / 1000)
@@ -583,6 +598,8 @@ class Stream:
                         with contextlib.suppress(FileNotFoundError):
                             final_mode = stat.S_IMODE(os.stat(destination).st_mode)
                     os.fchmod(fh.fileno(), final_mode)
+                    if not atomic:
+                        _copy_acl(destination, fh.fileno())
             if not completed:
                 os.remove(write_path)
                 return None

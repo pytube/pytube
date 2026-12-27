@@ -475,11 +475,11 @@ def _ffmpeg_downloader(
         )
         if getattr(merge, "returncode", 0):
             print(f"ffmpeg failed; kept {video_path} and {audio_path}")
-            return
+            # The command has to fail too, as it got no video.
+            raise exceptions.FFmpegError(merge.returncode)
         try:
             with keeping_existing_files():  # one made since we looked stays
-                if os.path.exists(merged_path):
-                    move_into_place(merged_path, final_path)
+                move_into_place(merged_path, final_path)
         except FileExistsError:
             print(f"{final_path} exists; kept {video_path} and {audio_path}")
             return
@@ -1049,10 +1049,21 @@ def _cmd_info(args: argparse.Namespace, session: _Session) -> int:
 
 def _stream_rows(streams) -> list[list[str]]:
     """One row per itag, container and audio track, as text."""
+    streams = list(streams)
+    # 'Spanish (Spain)' and 'Spanish (Latin America)' are two tracks with one
+    # short name; those are listed by their full names.
+    full_names: dict = {}
+    for stream in streams:
+        full_names.setdefault(stream.audio_track_name, set()).add(
+            stream.audio_track_name_regionalized
+        )
     seen = set()
     rows = []
     for stream in streams:
-        key = (stream.itag, stream.mime_type, stream.audio_track_name)
+        key = (stream.itag, stream.mime_type, stream.audio_track_name_regionalized)
+        track = stream.audio_track_name
+        if len(full_names[track]) > 1:
+            track = stream.audio_track_name_regionalized
         if key in seen:
             continue
         seen.add(key)
@@ -1067,7 +1078,7 @@ def _stream_rows(streams) -> list[list[str]]:
                 stream.abr or "-",
                 codecs or "-",
                 str(stream._filesize or "-"),
-                stream.audio_track_name or "-",
+                track or "-",
             ]
         )
     return rows
@@ -1185,6 +1196,11 @@ def _cmd_search(args: argparse.Namespace, session: _Session) -> int:
         more = list(search.results or [])
         barren = barren + 1 if len(more) == len(found) else 0
         found = more
+    if len(found) < args.limit and barren >= _BARREN_SEARCH_PAGES:
+        print(
+            f"Stopped after {barren} pages with no videos; there may be more.",
+            file=sys.stderr,
+        )
     for video in found[: args.limit]:
         with session.attempt(video.watch_url):
             title = " ".join(video.title.split())
