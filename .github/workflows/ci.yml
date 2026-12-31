@@ -45,7 +45,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, macos-latest]
+        os: [blacksmith-4vcpu-windows-2025, blacksmith-6vcpu-macos-latest]
         python: ["3.12", "3.13"]
 
     runs-on: ${{ matrix.os }}

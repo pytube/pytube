@@ -4,7 +4,7 @@ on: [issues]
 
 jobs:
   greeting:
-    runs-on: ubuntu-latest
+    runs-on: blacksmith-2vcpu-ubuntu-2404
     steps:
     - uses: actions/first-interaction@v3
       with:
