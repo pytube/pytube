@@ -7,6 +7,9 @@
 	<a href="https://pytube.github.io/pytube/"><img src="https://github.com/pytube/pytube/actions/workflows/docs.yml/badge.svg" alt="Documentation" /></a>
 	<a href="https://pypi.org/project/pytube/"><img src="https://img.shields.io/pypi/v/pytube?style=flat-square" /></a>
   </p>
+  <p align="center">
+    <a href="https://www.blacksmith.sh"><img src="https://raw.githubusercontent.com/pytube/pytube/master/images/blacksmith-powered-wob.png" width="245" alt="CI powered by Blacksmith" /></a>
+  </p>
 </div>
 
 Have ideas for how pytube can be improved? Feel free to open an issue or a pull request!
