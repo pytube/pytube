@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   live-e2e:
-    runs-on: ubuntu-latest
+    runs-on: blacksmith-4vcpu-ubuntu-2404
 
     steps:
       - name: Checkout repo

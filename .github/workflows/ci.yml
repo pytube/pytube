@@ -8,7 +8,7 @@ on:
 
 jobs:
   ci:
-    runs-on: ubuntu-latest
+    runs-on: blacksmith-4vcpu-ubuntu-2404
 
     strategy:
       fail-fast: false
@@ -45,7 +45,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, macos-latest]
+        os: [blacksmith-4vcpu-windows-2025, blacksmith-6vcpu-macos-latest]
         python: ["3.12", "3.13"]
 
     runs-on: ${{ matrix.os }}
@@ -67,7 +67,7 @@ jobs:
 
   # What a release uploads: it has to build, pass PyPI's checks and run.
   package:
-    runs-on: ubuntu-latest
+    runs-on: blacksmith-4vcpu-ubuntu-2404
 
     steps:
       - name: Checkout repo
