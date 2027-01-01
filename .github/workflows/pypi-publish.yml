@@ -8,7 +8,12 @@ on:
     types: [ published ]
 
 jobs:
+  # Every CI job, on the released commit. Nothing is uploaded if one fails.
+  tests:
+    uses: ./.github/workflows/ci.yml
+
   deploy:
+    needs: tests
     if: github.actor == 'nficano' || github.actor == 'RONNCC' || github.actor == 'tfdahlin'
     name: Build Python distribution and publish to PyPI
     runs-on: blacksmith-4vcpu-ubuntu-2404
