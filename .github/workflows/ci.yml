@@ -5,6 +5,8 @@ on:
     branches: [ master ]
   pull_request:
     branches: [ master ]
+  # pypi-publish.yml runs all of this before it uploads a release.
+  workflow_call:
 
 jobs:
   ci:
@@ -45,10 +47,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [blacksmith-4vcpu-windows-2025, blacksmith-6vcpu-macos-latest]
+        # master's required checks are named after these values, so keep
+        # runner labels out of them.
+        os: [windows, macos]
         python: ["3.12", "3.13"]
 
-    runs-on: ${{ matrix.os }}
+    runs-on: ${{ matrix.os == 'windows' && 'blacksmith-4vcpu-windows-2025' || 'blacksmith-6vcpu-macos-latest' }}
 
     steps:
       - name: Checkout repo
