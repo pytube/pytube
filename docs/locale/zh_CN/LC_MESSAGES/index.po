@@ -124,3 +124,7 @@ msgstr ":ref:`modindex`"
 #: ../../index.rst:84 7f110abdd3de47b0aa79c4e25a3a22b9
 msgid ":ref:`search`"
 msgstr ":ref:`search`"
+
+#: ../../index.rst:87
+msgid "Sponsors"
+msgstr "赞助商"
